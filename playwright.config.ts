@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // One typed read of the environment (this config gets no Node types).
 const env: Record<string, string | undefined> = process.env;
-const { CI, PLAYWRIGHT_BASE_URL, README_SCREENSHOTS } = env;
+const { CI, PLAYWRIGHT_BASE_URL, README_SCREENSHOTS, BROWSER_TESTS_EDGE } = env;
 const baseURL = PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173';
 const useExternalServer = PLAYWRIGHT_BASE_URL !== undefined;
 
@@ -30,7 +30,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] }
+      // BROWSER_TESTS_EDGE (the Edge on Windows workflow): the Microsoft Edge already on the machine.
+      use: { ...devices['Desktop Chrome'], ...(BROWSER_TESTS_EDGE ? { channel: 'msedge' } : {}) }
     }
   ],
 
