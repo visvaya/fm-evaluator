@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // One typed read of the environment (this config gets no Node types).
 const env: Record<string, string | undefined> = process.env;
-const { CI, PLAYWRIGHT_BASE_URL, README_SCREENSHOTS, BROWSER_TESTS_EDGE } = env;
+const { CI, PLAYWRIGHT_BASE_URL, README_SCREENSHOTS, BROWSER_TESTS_EDGE, TEST_WORKERS } = env;
 const baseURL = PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173';
 const useExternalServer = PLAYWRIGHT_BASE_URL !== undefined;
 
@@ -13,8 +13,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!CI,
   retries: CI ? 2 : 0,
-  // One worker per core of the 2-vCPU CI runner; one locally (weak laptop).
-  workers: CI ? 2 : 1,
+  // One worker per core of the 2-vCPU CI runner; one locally, unless TEST_WORKERS names how many the machine carries.
+  workers: CI ? 2 : Number(TEST_WORKERS ?? 1),
   reporter: CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   timeout: 60000,
 
