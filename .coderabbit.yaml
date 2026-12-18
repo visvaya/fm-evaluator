@@ -34,10 +34,12 @@ reviews:
           Pass when the pull request description names the checks that were run and states what
           was not checked or not run (a section such as "Not checked" counts, also when it says
           nothing was left out). Fail when it claims checks passed without naming them.
+  # No "Review skipped" comment on every pull request; the check still reports the result.
+  review_status: false
   auto_review:
-    # Keep reviewing every push: a paused review still reports a green status, so later fix
-    # rounds would merge unreviewed.
-    auto_pause_after_reviewed_commits: 0
+    # Reviews on request only (`@coderabbitai review`), for key pull requests: the open-source plan allows
+    # one review an hour below ten stars. Without a request the CodeRabbit check ends as skipped.
+    enabled: false
   # The gate runs these on every pull request with the project's pinned versions and configs; the
   # copies here would repeat its findings (oxlint without the project's JS plugins and frozen
   # baseline; there is no Biome or ESLint config). Semgrep stays on: the gate runs it only when
