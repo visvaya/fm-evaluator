@@ -9,12 +9,13 @@ export interface DuplicateCheckResult {
   reason?: 'content_hash' | 'name' | 'structure_hash';
 }
 
-interface FileMetaHelper {
+export interface FileMetaHelper {
+  releaseClaim: (file: File) => void;
   checkDuplicate: (file: File, structureHash?: string) => Promise<DuplicateCheckResult>;
   clearFileRecord: (fileId: string) => Promise<void>;
   getCachedStructureHash: (headers: string[]) => null | string;
   getImportedFiles: () => Promise<FileMetadata[]>;
-  isDuplicate: (file: File) => Promise<boolean>;
+  isDuplicateOrClaim: (file: File) => Promise<boolean>;
   recordFile: (file: File, structureHash?: string, headers?: string[]) => Promise<void>;
 }
 
@@ -51,11 +52,22 @@ export function createFileMetaHelper(): FileMetaHelper {
     return { cache, structureHashIndex };
   };
 
-  const isDuplicate = async (file: File): Promise<boolean> => {
+  // Content hashes of files whose import is still running, so a renamed copy selected meanwhile is
+  // refused. A claim ends when the import is recorded or when its run releases it.
+  const claimedHashes = new Map<File, string>();
+
+  /** Reports a recorded or running import of the same content, otherwise claims the content. */
+  const isDuplicateOrClaim = async (file: File): Promise<boolean> => {
     const h = await hashFile(file);
     if (!h) return false;
     const { cache: c } = await ensureCache();
-    return c.has(h);
+    if (c.has(h) || [...claimedHashes.values()].includes(h)) return true;
+    claimedHashes.set(file, h);
+    return false;
+  };
+
+  const releaseClaim = (file: File): void => {
+    claimedHashes.delete(file);
   };
 
   const checkDuplicate = async (
@@ -111,6 +123,7 @@ export function createFileMetaHelper(): FileMetaHelper {
       }
     }
     await saveFileMetadata(meta);
+    claimedHashes.delete(file);
     await addAudit(
       'file_imported',
       { hash: h, name: file.name, size: file.size, structureHash },
@@ -150,8 +163,9 @@ export function createFileMetaHelper(): FileMetaHelper {
     clearFileRecord,
     getCachedStructureHash,
     getImportedFiles,
-    isDuplicate,
-    recordFile
+    isDuplicateOrClaim,
+    recordFile,
+    releaseClaim
   };
 }
 

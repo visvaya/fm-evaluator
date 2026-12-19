@@ -1,3 +1,6 @@
+import { IMPORT_LIMITS } from '@/config/importLimits';
+
+import { t } from '../lib/i18nBridge';
 import { NormalizationConfig } from '../parsing/normalizationConfig.js';
 import { CurrencyParser } from '../parsing/parsers/currencyParser.js';
 import { compareCodeUnits } from '../utils/compareCodeUnits';
@@ -7,6 +10,7 @@ import { computeStructureHash } from './computeStructureHash';
 import { detectFileType } from './detectFileType';
 import { extractAgeFromDob } from './extractAgeFromDob';
 import { readImportedRows, type CutCellCount } from './importedCellText';
+import { createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
 const moneyParser = new CurrencyParser();
@@ -24,7 +28,6 @@ export interface ParseHTMLWithNewSystemDeps {
   formatInspector: any;
   html: string;
   languageConfigLoader: any;
-  originalFile?: any;
   preMappedColumnMap?: any;
   progressCallback?: ((stage: string, details?: any) => void) | null;
   schemaRegistry: any;
@@ -42,6 +45,8 @@ export interface ParseHTMLWithNewSystemResult {
   formatContext: any;
   missingOptional: string[];
   missingRequired: string[];
+  /** Header structure hash; the caller records it with the import once the parse succeeded. */
+  structureHash: string;
 }
 
 export async function parseHTMLWithNewSystemData(
@@ -54,7 +59,6 @@ export async function parseHTMLWithNewSystemData(
     fileQueueLength = 1,
     preMappedColumnMap = null,
     progressCallback = null,
-    originalFile = null,
     languageConfigLoader,
     smartHeaderMapper,
     schemaRegistry,
@@ -79,6 +83,14 @@ export async function parseHTMLWithNewSystemData(
 
   if (!table) {
     throw new Error('Brak tabeli w pliku.');
+  }
+
+  const tableRows = [...table.querySelectorAll('tr')];
+  const dataRowCount = Math.max(0, tableRows.length - 1);
+  if (dataRowCount > IMPORT_LIMITS.importRowCount) {
+    throw createImportRowLimitError(
+      t('import_too_many_rows', 'ui', { limit: IMPORT_LIMITS.importRowCount, rows: dataRowCount })
+    );
   }
 
   console.log(`[DataProcessor] Table found, extracting headers...`);
@@ -321,7 +333,7 @@ export async function parseHTMLWithNewSystemData(
       .map((colIndexStr) => parseInt(colIndexStr, 10))
       .filter((colIdx) => !isNaN(colIdx)),
     headers,
-    rows: [...table.querySelectorAll('tr')].slice(1)
+    rows: tableRows.slice(1)
   });
 
   let formatContext: any = null;
@@ -352,6 +364,8 @@ export async function parseHTMLWithNewSystemData(
     }
   }
 
+  const structureHash = computeStructureHash(headers);
+
   if (formatContext) {
     if (!normalizationConfig) {
       normalizationConfig = new NormalizationConfig();
@@ -372,13 +386,6 @@ export async function parseHTMLWithNewSystemData(
 
     let shouldShowModal = false;
     let showOptionalModal = false;
-
-    const structureHash = computeStructureHash(headers);
-    if ((window as any).fileMetaHelper && originalFile) {
-      (window as any).fileMetaHelper.recordFile(originalFile, structureHash).catch((error: any) => {
-        console.warn('[FileMeta] Failed to record structureHash', error);
-      });
-    }
 
     if (formatContext.confidence < 0.9) {
       const savedSettings = localStorage.getItem(`structureHash_${structureHash}`);
@@ -643,6 +650,7 @@ export async function parseHTMLWithNewSystemData(
     detectedType: detectedType.type,
     formatContext,
     missingOptional: missingColumns.missingOptional,
-    missingRequired: missingColumns.missingRequired
+    missingRequired: missingColumns.missingRequired,
+    structureHash
   };
 }

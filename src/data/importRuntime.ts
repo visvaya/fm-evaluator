@@ -1,7 +1,12 @@
+import { IMPORT_LIMITS } from '@/config/importLimits';
 import { removeUntilStable } from '@/utils/removeUntilStable';
+
+import { isImportRowLimitError } from './importErrors';
 
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
 const FILE_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-file-language-choice';
+
+export type ImportedFileRejection = 'duplicate-hash' | 'duplicate-name' | 'file-too-large';
 
 interface ParserStateProcessor {
   attributes?: unknown[];
@@ -41,7 +46,7 @@ interface PrepareImportedFilesArgs {
   isKnownDuplicateHash?: (file: File) => Promise<boolean>;
   onDuplicateHashCheckFailed?: (file: File, error: unknown) => void;
   onFileAccepted?: (file: File) => void;
-  onFileRejected?: (file: File, reason: string) => void;
+  onFileRejected?: (file: File, reason: ImportedFileRejection) => void;
 }
 
 interface ProcessImportedFilesBatchArgs {
@@ -71,13 +76,22 @@ export interface ProcessImportedFilesBatchResult {
   errors: string[];
   failedFiles: File[];
   filesWithErrors: Map<string, File>;
+  /** Files whose parse succeeded; only these imports are recorded as completed. */
+  importedFiles: File[];
   loadedTypes: string[];
+  /** Parse refusals that retrying the same file cannot fix (for example the row limit). */
+  nonRetryableErrors: string[];
   processedCount: number;
+  /** Header structure hash of each imported file, recorded with its import metadata. */
+  structureHashes: Map<File, string>;
 }
 
 export interface PrepareImportedFilesResult {
+  /** Rejected files that can be retried (duplicates; retry bypasses duplicate checks). */
   failedFiles: File[];
   newFiles: File[];
+  /** Every rejected file, including those over the import size limit. */
+  rejectedFiles: File[];
 }
 
 export type PostImportLanguageDecision =
@@ -188,11 +202,19 @@ export async function prepareImportedFiles({
   onFileRejected
 }: PrepareImportedFilesArgs): Promise<PrepareImportedFilesResult> {
   const failedFiles: File[] = [];
+  const rejectedFiles: File[] = [];
   const newFiles: File[] = [];
 
   for (const file of files) {
+    if (file.size > IMPORT_LIMITS.importFileSizeBytes) {
+      rejectedFiles.push(file);
+      onFileRejected?.(file, 'file-too-large');
+      continue;
+    }
+
     if (!force && isKnownDuplicateName(file)) {
       failedFiles.push(file);
+      rejectedFiles.push(file);
       onFileRejected?.(file, 'duplicate-name');
       continue;
     }
@@ -201,6 +223,7 @@ export async function prepareImportedFiles({
       try {
         if (await isKnownDuplicateHash(file)) {
           failedFiles.push(file);
+          rejectedFiles.push(file);
           onFileRejected?.(file, 'duplicate-hash');
           continue;
         }
@@ -215,7 +238,8 @@ export async function prepareImportedFiles({
 
   return {
     failedFiles,
-    newFiles
+    newFiles,
+    rejectedFiles
   };
 }
 
@@ -321,7 +345,12 @@ export async function processImportedFilesBatch({
   const errors: string[] = [];
   const failedFiles: File[] = [];
   const filesWithErrors = new Map<string, File>();
+  const importedFiles: File[] = [];
   const loadedTypes: string[] = [];
+  const nonRetryableErrors: string[] = [];
+  const structureHashes = new Map<File, string>();
+  const failureTargets: ParseFailureTargets = { failedFiles, nonRetryableErrors };
+  const successTargets: ParseSuccessTargets = { importedFiles, loadedTypes, structureHashes };
   const totalFiles = files.length;
   let cancelled = false;
   let processedCount = 0;
@@ -355,9 +384,7 @@ export async function processImportedFilesBatch({
         shouldAppend: shouldAppendAtIndex(index),
         totalFiles
       });
-      if (result && typeof result === 'object' && 'type' in result) {
-        loadedTypes.push((result as { type: string }).type);
-      }
+      recordParseSuccess(result, file, successTargets);
     } catch (error) {
       if (error instanceof Error && error.message.includes('Anuluj wszystkie')) {
         cancelled = true;
@@ -369,8 +396,8 @@ export async function processImportedFilesBatch({
       const message = error instanceof Error ? error.message : String(error);
       const errorMsg = `${file.name}: ${message}`;
       errors.push(errorMsg);
-      failedFiles.push(file);
       filesWithErrors.set(errorMsg, file);
+      recordParseFailure(error, file, errorMsg, failureTargets);
       onParseError?.(file, error);
       onStatus(`Błąd: ${file.name}`, fileNumber, totalFiles);
     }
@@ -381,7 +408,45 @@ export async function processImportedFilesBatch({
     errors,
     failedFiles,
     filesWithErrors,
+    importedFiles,
     loadedTypes,
-    processedCount
+    nonRetryableErrors,
+    processedCount,
+    structureHashes
   };
+}
+
+interface ParseSuccessTargets {
+  importedFiles: File[];
+  loadedTypes: string[];
+  structureHashes: Map<File, string>;
+}
+
+function recordParseSuccess(result: unknown, file: File, targets: ParseSuccessTargets): void {
+  targets.importedFiles.push(file);
+  if (!result || typeof result !== 'object') return;
+  if ('type' in result) {
+    targets.loadedTypes.push((result as { type: string }).type);
+  }
+  if ('structureHash' in result && typeof result.structureHash === 'string') {
+    targets.structureHashes.set(file, result.structureHash);
+  }
+}
+
+interface ParseFailureTargets {
+  failedFiles: File[];
+  nonRetryableErrors: string[];
+}
+
+function recordParseFailure(
+  error: unknown,
+  file: File,
+  errorMsg: string,
+  targets: ParseFailureTargets
+): void {
+  if (isImportRowLimitError(error)) {
+    targets.nonRetryableErrors.push(errorMsg);
+    return;
+  }
+  targets.failedFiles.push(file);
 }

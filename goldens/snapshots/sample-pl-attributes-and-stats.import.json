@@ -918,6 +918,7 @@
    ],
    "missingRequired": [],
    "rowCount": 5,
+   "structureHash": "311154436fe699a5091bb88d1f2ca39f",
    "type": "Atrybuty",
    "typeCode": "attr",
    "valid": true
@@ -1471,6 +1472,7 @@
    ],
    "missingRequired": [],
    "rowCount": 5,
+   "structureHash": "f2ff63fef754eecd8afd7fb0e8c9fa92",
    "type": "Statystyki",
    "typeCode": "stats",
    "valid": true
