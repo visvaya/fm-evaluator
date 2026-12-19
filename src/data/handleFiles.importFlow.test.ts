@@ -1,0 +1,259 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { IMPORT_LIMITS } from '@/config/importLimits';
+
+import { createImportRowLimitError } from './importErrors';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function hasUi(value: unknown): value is { ui: unknown } {
+  return typeof value === 'object' && value !== null && 'ui' in value;
+}
+
+function readUiMessages(): Record<string, string> {
+  const raw = readFileSync(
+    path.join(
+      fileURLToPath(import.meta.url),
+      '..',
+      '..',
+      '..',
+      'public',
+      'i18n',
+      'messages',
+      'en.json'
+    ),
+    'utf8'
+  );
+  const parsed = JSON.parse(raw) as unknown;
+  const messages: Record<string, string> = {};
+  if (!hasUi(parsed)) return messages;
+  const { ui } = parsed;
+  if (!isRecord(ui)) return messages;
+  for (const [key, value] of Object.entries(ui)) {
+    if (typeof value === 'string') messages[key] = value;
+  }
+  return messages;
+}
+
+const EN_MESSAGES = readUiMessages();
+
+function translate(
+  key: string,
+  _category?: string,
+  params: Record<string, number | string> = {}
+): string {
+  const template = EN_MESSAGES[key];
+  if (template === undefined) return key;
+  return template.replaceAll(/\{(\w+)\}/g, (match, name: string) => {
+    const value = params[name];
+    return value === undefined ? match : String(value);
+  });
+}
+
+const SIZE_LIMIT_MIB = IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024);
+
+function oversizedFile(name: string): File {
+  const file = new File(['<table></table>'], name, { type: 'text/html' });
+  Object.defineProperty(file, 'size', { value: IMPORT_LIMITS.importFileSizeBytes + 1 });
+  return file;
+}
+
+const { processorMock } = vi.hoisted(() => ({
+  processorMock: {
+    attributes: [] as unknown[],
+    detectedFileLanguages: [] as string[],
+    fileStack: [] as Record<string, unknown>[],
+    mergeData: vi.fn(),
+    mergedData: [] as Record<string, unknown>[],
+    parseHTML: vi.fn(),
+    stats: [] as unknown[]
+  }
+}));
+
+vi.mock('./dataProcessor', () => ({ processor: processorMock }));
+
+vi.mock('../ui/tableOrchestrator', () => ({
+  changePage: vi.fn(),
+  runAnalysis: vi.fn(),
+  scheduleTableRender: vi.fn()
+}));
+
+vi.mock('../ui/filterData', () => ({
+  getFilteredData: vi.fn(() => [])
+}));
+
+vi.mock('../ui/dragDrop', () => ({
+  setupFileStackDragAndDrop: vi.fn()
+}));
+
+vi.mock('../ui/fileStackCards', () => ({
+  fileStackTypeLabels: { modal: {} },
+  renderFileStackCards: vi.fn(() => '')
+}));
+
+vi.mock('../ui/fileStackState', () => ({
+  reorderFileStackItems: vi.fn()
+}));
+
+vi.mock('../ui/fileStackUi', () => ({
+  attachFileStackDragDrop: vi.fn(),
+  renderActiveFileStackState: vi.fn()
+}));
+
+async function loadImportFlow() {
+  const { registerLegacyActionBridge } = await import('../lib/legacyActionBridge');
+  const { continueImportFlowProcessing } = await import('../lib/importFlowBridge');
+  registerLegacyActionBridge({ continueImportFlow: continueImportFlowProcessing });
+  const handleFilesModule = await import('./handleFiles');
+  const { useTableStore } = await import('../store/useTableStore');
+  return { handleFiles: handleFilesModule.handleFiles, useTableStore };
+}
+
+describe('handleFiles import flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    processorMock.attributes = [{}];
+    processorMock.detectedFileLanguages = [];
+    processorMock.fileStack = [];
+    processorMock.mergeData = vi.fn(() => {
+      processorMock.mergedData = [{ Name: 'Imported Player', UID: 1 }];
+    });
+    processorMock.mergedData = [];
+    processorMock.parseHTML = vi.fn().mockResolvedValue({ type: 'attr' });
+    processorMock.stats = [];
+    document.body.innerHTML = `
+      <div id="file-stack-modal"></div>
+      <div id="merge-mode-selection-modal" class="hidden"></div>
+      <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
+    `;
+    (window as unknown as { persistUIState?: () => void }).persistUIState = vi.fn();
+    (window as unknown as { i18n?: { t: typeof translate } }).i18n = { t: translate };
+    delete (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper;
+  });
+
+  it('keeps an oversized file refusal in the final success status of a mixed selection', async () => {
+    const oversized = oversizedFile('oversized.html');
+    const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
+    const recordFile = vi.fn().mockResolvedValue(undefined);
+    const isDuplicate = vi.fn().mockResolvedValue(false);
+    (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
+      isDuplicate,
+      recordFile
+    };
+    const addAudit = vi.fn();
+    (window as unknown as { addAudit?: typeof addAudit }).addAudit = addAudit;
+    const { handleFiles, useTableStore } = await loadImportFlow();
+    const oversizedMessage = translate('import_file_too_large', 'ui', {
+      file: 'oversized.html',
+      limit: SIZE_LIMIT_MIB
+    });
+
+    await handleFiles([oversized, valid]);
+
+    expect(recordFile).toHaveBeenCalledTimes(1);
+    expect(recordFile).toHaveBeenCalledWith(valid);
+    expect(useTableStore.getState().data).toEqual([
+      expect.objectContaining({ name: 'Imported Player', uid: '1' })
+    ]);
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: false,
+      details: [oversizedMessage],
+      kind: 'success',
+      message: translate('imported_player_rows', 'ui', { count: 1 })
+    });
+    expect(addAudit).toHaveBeenCalledWith(
+      'files_processing_finished',
+      { errors: 1, processed: 0 },
+      'warn'
+    );
+  });
+
+  it('imports the valid file when the selection also has an oversized and a duplicate file', async () => {
+    processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
+    const oversized = oversizedFile('oversized.html');
+    const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
+    const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
+    const recordFile = vi.fn().mockResolvedValue(undefined);
+    const isDuplicate = vi.fn().mockResolvedValue(false);
+    (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
+      isDuplicate,
+      recordFile
+    };
+    const addAudit = vi.fn();
+    (window as unknown as { addAudit?: typeof addAudit }).addAudit = addAudit;
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([oversized, duplicate, valid]);
+
+    expect(recordFile).toHaveBeenCalledTimes(1);
+    expect(recordFile).toHaveBeenCalledWith(valid);
+    expect(isDuplicate).toHaveBeenCalledWith(valid);
+    expect(useTableStore.getState().data).toEqual([
+      expect.objectContaining({ name: 'Imported Player', uid: '1' })
+    ]);
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: false,
+      details: [
+        translate('import_file_too_large', 'ui', {
+          file: 'oversized.html',
+          limit: SIZE_LIMIT_MIB
+        }),
+        'Plik "duplicate.html" został już wczytany. Pominięto duplikat.'
+      ],
+      kind: 'success',
+      message: translate('imported_player_rows', 'ui', { count: 1 })
+    });
+    expect(addAudit).toHaveBeenCalledWith(
+      'file_too_large',
+      {
+        limitBytes: IMPORT_LIMITS.importFileSizeBytes,
+        name: 'oversized.html',
+        size: IMPORT_LIMITS.importFileSizeBytes + 1
+      },
+      'warn'
+    );
+    expect(addAudit).toHaveBeenCalledWith(
+      'file_duplicate_name',
+      { name: 'duplicate.html' },
+      'warn'
+    );
+    expect(addAudit).toHaveBeenCalledWith(
+      'files_processing_finished',
+      { errors: 1, processed: 0 },
+      'warn'
+    );
+  });
+
+  it('does not offer retry when the selected file is rejected by the row limit', async () => {
+    const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
+    const rowLimitMessage = 'The table has 50001 rows; the import limit is 50000 rows.';
+    processorMock.parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError(rowLimitMessage));
+    const addAudit = vi.fn();
+    (window as unknown as { addAudit?: typeof addAudit }).addAudit = addAudit;
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([rowLimited]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      details: [`rows.html: ${rowLimitMessage}`],
+      kind: 'error'
+    });
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      true
+    );
+    expect(addAudit).toHaveBeenCalledWith(
+      'files_processing_finished',
+      { errors: 1, processed: 1 },
+      'warn'
+    );
+  });
+});

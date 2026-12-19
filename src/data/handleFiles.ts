@@ -2,6 +2,7 @@
 import { getEls } from '../config/columns';
 import { IMPORT_LIMITS } from '../config/importLimits';
 import { t, getCurrentLanguage } from '../lib/i18nBridge';
+import { setPendingImportNotices } from '../lib/importNotices';
 import { continueImportFlowProcessing, rerunCurrentAnalysis } from '../lib/legacyActionBridge';
 import { persistUIState } from '../lib/uiBridge';
 import { store } from '../store/tableStore';
@@ -55,7 +56,7 @@ function auditCutCells(importedNames: ReadonlySet<string>): void {
   }
 }
 
-const FILE_SIZE_LIMIT_MB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
+const FILE_SIZE_LIMIT_MIB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
 
 let failedFiles: File[] = [];
 
@@ -92,7 +93,9 @@ export async function handleFiles(files: any, force = false) {
   const loadingOverlay = document.querySelector('#loading-overlay');
   let processedCount = 0;
   const errors: string[] = [];
+  const refusalMessages: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
+  setPendingImportNotices([]);
 
   const updateUIState = (type, visible, message = '', _extraClasses = []) => {
     if (!visible) {
@@ -139,11 +142,12 @@ export async function handleFiles(files: any, force = false) {
         if (reason === 'file-too-large') {
           const message = t('import_file_too_large', 'ui', {
             file: file.name,
-            limit: FILE_SIZE_LIMIT_MB
+            limit: FILE_SIZE_LIMIT_MIB
           });
           // Carry the refusal into the batch result so a mixed selection still reports it.
           errors.push(message);
-          updateUIState('error', true, message);
+          refusalMessages.push(message);
+          updateUIState('error', true, refusalMessages.join('<br>'));
           addAudit(
             'file_too_large',
             { limitBytes: IMPORT_LIMITS.importFileSizeBytes, name: file.name, size: file.size },
@@ -161,7 +165,8 @@ export async function handleFiles(files: any, force = false) {
           'duplicate-name': 'file_duplicate_name'
         } as const;
 
-        updateUIState('error', true, duplicateMessages[reason]);
+        refusalMessages.push(duplicateMessages[reason]);
+        updateUIState('error', true, refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
       }
     });
@@ -216,6 +221,7 @@ export async function handleFiles(files: any, force = false) {
     });
     processedCount = batchResult.processedCount;
     errors.push(...batchResult.errors);
+    refusalMessages.push(...batchResult.nonRetryableErrors);
     failedFiles.push(...batchResult.failedFiles);
     auditCutCells(new Set(newFiles.map((file) => file.name)));
 
@@ -249,11 +255,15 @@ export async function handleFiles(files: any, force = false) {
         });
       }
 
-      // Continue only if at least one file succeeded
-      if (failedFiles.length === newFiles.length) {
+      // Continue only if at least one file from this batch succeeded
+      if (batchResult.importedFiles.length === 0) {
         return;
       }
     }
+
+    // Keep preflight and non-retryable refusals visible in the final import status, which replaces
+    // the error status even when another file in the same selection imported successfully.
+    setPendingImportNotices(refusalMessages);
 
     // Check if file languages differ from interface language
     const detectedFileLang = getDominantDetectedLanguage(processor);

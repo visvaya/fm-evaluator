@@ -1,6 +1,8 @@
 import { IMPORT_LIMITS } from '@/config/importLimits';
 import { removeUntilStable } from '@/utils/removeUntilStable';
 
+import { isImportRowLimitError } from './importErrors';
+
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
 const FILE_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-file-language-choice';
 
@@ -77,6 +79,9 @@ export interface ProcessImportedFilesBatchResult {
   /** Files whose parse succeeded; only these imports are recorded as completed. */
   importedFiles: File[];
   loadedTypes: string[];
+  /** Parse refusals that retrying the same file cannot fix (for example the row limit). */
+  nonRetryableErrors: string[];
+  nonRetryableFiles: File[];
   processedCount: number;
 }
 
@@ -341,6 +346,13 @@ export async function processImportedFilesBatch({
   const filesWithErrors = new Map<string, File>();
   const importedFiles: File[] = [];
   const loadedTypes: string[] = [];
+  const nonRetryableErrors: string[] = [];
+  const nonRetryableFiles: File[] = [];
+  const failureTargets: ParseFailureTargets = {
+    failedFiles,
+    nonRetryableErrors,
+    nonRetryableFiles
+  };
   const totalFiles = files.length;
   let cancelled = false;
   let processedCount = 0;
@@ -389,8 +401,8 @@ export async function processImportedFilesBatch({
       const message = error instanceof Error ? error.message : String(error);
       const errorMsg = `${file.name}: ${message}`;
       errors.push(errorMsg);
-      failedFiles.push(file);
       filesWithErrors.set(errorMsg, file);
+      recordParseFailure(error, file, errorMsg, failureTargets);
       onParseError?.(file, error);
       onStatus(`Błąd: ${file.name}`, fileNumber, totalFiles);
     }
@@ -403,6 +415,28 @@ export async function processImportedFilesBatch({
     filesWithErrors,
     importedFiles,
     loadedTypes,
+    nonRetryableErrors,
+    nonRetryableFiles,
     processedCount
   };
+}
+
+interface ParseFailureTargets {
+  failedFiles: File[];
+  nonRetryableErrors: string[];
+  nonRetryableFiles: File[];
+}
+
+function recordParseFailure(
+  error: unknown,
+  file: File,
+  errorMsg: string,
+  targets: ParseFailureTargets
+): void {
+  if (isImportRowLimitError(error)) {
+    targets.nonRetryableErrors.push(errorMsg);
+    targets.nonRetryableFiles.push(file);
+    return;
+  }
+  targets.failedFiles.push(file);
 }

@@ -36,6 +36,14 @@ const unsortedObjects = (messages: Messages, path = '(root)'): string[] => {
 const files = readdirSync(MESSAGES_DIR).filter((file) => file.endsWith('.json'));
 const englishKeys = keyPaths(readMessages('en.json'));
 
+const uiMessage = (file: string, key: string): string => {
+  const messages = readMessages(file);
+  const { ui } = messages;
+  const uiMessages = isObject(ui) ? ui : {};
+  const value = uiMessages[key];
+  return typeof value === 'string' ? value : '';
+};
+
 describe('i18n message files', () => {
   it.each(files)('%s has keys sorted at every level', (file) => {
     expect(unsortedObjects(readMessages(file))).toEqual([]);
@@ -54,4 +62,10 @@ describe('i18n message files', () => {
       expect(keyPaths(readMessages(file)).filter((key) => !english.has(key))).toEqual([]);
     }
   );
+
+  it.each(['en.json', 'pl.json'])('%s states the import size limit in MiB', (file) => {
+    const message = uiMessage(file, 'import_file_too_large');
+    expect(message).toContain('{limit} MiB');
+    expect(message).not.toMatch(/\{limit\} MB\b/);
+  });
 });

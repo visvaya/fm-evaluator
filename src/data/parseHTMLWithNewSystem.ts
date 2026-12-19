@@ -10,6 +10,7 @@ import { computeStructureHash } from './computeStructureHash';
 import { detectFileType } from './detectFileType';
 import { extractAgeFromDob } from './extractAgeFromDob';
 import { readImportedRows, type CutCellCount } from './importedCellText';
+import { createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
 const moneyParser = new CurrencyParser();
@@ -87,7 +88,7 @@ export async function parseHTMLWithNewSystemData(
   const tableRows = [...table.querySelectorAll('tr')];
   const dataRowCount = Math.max(0, tableRows.length - 1);
   if (dataRowCount > IMPORT_LIMITS.importRowCount) {
-    throw new Error(
+    throw createImportRowLimitError(
       t('import_too_many_rows', 'ui', { limit: IMPORT_LIMITS.importRowCount, rows: dataRowCount })
     );
   }

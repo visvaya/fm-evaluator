@@ -86,6 +86,8 @@ const {
       filesWithErrors: new Map(),
       importedFiles: [],
       loadedTypes: [],
+      nonRetryableErrors: [],
+      nonRetryableFiles: [],
       processedCount: 0
     }),
     processorMock: {
@@ -251,6 +253,8 @@ describe('handleFiles pagination bridge', () => {
         filesWithErrors: new Map(),
         importedFiles: [],
         loadedTypes: [],
+        nonRetryableErrors: [],
+        nonRetryableFiles: [],
         processedCount: 1
       });
     });
@@ -342,6 +346,68 @@ describe('handleFiles pagination bridge', () => {
     delete i18nWindow.i18n;
   });
 
+  it('lists every oversized file refusal when all selected files are rejected', async () => {
+    const first = new File(['<table></table>'], 'first.html', { type: 'text/html' });
+    Object.defineProperty(first, 'size', { value: IMPORT_LIMITS.importFileSizeBytes + 1 });
+    const second = new File(['<table></table>'], 'second.html', { type: 'text/html' });
+    Object.defineProperty(second, 'size', { value: IMPORT_LIMITS.importFileSizeBytes + 2 });
+    const i18nWindow = window as unknown as { i18n?: { t: typeof translate } };
+    i18nWindow.i18n = { t: translate };
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles([first, second]);
+
+    expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      details: [
+        translate('import_file_too_large', 'ui', {
+          file: 'first.html',
+          limit: IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024)
+        }),
+        translate('import_file_too_large', 'ui', {
+          file: 'second.html',
+          limit: IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024)
+        })
+      ],
+      kind: 'error'
+    });
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      true
+    );
+    delete i18nWindow.i18n;
+  });
+
+  it('does not offer retry for a file rejected by the row limit', async () => {
+    const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
+    const error = 'rows.html: too many rows';
+    processImportedFilesBatchMock.mockResolvedValueOnce({
+      cancelled: false,
+      errors: [error],
+      failedFiles: [],
+      filesWithErrors: new Map([[error, rowLimited]]),
+      importedFiles: [],
+      loadedTypes: [],
+      nonRetryableErrors: [error],
+      nonRetryableFiles: [rowLimited],
+      processedCount: 1
+    });
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles([rowLimited]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      details: [error],
+      kind: 'error'
+    });
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      true
+    );
+  });
+
   it('records file metadata only for files whose parse succeeded', async () => {
     const accepted = new File(['<table></table>'], 'accepted.html', { type: 'text/html' });
     const rejected = new File(['<table></table>'], 'rejected.html', { type: 'text/html' });
@@ -358,6 +424,8 @@ describe('handleFiles pagination bridge', () => {
       filesWithErrors: new Map(),
       importedFiles: [accepted],
       loadedTypes: ['attr'],
+      nonRetryableErrors: [],
+      nonRetryableFiles: [],
       processedCount: 2
     });
     const module = await import('./handleFiles');

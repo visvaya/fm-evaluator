@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
+import { createImportRowLimitError } from './importErrors';
 import {
   applyPostImportLanguageDecision,
   continueImportAfterParsing,
@@ -394,8 +395,30 @@ describe('importRuntime', () => {
     expect(result.errors).toEqual(['b.html: parse failed']);
     expect(result.failedFiles).toEqual([files[1]]);
     expect(result.importedFiles).toEqual([files[0]]);
+    expect(result.nonRetryableErrors).toEqual([]);
+    expect(result.nonRetryableFiles).toEqual([]);
     expect(result.cancelled).toBe(false);
     expect(onParseError).toHaveBeenCalledWith(files[1], expect.any(Error));
     expect(onReadError).not.toHaveBeenCalled();
+  });
+
+  it('keeps row-limit refusals out of the retryable failures', async () => {
+    const files = [new File(['<table></table>'], 'rows.html', { type: 'text/html' })];
+    const onStatus = vi.fn();
+    const parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError('too many rows'));
+
+    const result = await processImportedFilesBatch({
+      files,
+      onStatus,
+      parseHTML,
+      readText: vi.fn().mockResolvedValue('<table></table>'),
+      shouldAppendAtIndex: () => false
+    });
+
+    expect(result.errors).toEqual(['rows.html: too many rows']);
+    expect(result.failedFiles).toEqual([]);
+    expect(result.nonRetryableErrors).toEqual(['rows.html: too many rows']);
+    expect(result.nonRetryableFiles).toEqual([files[0]]);
+    expect(result.importedFiles).toEqual([]);
   });
 });
