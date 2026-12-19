@@ -289,12 +289,6 @@ export class DataProcessor {
     // Detect file language automatically
     const detectedLanguage = this.detectFileLanguage(headers);
 
-    // Store detected language in processor for later use
-    if (!this.detectedFileLanguages) {
-      this.detectedFileLanguages = [];
-    }
-    this.detectedFileLanguages.push(detectedLanguage);
-
     // Use new system (required)
     if (!this.useNewSystem || !file) {
       throw new Error(
@@ -318,6 +312,13 @@ export class DataProcessor {
       progressCallback,
       file
     );
+
+    // Record the detected language only after the file was accepted, so a rejected file does
+    // not influence the post-import language decision.
+    if (!this.detectedFileLanguages) {
+      this.detectedFileLanguages = [];
+    }
+    this.detectedFileLanguages.push(detectedLanguage);
 
     // Use detected type from result, or fallback to forceType if provided, or 'both' as default
     const type = result.detectedType || forceType || 'both';

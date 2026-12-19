@@ -393,6 +393,7 @@ describe('importRuntime', () => {
     expect(result.loadedTypes).toEqual(['attr']);
     expect(result.errors).toEqual(['b.html: parse failed']);
     expect(result.failedFiles).toEqual([files[1]]);
+    expect(result.importedFiles).toEqual([files[0]]);
     expect(result.cancelled).toBe(false);
     expect(onParseError).toHaveBeenCalledWith(files[1], expect.any(Error));
     expect(onReadError).not.toHaveBeenCalled();

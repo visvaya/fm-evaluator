@@ -84,6 +84,7 @@ const {
       errors: [],
       failedFiles: [],
       filesWithErrors: new Map(),
+      importedFiles: [],
       loadedTypes: [],
       processedCount: 0
     }),
@@ -248,6 +249,7 @@ describe('handleFiles pagination bridge', () => {
         errors: [],
         failedFiles: [],
         filesWithErrors: new Map(),
+        importedFiles: [],
         loadedTypes: [],
         processedCount: 1
       });
@@ -303,6 +305,68 @@ describe('handleFiles pagination bridge', () => {
     );
     delete auditWindow.addAudit;
     delete i18nWindow.i18n;
+  });
+
+  it('keeps an oversized file refusal in the final status of a mixed selection', async () => {
+    const oversized = new File(['<table></table>'], 'oversized.html', { type: 'text/html' });
+    Object.defineProperty(oversized, 'size', { value: IMPORT_LIMITS.importFileSizeBytes + 1 });
+    const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
+    const addAudit = vi.fn();
+    const auditWindow = window as unknown as { addAudit?: typeof addAudit };
+    auditWindow.addAudit = addAudit;
+    const i18nWindow = window as unknown as { i18n?: { t: typeof translate } };
+    i18nWindow.i18n = { t: translate };
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles([oversized, valid]);
+
+    expect(processImportedFilesBatchMock).toHaveBeenCalledTimes(1);
+    expect(processImportedFilesBatchMock.mock.calls[0]?.[0]).toMatchObject({ files: [valid] });
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      details: [
+        translate('import_file_too_large', 'ui', {
+          file: 'oversized.html',
+          limit: IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024)
+        })
+      ],
+      kind: 'error'
+    });
+    expect(addAudit).toHaveBeenCalledWith(
+      'files_processing_finished',
+      { errors: 1, processed: 0 },
+      'warn'
+    );
+    delete auditWindow.addAudit;
+    delete i18nWindow.i18n;
+  });
+
+  it('records file metadata only for files whose parse succeeded', async () => {
+    const accepted = new File(['<table></table>'], 'accepted.html', { type: 'text/html' });
+    const rejected = new File(['<table></table>'], 'rejected.html', { type: 'text/html' });
+    const recordFile = vi.fn().mockResolvedValue(undefined);
+    const isDuplicate = vi.fn().mockResolvedValue(false);
+    const metaWindow = window as unknown as {
+      fileMetaHelper?: { isDuplicate: typeof isDuplicate; recordFile: typeof recordFile };
+    };
+    metaWindow.fileMetaHelper = { isDuplicate, recordFile };
+    processImportedFilesBatchMock.mockResolvedValueOnce({
+      cancelled: false,
+      errors: ['rejected.html: too many rows'],
+      failedFiles: [rejected],
+      filesWithErrors: new Map(),
+      importedFiles: [accepted],
+      loadedTypes: ['attr'],
+      processedCount: 2
+    });
+    const module = await import('./handleFiles');
+
+    await module.handleFiles([accepted, rejected]);
+
+    expect(recordFile).toHaveBeenCalledTimes(1);
+    expect(recordFile).toHaveBeenCalledWith(accepted);
+    delete metaWindow.fileMetaHelper;
   });
 
   it('rewires duplicate retry button to re-trigger processing with force flag', async () => {

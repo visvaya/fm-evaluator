@@ -74,6 +74,8 @@ export interface ProcessImportedFilesBatchResult {
   errors: string[];
   failedFiles: File[];
   filesWithErrors: Map<string, File>;
+  /** Files whose parse succeeded; only these imports are recorded as completed. */
+  importedFiles: File[];
   loadedTypes: string[];
   processedCount: number;
 }
@@ -337,6 +339,7 @@ export async function processImportedFilesBatch({
   const errors: string[] = [];
   const failedFiles: File[] = [];
   const filesWithErrors = new Map<string, File>();
+  const importedFiles: File[] = [];
   const loadedTypes: string[] = [];
   const totalFiles = files.length;
   let cancelled = false;
@@ -371,6 +374,7 @@ export async function processImportedFilesBatch({
         shouldAppend: shouldAppendAtIndex(index),
         totalFiles
       });
+      importedFiles.push(file);
       if (result && typeof result === 'object' && 'type' in result) {
         loadedTypes.push((result as { type: string }).type);
       }
@@ -397,6 +401,7 @@ export async function processImportedFilesBatch({
     errors,
     failedFiles,
     filesWithErrors,
+    importedFiles,
     loadedTypes,
     processedCount
   };

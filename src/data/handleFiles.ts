@@ -91,7 +91,7 @@ export async function handleFiles(files: any, force = false) {
 
   const loadingOverlay = document.querySelector('#loading-overlay');
   let processedCount = 0;
-  const errors = [];
+  const errors: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
 
   const updateUIState = (type, visible, message = '', _extraClasses = []) => {
@@ -137,14 +137,13 @@ export async function handleFiles(files: any, force = false) {
       },
       onFileRejected: (file, reason) => {
         if (reason === 'file-too-large') {
-          updateUIState(
-            'error',
-            true,
-            t('import_file_too_large', 'ui', {
-              file: file.name,
-              limit: FILE_SIZE_LIMIT_MB
-            })
-          );
+          const message = t('import_file_too_large', 'ui', {
+            file: file.name,
+            limit: FILE_SIZE_LIMIT_MB
+          });
+          // Carry the refusal into the batch result so a mixed selection still reports it.
+          errors.push(message);
+          updateUIState('error', true, message);
           addAudit(
             'file_too_large',
             { limitBytes: IMPORT_LIMITS.importFileSizeBytes, name: file.name, size: file.size },
@@ -180,17 +179,6 @@ export async function handleFiles(files: any, force = false) {
         wireRetryButton(retryFailedFiles);
       }
       return;
-    }
-
-    // Record metadata (content hash) for dedup
-    if (metaHelper) {
-      await recordImportedFilesMetadata({
-        files: newFiles,
-        onRecordError: (_file, error) => {
-          console.warn('[FileMeta] Failed to record file', error);
-        },
-        recordFile: (file) => metaHelper.recordFile(file)
-      });
     }
 
     const plural =
@@ -230,6 +218,18 @@ export async function handleFiles(files: any, force = false) {
     errors.push(...batchResult.errors);
     failedFiles.push(...batchResult.failedFiles);
     auditCutCells(new Set(newFiles.map((file) => file.name)));
+
+    // Record metadata (content hash) for dedup only after a successful parse, so a rejected file
+    // can be retried instead of being reported as a duplicate.
+    if (metaHelper && batchResult.importedFiles.length > 0) {
+      await recordImportedFilesMetadata({
+        files: batchResult.importedFiles,
+        onRecordError: (_file, error) => {
+          console.warn('[FileMeta] Failed to record file', error);
+        },
+        recordFile: (file) => metaHelper.recordFile(file)
+      });
+    }
 
     // If user cancelled processing (Cancel All), stop here and keep status visible
     if (batchResult.cancelled) {
