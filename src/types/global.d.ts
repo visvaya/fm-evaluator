@@ -29,8 +29,9 @@ declare global {
           structureHash?: string;
         }[]
       >;
-      isDuplicate: (file: File) => Promise<boolean>;
+      isDuplicateOrClaim: (file: File) => Promise<boolean>;
       recordFile: (file: File, structureHash?: string) => Promise<void>;
+      releaseClaim: (file: File) => void;
     };
     FormatInspector: any;
     FormatVerificationModal: any;

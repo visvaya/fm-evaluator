@@ -1562,25 +1562,25 @@
       "count": 2
     },
     "typescript/no-explicit-any": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-argument": {
       "count": 2
     },
     "typescript/no-unsafe-assignment": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-call": {
-      "count": 12
+      "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 22
+      "count": 19
     },
     "typescript/no-unsafe-return": {
-      "count": 5
+      "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 33
+      "count": 32
     }
   },
   "src/data/importPipeline.golden.test.ts": {

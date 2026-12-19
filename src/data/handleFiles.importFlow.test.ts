@@ -143,10 +143,11 @@ describe('handleFiles import flow', () => {
     const oversized = oversizedFile('oversized.html');
     const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
     const recordFile = vi.fn().mockResolvedValue(undefined);
-    const isDuplicate = vi.fn().mockResolvedValue(false);
+    const isDuplicateOrClaim = vi.fn().mockResolvedValue(false);
     (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
-      isDuplicate,
-      recordFile
+      isDuplicateOrClaim,
+      recordFile,
+      releaseClaim: vi.fn()
     };
     const addAudit = vi.fn();
     (window as unknown as { addAudit?: typeof addAudit }).addAudit = addAudit;
@@ -184,10 +185,11 @@ describe('handleFiles import flow', () => {
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
     const recordFile = vi.fn().mockResolvedValue(undefined);
-    const isDuplicate = vi.fn().mockResolvedValue(false);
+    const isDuplicateOrClaim = vi.fn().mockResolvedValue(false);
     (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
-      isDuplicate,
-      recordFile
+      isDuplicateOrClaim,
+      recordFile,
+      releaseClaim: vi.fn()
     };
     const addAudit = vi.fn();
     (window as unknown as { addAudit?: typeof addAudit }).addAudit = addAudit;
@@ -197,7 +199,7 @@ describe('handleFiles import flow', () => {
 
     expect(recordFile).toHaveBeenCalledTimes(1);
     expect(recordFile).toHaveBeenCalledWith(valid, undefined);
-    expect(isDuplicate).toHaveBeenCalledWith(valid);
+    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid);
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);
@@ -309,6 +311,39 @@ describe('handleFiles import flow', () => {
       details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
       kind: 'success'
     });
+  });
+
+  it('lets a file pass whose name was freed by a content duplicate in the same selection', async () => {
+    const copy = new File(['<table>a</table>'], 'players.html', { type: 'text/html' });
+    const other = new File(['<table>b</table>'], 'players.html', { type: 'text/html' });
+    (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
+      isDuplicateOrClaim: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false),
+      recordFile: vi.fn().mockResolvedValue(undefined),
+      releaseClaim: vi.fn()
+    };
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles } = await loadImportFlow();
+
+    await handleFiles([copy, other]);
+
+    expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    expect(processorMock.parseHTML.mock.calls[0]?.[3]).toBe(other);
+  });
+
+  it('releases the content claims of its files when the run ends', async () => {
+    const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
+    const releaseClaim = vi.fn();
+    (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
+      isDuplicateOrClaim: vi.fn().mockResolvedValue(false),
+      recordFile: vi.fn().mockResolvedValue(undefined),
+      releaseClaim
+    };
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles } = await loadImportFlow();
+
+    await handleFiles([valid]);
+
+    expect(releaseClaim).toHaveBeenCalledWith(valid);
   });
 
   it('does not offer retry when the selected file is rejected by the row limit', async () => {

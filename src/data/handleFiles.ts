@@ -31,6 +31,8 @@ import {
   resolvePostImportLanguageDecision
 } from './importRuntime';
 
+import type { FileMetaHelper } from '../uploadMeta';
+
 // Lazy DOM accessor – calls getEls() on each property access to handle DOM not ready at module load
 const els = new Proxy({} as any, { get: (_: any, p: string) => (getEls() as any)[p] });
 
@@ -64,7 +66,7 @@ let failedFiles: File[] = [];
 const fileNamesInImport = new Set<string>();
 
 /** Checks a name against loaded and running imports and claims it for this run when it is free. */
-function isDuplicateOrClaim(
+function isNameDuplicateOrClaim(
   name: string,
   loadedNames: ReadonlySet<string | undefined>,
   claimedNames: string[]
@@ -73,6 +75,14 @@ function isDuplicateOrClaim(
   fileNamesInImport.add(name);
   claimedNames.push(name);
   return false;
+}
+
+/** Frees a name this run claimed for a file it then refused, so another file of that name can pass. */
+function releaseNameClaim(name: string, claimedNames: string[]): void {
+  const index = claimedNames.indexOf(name);
+  if (index === -1) return;
+  claimedNames.splice(index, 1);
+  fileNamesInImport.delete(name);
 }
 
 function retryFailedFiles() {
@@ -111,6 +121,9 @@ export async function handleFiles(files: any, force = false) {
   const refusalMessages: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
   const claimedFileNames: string[] = [];
+  const metaHelper =
+    (window as unknown as { fileMetaHelper?: FileMetaHelper }).fileMetaHelper ?? null;
+  let admittedFiles: File[] = [];
   let noticesAdded = false;
 
   const updateUIState = (type, visible, message = '', _extraClasses = []) => {
@@ -144,13 +157,12 @@ export async function handleFiles(files: any, force = false) {
   try {
     // Check for duplicate files (name + content hash when available)
     const existingFileNames = getExistingFileStackNames(processor);
-    const metaHelper = (window as any).fileMetaHelper || null;
     const preflight = await prepareImportedFiles({
       files,
       force,
-      isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicate(file) : undefined,
+      isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicateOrClaim(file) : undefined,
       isKnownDuplicateName: (file) =>
-        isDuplicateOrClaim(file.name, existingFileNames, claimedFileNames),
+        isNameDuplicateOrClaim(file.name, existingFileNames, claimedFileNames),
       onDuplicateHashCheckFailed: (file, error) => {
         console.warn('[FileMeta] Duplicate check failed', error);
         addAudit('file_duplicate_check_failed', { error: String(error), name: file.name }, 'warn');
@@ -182,12 +194,14 @@ export async function handleFiles(files: any, force = false) {
           'duplicate-name': 'file_duplicate_name'
         } as const;
 
+        if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
         refusalMessages.push(duplicateMessages[reason]);
         updateUIState('error', true, refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
       }
     });
     const newFiles = preflight.newFiles;
+    admittedFiles = newFiles;
     failedFiles.push(...preflight.failedFiles);
 
     if (newFiles.length === 0) {
@@ -319,6 +333,7 @@ export async function handleFiles(files: any, force = false) {
     );
   } finally {
     claimedFileNames.forEach((name) => fileNamesInImport.delete(name));
+    admittedFiles.forEach((file) => metaHelper?.releaseClaim(file));
     // Always hide loading overlay, even if there was an error
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';
     addAudit(

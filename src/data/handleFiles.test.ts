@@ -412,11 +412,15 @@ describe('handleFiles pagination bridge', () => {
     const accepted = new File(['<table></table>'], 'accepted.html', { type: 'text/html' });
     const rejected = new File(['<table></table>'], 'rejected.html', { type: 'text/html' });
     const recordFile = vi.fn().mockResolvedValue(undefined);
-    const isDuplicate = vi.fn().mockResolvedValue(false);
+    const isDuplicateOrClaim = vi.fn().mockResolvedValue(false);
     const metaWindow = window as unknown as {
-      fileMetaHelper?: { isDuplicate: typeof isDuplicate; recordFile: typeof recordFile };
+      fileMetaHelper?: {
+        isDuplicateOrClaim: typeof isDuplicateOrClaim;
+        recordFile: typeof recordFile;
+        releaseClaim: () => void;
+      };
     };
-    metaWindow.fileMetaHelper = { isDuplicate, recordFile };
+    metaWindow.fileMetaHelper = { isDuplicateOrClaim, recordFile, releaseClaim: vi.fn() };
     processImportedFilesBatchMock.mockResolvedValueOnce({
       cancelled: false,
       errors: ['rejected.html: too many rows'],
