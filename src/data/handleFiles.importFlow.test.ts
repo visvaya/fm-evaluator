@@ -254,6 +254,32 @@ describe('handleFiles import flow', () => {
     });
   });
 
+  it('refuses a file whose import of the same name is still running', async () => {
+    const first = new File(['<table></table>'], 'players.html', { type: 'text/html' });
+    const again = new File(['<table></table>'], 'players.html', { type: 'text/html' });
+    const firstParse = Promise.withResolvers<unknown>();
+    processorMock.parseHTML = vi
+      .fn()
+      .mockImplementationOnce(() => firstParse.promise)
+      .mockResolvedValue({ type: 'attr' });
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    const firstRun = handleFiles([first]);
+    await vi.waitFor(() => {
+      expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    });
+    await handleFiles([again]);
+
+    expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
+      kind: 'error'
+    });
+    firstParse.resolve({ type: 'attr' });
+    await firstRun;
+  });
+
   it('does not offer retry when the selected file is rejected by the row limit', async () => {
     const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
     const rowLimitMessage = 'The table has 50001 rows; the import limit is 50000 rows.';

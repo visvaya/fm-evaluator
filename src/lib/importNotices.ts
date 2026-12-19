@@ -3,12 +3,16 @@ handler and the finalization bridge, like the legacy action callback bridge. */
 
 let pendingImportNotices: string[] = [];
 
-/** Stores refusal messages from the current import run until the final import status replaces it. */
-export function setPendingImportNotices(notices: readonly string[]): void {
-  pendingImportNotices = [...notices];
+/**
+ * Keeps refusal messages until the final import status shows them. Notices are added, not
+ * replaced: an import run that waits for the user (language or format choice) must not lose its
+ * notices to another run, and the final status shows the merged data of both runs.
+ */
+export function addPendingImportNotices(notices: readonly string[]): void {
+  pendingImportNotices = [...pendingImportNotices, ...notices];
 }
 
-/** Returns the notices collected for the current import and clears them for the next run. */
+/** Returns the collected notices and clears them for the next final import status. */
 export function takePendingImportNotices(): string[] {
   const notices = pendingImportNotices;
   pendingImportNotices = [];
