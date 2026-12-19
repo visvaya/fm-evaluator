@@ -87,8 +87,8 @@ const {
       importedFiles: [],
       loadedTypes: [],
       nonRetryableErrors: [],
-      nonRetryableFiles: [],
-      processedCount: 0
+      processedCount: 0,
+      structureHashes: new Map()
     }),
     processorMock: {
       attributes: [],
@@ -254,8 +254,8 @@ describe('handleFiles pagination bridge', () => {
         importedFiles: [],
         loadedTypes: [],
         nonRetryableErrors: [],
-        nonRetryableFiles: [],
-        processedCount: 1
+        processedCount: 1,
+        structureHashes: new Map()
       });
     });
     const addAudit = vi.fn();
@@ -390,8 +390,8 @@ describe('handleFiles pagination bridge', () => {
       importedFiles: [],
       loadedTypes: [],
       nonRetryableErrors: [error],
-      nonRetryableFiles: [rowLimited],
-      processedCount: 1
+      processedCount: 1,
+      structureHashes: new Map()
     });
     const module = await import('./handleFiles');
     const { useTableStore } = await import('../store/useTableStore');
@@ -425,15 +425,15 @@ describe('handleFiles pagination bridge', () => {
       importedFiles: [accepted],
       loadedTypes: ['attr'],
       nonRetryableErrors: [],
-      nonRetryableFiles: [],
-      processedCount: 2
+      processedCount: 2,
+      structureHashes: new Map([[accepted, 'hash-accepted']])
     });
     const module = await import('./handleFiles');
 
     await module.handleFiles([accepted, rejected]);
 
     expect(recordFile).toHaveBeenCalledTimes(1);
-    expect(recordFile).toHaveBeenCalledWith(accepted);
+    expect(recordFile).toHaveBeenCalledWith(accepted, 'hash-accepted');
     delete metaWindow.fileMetaHelper;
   });
 

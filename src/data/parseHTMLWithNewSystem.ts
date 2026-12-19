@@ -28,7 +28,6 @@ export interface ParseHTMLWithNewSystemDeps {
   formatInspector: any;
   html: string;
   languageConfigLoader: any;
-  originalFile?: any;
   preMappedColumnMap?: any;
   progressCallback?: ((stage: string, details?: any) => void) | null;
   schemaRegistry: any;
@@ -46,6 +45,8 @@ export interface ParseHTMLWithNewSystemResult {
   formatContext: any;
   missingOptional: string[];
   missingRequired: string[];
+  /** Header structure hash; the caller records it with the import once the parse succeeded. */
+  structureHash: string;
 }
 
 export async function parseHTMLWithNewSystemData(
@@ -58,7 +59,6 @@ export async function parseHTMLWithNewSystemData(
     fileQueueLength = 1,
     preMappedColumnMap = null,
     progressCallback = null,
-    originalFile = null,
     languageConfigLoader,
     smartHeaderMapper,
     schemaRegistry,
@@ -364,6 +364,8 @@ export async function parseHTMLWithNewSystemData(
     }
   }
 
+  const structureHash = computeStructureHash(headers);
+
   if (formatContext) {
     if (!normalizationConfig) {
       normalizationConfig = new NormalizationConfig();
@@ -384,13 +386,6 @@ export async function parseHTMLWithNewSystemData(
 
     let shouldShowModal = false;
     let showOptionalModal = false;
-
-    const structureHash = computeStructureHash(headers);
-    if ((window as any).fileMetaHelper && originalFile) {
-      (window as any).fileMetaHelper.recordFile(originalFile, structureHash).catch((error: any) => {
-        console.warn('[FileMeta] Failed to record structureHash', error);
-      });
-    }
 
     if (formatContext.confidence < 0.9) {
       const savedSettings = localStorage.getItem(`structureHash_${structureHash}`);
@@ -655,6 +650,7 @@ export async function parseHTMLWithNewSystemData(
     detectedType: detectedType.type,
     formatContext,
     missingOptional: missingColumns.missingOptional,
-    missingRequired: missingColumns.missingRequired
+    missingRequired: missingColumns.missingRequired,
+    structureHash
   };
 }

@@ -374,7 +374,7 @@ describe('importRuntime', () => {
     const onReadError = vi.fn();
     const parseHTML = vi
       .fn()
-      .mockResolvedValueOnce({ type: 'attr' })
+      .mockResolvedValueOnce({ structureHash: 'hash-a', type: 'attr' })
       .mockRejectedValueOnce(new Error('parse failed'));
     const readText = vi
       .fn<(_: File) => Promise<string>>()
@@ -395,8 +395,8 @@ describe('importRuntime', () => {
     expect(result.errors).toEqual(['b.html: parse failed']);
     expect(result.failedFiles).toEqual([files[1]]);
     expect(result.importedFiles).toEqual([files[0]]);
+    expect(result.structureHashes).toEqual(new Map([[files[0], 'hash-a']]));
     expect(result.nonRetryableErrors).toEqual([]);
-    expect(result.nonRetryableFiles).toEqual([]);
     expect(result.cancelled).toBe(false);
     expect(onParseError).toHaveBeenCalledWith(files[1], expect.any(Error));
     expect(onReadError).not.toHaveBeenCalled();
@@ -418,7 +418,6 @@ describe('importRuntime', () => {
     expect(result.errors).toEqual(['rows.html: too many rows']);
     expect(result.failedFiles).toEqual([]);
     expect(result.nonRetryableErrors).toEqual(['rows.html: too many rows']);
-    expect(result.nonRetryableFiles).toEqual([files[0]]);
     expect(result.importedFiles).toEqual([]);
   });
 });

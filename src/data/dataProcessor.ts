@@ -132,8 +132,7 @@ export class DataProcessor {
     fileId,
     fileQueueLength = 1,
     preMappedColumnMap = null,
-    progressCallback = null,
-    originalFile: File | null = null
+    progressCallback = null
   ) {
     const sessionState = {
       bulkFormatSettings: this.bulkFormatSettings,
@@ -147,7 +146,6 @@ export class DataProcessor {
       fileQueueLength,
       preMappedColumnMap,
       progressCallback,
-      originalFile,
       languageConfigLoader: this.languageConfigLoader,
       smartHeaderMapper: this.smartHeaderMapper,
       schemaRegistry: this.schemaRegistry,
@@ -309,8 +307,7 @@ export class DataProcessor {
       fileId,
       fileQueueLength,
       preMappedColumnMap,
-      progressCallback,
-      file
+      progressCallback
     );
 
     // Record the detected language only after the file was accepted, so a rejected file does
@@ -383,6 +380,7 @@ export class DataProcessor {
       missingOptional: result.missingOptional || [],
       missingRequired: result.missingRequired || [],
       rowCount: result.data.length,
+      structureHash: result.structureHash,
       type: typeLabels[type] || 'Nieznany',
       typeCode: type,
       valid: true

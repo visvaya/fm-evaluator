@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import './goldenLegacyGlobals';
 import { processor } from './dataProcessor';
+import { isImportRowLimitError } from './importErrors';
 
 // The guard is the same at any limit; a small limit keeps the test table small.
 const { ROW_LIMIT } = vi.hoisted(() => ({ ROW_LIMIT: 2 }));
@@ -44,9 +45,15 @@ describe('DataProcessor.parseHTML row limit and detected language', () => {
   it('rejects a table over the row limit without recording the detected language', async () => {
     const html = tableWithRows(ROW_LIMIT + 1);
 
-    await expect(
-      processor.parseHTML(html, null, false, new File([html], 'rows.html'))
-    ).rejects.toThrow('import_too_many_rows');
+    const rejection: unknown = await processor
+      .parseHTML(html, null, false, new File([html], 'rows.html'))
+      .then(
+        () => null,
+        (error: unknown) => error
+      );
+
+    expect(isImportRowLimitError(rejection)).toBe(true);
+    expect(rejection).toHaveProperty('message', 'import_too_many_rows');
     expect(processor.detectedFileLanguages).toEqual([]);
     expect(processor.fileStack).toEqual([]);
   });
@@ -58,5 +65,21 @@ describe('DataProcessor.parseHTML row limit and detected language', () => {
 
     expect(processor.detectedFileLanguages).toHaveLength(1);
     expect(processor.fileStack).toHaveLength(1);
+  });
+
+  it('returns the structure hash and leaves recording the import to the caller', async () => {
+    const html = tableWithRows(ROW_LIMIT);
+    const recordFile = vi.fn().mockResolvedValue(undefined);
+    const metaWindow = window as unknown as { fileMetaHelper?: { recordFile: typeof recordFile } };
+    metaWindow.fileMetaHelper = { recordFile };
+
+    const result = await processor
+      .parseHTML(html, null, false, new File([html], 'ok.html'))
+      .finally(() => {
+        delete metaWindow.fileMetaHelper;
+      });
+
+    expect(result.structureHash).toEqual(expect.any(String));
+    expect(recordFile).not.toHaveBeenCalled();
   });
 });

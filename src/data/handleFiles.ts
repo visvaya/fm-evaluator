@@ -233,7 +233,7 @@ export async function handleFiles(files: any, force = false) {
         onRecordError: (_file, error) => {
           console.warn('[FileMeta] Failed to record file', error);
         },
-        recordFile: (file) => metaHelper.recordFile(file)
+        recordFile: (file) => metaHelper.recordFile(file, batchResult.structureHashes.get(file))
       });
     }
 
@@ -246,7 +246,8 @@ export async function handleFiles(files: any, force = false) {
     // Display errors if any occurred
     if (errors.length > 0) {
       updateUIState('status', true, 'Wystąpiły błędy podczas wczytywania plików.');
-      updateUIState('error', true, errors.join('<br>'));
+      // Duplicate refusals are not import errors, but the user still needs to see them here.
+      updateUIState('error', true, [...new Set([...refusalMessages, ...errors])].join('<br>'));
 
       // Show retry button if there are failed files
       if (failedFiles.length > 0) {
@@ -289,6 +290,8 @@ export async function handleFiles(files: any, force = false) {
       processor
     });
   } catch (error) {
+    // Notices of a run that failed must not show up on a later, unrelated import status.
+    setPendingImportNotices([]);
     console.error('[handleFiles] Unexpected error:', error);
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
     updateUIState(

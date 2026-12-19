@@ -81,8 +81,9 @@ export interface ProcessImportedFilesBatchResult {
   loadedTypes: string[];
   /** Parse refusals that retrying the same file cannot fix (for example the row limit). */
   nonRetryableErrors: string[];
-  nonRetryableFiles: File[];
   processedCount: number;
+  /** Header structure hash of each imported file, recorded with its import metadata. */
+  structureHashes: Map<File, string>;
 }
 
 export interface PrepareImportedFilesResult {
@@ -347,12 +348,9 @@ export async function processImportedFilesBatch({
   const importedFiles: File[] = [];
   const loadedTypes: string[] = [];
   const nonRetryableErrors: string[] = [];
-  const nonRetryableFiles: File[] = [];
-  const failureTargets: ParseFailureTargets = {
-    failedFiles,
-    nonRetryableErrors,
-    nonRetryableFiles
-  };
+  const structureHashes = new Map<File, string>();
+  const failureTargets: ParseFailureTargets = { failedFiles, nonRetryableErrors };
+  const successTargets: ParseSuccessTargets = { importedFiles, loadedTypes, structureHashes };
   const totalFiles = files.length;
   let cancelled = false;
   let processedCount = 0;
@@ -386,10 +384,7 @@ export async function processImportedFilesBatch({
         shouldAppend: shouldAppendAtIndex(index),
         totalFiles
       });
-      importedFiles.push(file);
-      if (result && typeof result === 'object' && 'type' in result) {
-        loadedTypes.push((result as { type: string }).type);
-      }
+      recordParseSuccess(result, file, successTargets);
     } catch (error) {
       if (error instanceof Error && error.message.includes('Anuluj wszystkie')) {
         cancelled = true;
@@ -416,15 +411,31 @@ export async function processImportedFilesBatch({
     importedFiles,
     loadedTypes,
     nonRetryableErrors,
-    nonRetryableFiles,
-    processedCount
+    processedCount,
+    structureHashes
   };
+}
+
+interface ParseSuccessTargets {
+  importedFiles: File[];
+  loadedTypes: string[];
+  structureHashes: Map<File, string>;
+}
+
+function recordParseSuccess(result: unknown, file: File, targets: ParseSuccessTargets): void {
+  targets.importedFiles.push(file);
+  if (!result || typeof result !== 'object') return;
+  if ('type' in result) {
+    targets.loadedTypes.push((result as { type: string }).type);
+  }
+  if ('structureHash' in result && typeof result.structureHash === 'string') {
+    targets.structureHashes.set(file, result.structureHash);
+  }
 }
 
 interface ParseFailureTargets {
   failedFiles: File[];
   nonRetryableErrors: string[];
-  nonRetryableFiles: File[];
 }
 
 function recordParseFailure(
@@ -435,7 +446,6 @@ function recordParseFailure(
 ): void {
   if (isImportRowLimitError(error)) {
     targets.nonRetryableErrors.push(errorMsg);
-    targets.nonRetryableFiles.push(file);
     return;
   }
   targets.failedFiles.push(file);

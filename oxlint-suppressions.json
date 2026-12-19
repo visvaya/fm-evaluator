@@ -1720,7 +1720,7 @@
       "count": 40
     },
     "no-restricted-globals": {
-      "count": 17
+      "count": 15
     },
     "no-restricted-properties": {
       "count": 1
@@ -1741,25 +1741,25 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 41
+      "count": 37
     },
     "typescript/no-unsafe-argument": {
       "count": 7
     },
     "typescript/no-unsafe-assignment": {
-      "count": 45
+      "count": 44
     },
     "typescript/no-unsafe-call": {
-      "count": 15
+      "count": 13
     },
     "typescript/no-unsafe-member-access": {
-      "count": 60
+      "count": 57
     },
     "typescript/no-unsafe-return": {
       "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 13
+      "count": 11
     },
     "unicorn/filename-case": {
       "count": 1

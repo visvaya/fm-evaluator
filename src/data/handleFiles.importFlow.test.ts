@@ -156,10 +156,12 @@ describe('handleFiles import flow', () => {
       limit: SIZE_LIMIT_MIB
     });
 
+    processorMock.parseHTML = vi.fn().mockResolvedValue({ structureHash: 'hash-1', type: 'attr' });
+
     await handleFiles([oversized, valid]);
 
     expect(recordFile).toHaveBeenCalledTimes(1);
-    expect(recordFile).toHaveBeenCalledWith(valid);
+    expect(recordFile).toHaveBeenCalledWith(valid, 'hash-1');
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);
@@ -194,7 +196,7 @@ describe('handleFiles import flow', () => {
     await handleFiles([oversized, duplicate, valid]);
 
     expect(recordFile).toHaveBeenCalledTimes(1);
-    expect(recordFile).toHaveBeenCalledWith(valid);
+    expect(recordFile).toHaveBeenCalledWith(valid, undefined);
     expect(isDuplicate).toHaveBeenCalledWith(valid);
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
@@ -230,6 +232,26 @@ describe('handleFiles import flow', () => {
       { errors: 1, processed: 0 },
       'warn'
     );
+  });
+
+  it('lists a duplicate refusal next to the errors when no file imports', async () => {
+    processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
+    const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
+    const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
+    const rowLimitMessage = 'The table has 50001 rows; the import limit is 50000 rows.';
+    processorMock.parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError(rowLimitMessage));
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([duplicate, rowLimited]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      details: [
+        'Plik "duplicate.html" został już wczytany. Pominięto duplikat.',
+        `rows.html: ${rowLimitMessage}`
+      ],
+      kind: 'error'
+    });
   });
 
   it('does not offer retry when the selected file is rejected by the row limit', async () => {
