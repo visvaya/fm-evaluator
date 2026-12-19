@@ -3,6 +3,7 @@ import { processor } from '@/data/dataProcessor';
 import { filesWithCutCells, formatCutCellColumns } from '@/data/importedCellText';
 import { runAnalysis as runImportedAnalysis } from '@/lib/analysisService';
 import { t as bridgeT } from '@/lib/i18nBridge';
+import { takePendingImportNotices } from '@/lib/importNotices';
 import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 import { markFiltersDirty, store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
@@ -57,6 +58,7 @@ function normalizePlayer(p: any): Player {
 function finalizeImportedData() {
   const state = useTableStore.getState();
   const mergeMode = state.mergeMode === 'merge';
+  const refusalNotices = takePendingImportNotices();
 
   processor.mergeData(mergeMode);
   processor.calculatedScores = [];
@@ -75,7 +77,7 @@ function finalizeImportedData() {
     clearPlayerRuntimeRows();
     state.setImportStatus({
       canRetry: false,
-      details: [],
+      details: refusalNotices,
       kind: 'error',
       message: t('no_player_data_after_import')
     });
@@ -84,7 +86,7 @@ function finalizeImportedData() {
 
   state.setImportStatus({
     canRetry: false,
-    details: describeCutCells(processor.fileStack),
+    details: [...refusalNotices, ...describeCutCells(processor.fileStack)],
     kind: 'success',
     message: t('imported_player_rows', { count: mergedPlayers.length })
   });
@@ -100,7 +102,7 @@ function finalizeImportedData() {
       setPlayerRuntimeRows(mergedPlayers);
       state.setImportStatus({
         canRetry: false,
-        details: describeCutCells(processor.fileStack),
+        details: [...refusalNotices, ...describeCutCells(processor.fileStack)],
         kind: 'info',
         message: t('analysis_zero_rows_fallback', {
           count: mergedPlayers.length,

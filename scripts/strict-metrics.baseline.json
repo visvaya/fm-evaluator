@@ -1,5 +1,5 @@
 {
-  "total": 728,
+  "total": 726,
   "byCode": {
     "TS1294": 2,
     "TS18046": 1,
@@ -24,7 +24,7 @@
     "TS4114": 2,
     "TS7006": 38,
     "TS7017": 9,
-    "TS7053": 3
+    "TS7053": 1
   },
   "byFile": {
     "src/App.test.ts": 1,
@@ -63,7 +63,7 @@
     "src/data/deriveStatsTail.ts": 1,
     "src/data/detectFileType.test.ts": 3,
     "src/data/handleFiles.test.ts": 1,
-    "src/data/handleFiles.ts": 13,
+    "src/data/handleFiles.ts": 11,
     "src/data/importPipeline.golden.test.ts": 3,
     "src/data/importRuntime.test.ts": 1,
     "src/data/mergeData.ts": 21,

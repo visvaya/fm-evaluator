@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { IMPORT_LIMITS } from '@/config/importLimits';
+
+import { createImportRowLimitError } from './importErrors';
 import {
   applyPostImportLanguageDecision,
   continueImportAfterParsing,
@@ -14,6 +17,12 @@ import {
   sanitizeImportedHtml,
   waitForParsedCollections
 } from './importRuntime';
+
+function fileWithSize(name: string, size: number): File {
+  const file = new File(['<table></table>'], name, { type: 'text/html' });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+}
 
 describe('importRuntime', () => {
   it('detects whether parsed collections are available', () => {
@@ -156,9 +165,51 @@ describe('importRuntime', () => {
 
     expect(result.failedFiles).toEqual([files[0], files[1]]);
     expect(result.newFiles).toEqual([files[2]]);
+    expect(result.rejectedFiles).toEqual([files[0], files[1]]);
     expect(onFileRejected).toHaveBeenCalledWith(files[0], 'duplicate-name');
     expect(onFileRejected).toHaveBeenCalledWith(files[1], 'duplicate-hash');
     expect(onFileAccepted).toHaveBeenCalledWith(files[2]);
+  });
+
+  it('rejects files over the import size limit before duplicate checks', async () => {
+    const oversized = fileWithSize('oversized.html', IMPORT_LIMITS.importFileSizeBytes + 1);
+    const atLimit = fileWithSize('at-limit.html', IMPORT_LIMITS.importFileSizeBytes);
+    const isKnownDuplicateName = vi.fn(() => false);
+    const isKnownDuplicateHash = vi.fn(() => Promise.resolve(false));
+    const onFileRejected = vi.fn();
+
+    const result = await prepareImportedFiles({
+      files: [oversized, atLimit],
+      isKnownDuplicateHash,
+      isKnownDuplicateName,
+      onFileRejected
+    });
+
+    expect(result.newFiles).toEqual([atLimit]);
+    expect(result.failedFiles).toEqual([]);
+    expect(result.rejectedFiles).toEqual([oversized]);
+    expect(onFileRejected).toHaveBeenCalledWith(oversized, 'file-too-large');
+    expect(isKnownDuplicateName).toHaveBeenCalledTimes(1);
+    expect(isKnownDuplicateName).toHaveBeenCalledWith(atLimit);
+    expect(isKnownDuplicateHash).toHaveBeenCalledTimes(1);
+    expect(isKnownDuplicateHash).toHaveBeenCalledWith(atLimit);
+  });
+
+  it('keeps the import size limit when duplicate checks are bypassed', async () => {
+    const oversized = fileWithSize('oversized.html', IMPORT_LIMITS.importFileSizeBytes + 1);
+    const onFileRejected = vi.fn();
+
+    const result = await prepareImportedFiles({
+      files: [oversized],
+      force: true,
+      isKnownDuplicateName: () => false,
+      onFileRejected
+    });
+
+    expect(result.newFiles).toEqual([]);
+    expect(result.failedFiles).toEqual([]);
+    expect(result.rejectedFiles).toEqual([oversized]);
+    expect(onFileRejected).toHaveBeenCalledWith(oversized, 'file-too-large');
   });
 
   it('keeps files when duplicate hash check fails', async () => {
@@ -323,7 +374,7 @@ describe('importRuntime', () => {
     const onReadError = vi.fn();
     const parseHTML = vi
       .fn()
-      .mockResolvedValueOnce({ type: 'attr' })
+      .mockResolvedValueOnce({ structureHash: 'hash-a', type: 'attr' })
       .mockRejectedValueOnce(new Error('parse failed'));
     const readText = vi
       .fn<(_: File) => Promise<string>>()
@@ -343,8 +394,30 @@ describe('importRuntime', () => {
     expect(result.loadedTypes).toEqual(['attr']);
     expect(result.errors).toEqual(['b.html: parse failed']);
     expect(result.failedFiles).toEqual([files[1]]);
+    expect(result.importedFiles).toEqual([files[0]]);
+    expect(result.structureHashes).toEqual(new Map([[files[0], 'hash-a']]));
+    expect(result.nonRetryableErrors).toEqual([]);
     expect(result.cancelled).toBe(false);
     expect(onParseError).toHaveBeenCalledWith(files[1], expect.any(Error));
     expect(onReadError).not.toHaveBeenCalled();
+  });
+
+  it('keeps row-limit refusals out of the retryable failures', async () => {
+    const files = [new File(['<table></table>'], 'rows.html', { type: 'text/html' })];
+    const onStatus = vi.fn();
+    const parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError('too many rows'));
+
+    const result = await processImportedFilesBatch({
+      files,
+      onStatus,
+      parseHTML,
+      readText: vi.fn().mockResolvedValue('<table></table>'),
+      shouldAppendAtIndex: () => false
+    });
+
+    expect(result.errors).toEqual(['rows.html: too many rows']);
+    expect(result.failedFiles).toEqual([]);
+    expect(result.nonRetryableErrors).toEqual(['rows.html: too many rows']);
+    expect(result.importedFiles).toEqual([]);
   });
 });

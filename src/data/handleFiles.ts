@@ -2,6 +2,7 @@
 import { getEls } from '../config/columns';
 import { IMPORT_LIMITS } from '../config/importLimits';
 import { t, getCurrentLanguage } from '../lib/i18nBridge';
+import { addPendingImportNotices, dropPendingImportNotices } from '../lib/importNotices';
 import { continueImportFlowProcessing, rerunCurrentAnalysis } from '../lib/legacyActionBridge';
 import { persistUIState } from '../lib/uiBridge';
 import { store } from '../store/tableStore';
@@ -30,6 +31,8 @@ import {
   resolvePostImportLanguageDecision
 } from './importRuntime';
 
+import type { FileMetaHelper } from '../uploadMeta';
+
 // Lazy DOM accessor – calls getEls() on each property access to handle DOM not ready at module load
 const els = new Proxy({} as any, { get: (_: any, p: string) => (getEls() as any)[p] });
 
@@ -55,7 +58,32 @@ function auditCutCells(importedNames: ReadonlySet<string>): void {
   }
 }
 
+const FILE_SIZE_LIMIT_MIB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
+
 let failedFiles: File[] = [];
+// Names of files whose import is still running (for example waiting for a format choice). A second
+// selection of the same file counts as a duplicate until the first import ends.
+const fileNamesInImport = new Set<string>();
+
+/** Checks a name against loaded and running imports and claims it for this run when it is free. */
+function isNameDuplicateOrClaim(
+  name: string,
+  loadedNames: ReadonlySet<string | undefined>,
+  claimedNames: string[]
+): boolean {
+  if (loadedNames.has(name) || fileNamesInImport.has(name)) return true;
+  fileNamesInImport.add(name);
+  claimedNames.push(name);
+  return false;
+}
+
+/** Frees a name this run claimed for a file it then refused, so another file of that name can pass. */
+function releaseNameClaim(name: string, claimedNames: string[]): void {
+  const index = claimedNames.indexOf(name);
+  if (index === -1) return;
+  claimedNames.splice(index, 1);
+  fileNamesInImport.delete(name);
+}
 
 function retryFailedFiles() {
   if (!failedFiles || failedFiles.length === 0) return;
@@ -89,8 +117,14 @@ export async function handleFiles(files: any, force = false) {
 
   const loadingOverlay = document.querySelector('#loading-overlay');
   let processedCount = 0;
-  const errors = [];
+  const errors: string[] = [];
+  const refusalMessages: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
+  const claimedFileNames: string[] = [];
+  const metaHelper =
+    (window as unknown as { fileMetaHelper?: FileMetaHelper }).fileMetaHelper ?? null;
+  let admittedFiles: File[] = [];
+  let noticesAdded = false;
 
   const updateUIState = (type, visible, message = '', _extraClasses = []) => {
     if (!visible) {
@@ -123,17 +157,34 @@ export async function handleFiles(files: any, force = false) {
   try {
     // Check for duplicate files (name + content hash when available)
     const existingFileNames = getExistingFileStackNames(processor);
-    const metaHelper = (window as any).fileMetaHelper || null;
     const preflight = await prepareImportedFiles({
       files,
       force,
-      isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicate(file) : undefined,
-      isKnownDuplicateName: (file) => existingFileNames.has(file.name),
+      isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicateOrClaim(file) : undefined,
+      isKnownDuplicateName: (file) =>
+        isNameDuplicateOrClaim(file.name, existingFileNames, claimedFileNames),
       onDuplicateHashCheckFailed: (file, error) => {
         console.warn('[FileMeta] Duplicate check failed', error);
         addAudit('file_duplicate_check_failed', { error: String(error), name: file.name }, 'warn');
       },
       onFileRejected: (file, reason) => {
+        if (reason === 'file-too-large') {
+          const message = t('import_file_too_large', 'ui', {
+            file: file.name,
+            limit: FILE_SIZE_LIMIT_MIB
+          });
+          // Carry the refusal into the batch result so a mixed selection still reports it.
+          errors.push(message);
+          refusalMessages.push(message);
+          updateUIState('error', true, refusalMessages.join('<br>'));
+          addAudit(
+            'file_too_large',
+            { limitBytes: IMPORT_LIMITS.importFileSizeBytes, name: file.name, size: file.size },
+            'warn'
+          );
+          return;
+        }
+
         const duplicateMessages = {
           'duplicate-hash': `Plik "${file.name}" (hash) został już wczytany. Pominięto duplikat.`,
           'duplicate-name': `Plik "${file.name}" został już wczytany. Pominięto duplikat.`
@@ -143,35 +194,27 @@ export async function handleFiles(files: any, force = false) {
           'duplicate-name': 'file_duplicate_name'
         } as const;
 
-        updateUIState('error', true, duplicateMessages[reason]);
+        if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
+        refusalMessages.push(duplicateMessages[reason]);
+        updateUIState('error', true, refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
       }
     });
     const newFiles = preflight.newFiles;
+    admittedFiles = newFiles;
     failedFiles.push(...preflight.failedFiles);
 
     if (newFiles.length === 0) {
-      // Keep the error status set by duplicate detection – only show info if no errors
-      if (failedFiles.length === 0) {
+      // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
+      if (preflight.rejectedFiles.length === 0) {
         updateUIState('status', true, 'Wszystkie pliki zostały już wczytane.');
       }
 
-      // Show retry button if we have failed files (e.g. duplicates)
+      // Only failures a retry can bypass (duplicates) get the retry button.
       if (failedFiles.length > 0) {
         wireRetryButton(retryFailedFiles);
       }
       return;
-    }
-
-    // Record metadata (content hash) for dedup
-    if (metaHelper) {
-      await recordImportedFilesMetadata({
-        files: newFiles,
-        onRecordError: (_file, error) => {
-          console.warn('[FileMeta] Failed to record file', error);
-        },
-        recordFile: (file) => metaHelper.recordFile(file)
-      });
     }
 
     const plural =
@@ -209,8 +252,21 @@ export async function handleFiles(files: any, force = false) {
     });
     processedCount = batchResult.processedCount;
     errors.push(...batchResult.errors);
+    refusalMessages.push(...batchResult.nonRetryableErrors);
     failedFiles.push(...batchResult.failedFiles);
     auditCutCells(new Set(newFiles.map((file) => file.name)));
+
+    // Record metadata (content hash) for dedup only after a successful parse, so a rejected file
+    // can be retried instead of being reported as a duplicate.
+    if (metaHelper && batchResult.importedFiles.length > 0) {
+      await recordImportedFilesMetadata({
+        files: batchResult.importedFiles,
+        onRecordError: (_file, error) => {
+          console.warn('[FileMeta] Failed to record file', error);
+        },
+        recordFile: (file) => metaHelper.recordFile(file, batchResult.structureHashes.get(file))
+      });
+    }
 
     // If user cancelled processing (Cancel All), stop here and keep status visible
     if (batchResult.cancelled) {
@@ -221,7 +277,8 @@ export async function handleFiles(files: any, force = false) {
     // Display errors if any occurred
     if (errors.length > 0) {
       updateUIState('status', true, 'Wystąpiły błędy podczas wczytywania plików.');
-      updateUIState('error', true, errors.join('<br>'));
+      // Duplicate refusals are not import errors, but the user still needs to see them here.
+      updateUIState('error', true, [...new Set([...refusalMessages, ...errors])].join('<br>'));
 
       // Show retry button if there are failed files
       if (failedFiles.length > 0) {
@@ -230,11 +287,16 @@ export async function handleFiles(files: any, force = false) {
         });
       }
 
-      // Continue only if at least one file succeeded
-      if (failedFiles.length === newFiles.length) {
+      // Continue only if at least one file from this batch succeeded
+      if (batchResult.importedFiles.length === 0) {
         return;
       }
     }
+
+    // Keep preflight and non-retryable refusals visible in the final import status, which replaces
+    // the error status even when another file in the same selection imported successfully.
+    addPendingImportNotices(refusalMessages);
+    noticesAdded = true;
 
     // Check if file languages differ from interface language
     const detectedFileLang = getDominantDetectedLanguage(processor);
@@ -260,6 +322,8 @@ export async function handleFiles(files: any, force = false) {
       processor
     });
   } catch (error) {
+    // This run will not reach its final status, so its notices must not show on a later one.
+    if (noticesAdded) dropPendingImportNotices(refusalMessages);
     console.error('[handleFiles] Unexpected error:', error);
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
     updateUIState(
@@ -268,6 +332,8 @@ export async function handleFiles(files: any, force = false) {
       `Błąd: ${error.message || 'Nieoczekiwany błąd podczas przetwarzania plików'}`
     );
   } finally {
+    claimedFileNames.forEach((name) => fileNamesInImport.delete(name));
+    admittedFiles.forEach((file) => metaHelper?.releaseClaim(file));
     // Always hide loading overlay, even if there was an error
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';
     addAudit(

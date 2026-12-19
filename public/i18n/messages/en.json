@@ -129,6 +129,8 @@
     "hide_analysis_settings": "Hide analysis settings",
     "hide_comparison": "Hide comparison",
     "import_cells_cut": "{file}: cells longer than {limit} characters were cut. Columns (cut cells): {columns}",
+    "import_file_too_large": "{file}: the file is larger than the {limit} MiB import limit and was skipped.",
+    "import_too_many_rows": "The table has {rows} rows; the import limit is {limit} rows.",
     "imported_player_rows": "Imported {count} player rows.",
     "language": "Language",
     "language_choice_file": "Use file language ({fileLang})",
