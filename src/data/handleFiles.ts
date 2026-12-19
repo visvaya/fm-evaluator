@@ -2,7 +2,7 @@
 import { getEls } from '../config/columns';
 import { IMPORT_LIMITS } from '../config/importLimits';
 import { t, getCurrentLanguage } from '../lib/i18nBridge';
-import { addPendingImportNotices } from '../lib/importNotices';
+import { addPendingImportNotices, dropPendingImportNotices } from '../lib/importNotices';
 import { continueImportFlowProcessing, rerunCurrentAnalysis } from '../lib/legacyActionBridge';
 import { persistUIState } from '../lib/uiBridge';
 import { store } from '../store/tableStore';
@@ -63,6 +63,18 @@ let failedFiles: File[] = [];
 // selection of the same file counts as a duplicate until the first import ends.
 const fileNamesInImport = new Set<string>();
 
+/** Checks a name against loaded and running imports and claims it for this run when it is free. */
+function isDuplicateOrClaim(
+  name: string,
+  loadedNames: ReadonlySet<string | undefined>,
+  claimedNames: string[]
+): boolean {
+  if (loadedNames.has(name) || fileNamesInImport.has(name)) return true;
+  fileNamesInImport.add(name);
+  claimedNames.push(name);
+  return false;
+}
+
 function retryFailedFiles() {
   if (!failedFiles || failedFiles.length === 0) return;
   handleFiles(createFailedFilesTransfer(failedFiles).files, true);
@@ -98,7 +110,8 @@ export async function handleFiles(files: any, force = false) {
   const errors: string[] = [];
   const refusalMessages: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
-  let claimedFileNames: string[] = [];
+  const claimedFileNames: string[] = [];
+  let noticesAdded = false;
 
   const updateUIState = (type, visible, message = '', _extraClasses = []) => {
     if (!visible) {
@@ -137,7 +150,7 @@ export async function handleFiles(files: any, force = false) {
       force,
       isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicate(file) : undefined,
       isKnownDuplicateName: (file) =>
-        existingFileNames.has(file.name) || fileNamesInImport.has(file.name),
+        isDuplicateOrClaim(file.name, existingFileNames, claimedFileNames),
       onDuplicateHashCheckFailed: (file, error) => {
         console.warn('[FileMeta] Duplicate check failed', error);
         addAudit('file_duplicate_check_failed', { error: String(error), name: file.name }, 'warn');
@@ -176,8 +189,6 @@ export async function handleFiles(files: any, force = false) {
     });
     const newFiles = preflight.newFiles;
     failedFiles.push(...preflight.failedFiles);
-    claimedFileNames = newFiles.map((file) => file.name);
-    claimedFileNames.forEach((name) => fileNamesInImport.add(name));
 
     if (newFiles.length === 0) {
       // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
@@ -271,6 +282,7 @@ export async function handleFiles(files: any, force = false) {
     // Keep preflight and non-retryable refusals visible in the final import status, which replaces
     // the error status even when another file in the same selection imported successfully.
     addPendingImportNotices(refusalMessages);
+    noticesAdded = true;
 
     // Check if file languages differ from interface language
     const detectedFileLang = getDominantDetectedLanguage(processor);
@@ -296,6 +308,8 @@ export async function handleFiles(files: any, force = false) {
       processor
     });
   } catch (error) {
+    // This run will not reach its final status, so its notices must not show on a later one.
+    if (noticesAdded) dropPendingImportNotices(refusalMessages);
     console.error('[handleFiles] Unexpected error:', error);
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
     updateUIState(

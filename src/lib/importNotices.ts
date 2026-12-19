@@ -12,6 +12,16 @@ export function addPendingImportNotices(notices: readonly string[]): void {
   pendingImportNotices = [...pendingImportNotices, ...notices];
 }
 
+/** Removes one entry per given notice, so a failed run withdraws its own notices only. */
+export function dropPendingImportNotices(notices: readonly string[]): void {
+  let remaining = pendingImportNotices;
+  for (const notice of notices) {
+    const index = remaining.indexOf(notice);
+    if (index !== -1) remaining = remaining.toSpliced(index, 1);
+  }
+  pendingImportNotices = remaining;
+}
+
 /** Returns the collected notices and clears them for the next final import status. */
 export function takePendingImportNotices(): string[] {
   const notices = pendingImportNotices;
