@@ -1,3 +1,6 @@
+import { IMPORT_LIMITS } from '@/config/importLimits';
+
+import { t } from '../lib/i18nBridge';
 import { NormalizationConfig } from '../parsing/normalizationConfig.js';
 import { CurrencyParser } from '../parsing/parsers/currencyParser.js';
 import { compareCodeUnits } from '../utils/compareCodeUnits';
@@ -79,6 +82,14 @@ export async function parseHTMLWithNewSystemData(
 
   if (!table) {
     throw new Error('Brak tabeli w pliku.');
+  }
+
+  const tableRows = [...table.querySelectorAll('tr')];
+  const dataRowCount = Math.max(0, tableRows.length - 1);
+  if (dataRowCount > IMPORT_LIMITS.importRowCount) {
+    throw new Error(
+      t('import_too_many_rows', 'ui', { limit: IMPORT_LIMITS.importRowCount, rows: dataRowCount })
+    );
   }
 
   console.log(`[DataProcessor] Table found, extracting headers...`);
@@ -321,7 +332,7 @@ export async function parseHTMLWithNewSystemData(
       .map((colIndexStr) => parseInt(colIndexStr, 10))
       .filter((colIdx) => !isNaN(colIdx)),
     headers,
-    rows: [...table.querySelectorAll('tr')].slice(1)
+    rows: tableRows.slice(1)
   });
 
   let formatContext: any = null;

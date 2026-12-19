@@ -1,7 +1,10 @@
+import { IMPORT_LIMITS } from '@/config/importLimits';
 import { removeUntilStable } from '@/utils/removeUntilStable';
 
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
 const FILE_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-file-language-choice';
+
+export type ImportedFileRejection = 'duplicate-hash' | 'duplicate-name' | 'file-too-large';
 
 interface ParserStateProcessor {
   attributes?: unknown[];
@@ -41,7 +44,7 @@ interface PrepareImportedFilesArgs {
   isKnownDuplicateHash?: (file: File) => Promise<boolean>;
   onDuplicateHashCheckFailed?: (file: File, error: unknown) => void;
   onFileAccepted?: (file: File) => void;
-  onFileRejected?: (file: File, reason: string) => void;
+  onFileRejected?: (file: File, reason: ImportedFileRejection) => void;
 }
 
 interface ProcessImportedFilesBatchArgs {
@@ -76,8 +79,11 @@ export interface ProcessImportedFilesBatchResult {
 }
 
 export interface PrepareImportedFilesResult {
+  /** Rejected files that can be retried (duplicates; retry bypasses duplicate checks). */
   failedFiles: File[];
   newFiles: File[];
+  /** Every rejected file, including those over the import size limit. */
+  rejectedFiles: File[];
 }
 
 export type PostImportLanguageDecision =
@@ -188,11 +194,19 @@ export async function prepareImportedFiles({
   onFileRejected
 }: PrepareImportedFilesArgs): Promise<PrepareImportedFilesResult> {
   const failedFiles: File[] = [];
+  const rejectedFiles: File[] = [];
   const newFiles: File[] = [];
 
   for (const file of files) {
+    if (file.size > IMPORT_LIMITS.importFileSizeBytes) {
+      rejectedFiles.push(file);
+      onFileRejected?.(file, 'file-too-large');
+      continue;
+    }
+
     if (!force && isKnownDuplicateName(file)) {
       failedFiles.push(file);
+      rejectedFiles.push(file);
       onFileRejected?.(file, 'duplicate-name');
       continue;
     }
@@ -201,6 +215,7 @@ export async function prepareImportedFiles({
       try {
         if (await isKnownDuplicateHash(file)) {
           failedFiles.push(file);
+          rejectedFiles.push(file);
           onFileRejected?.(file, 'duplicate-hash');
           continue;
         }
@@ -215,7 +230,8 @@ export async function prepareImportedFiles({
 
   return {
     failedFiles,
-    newFiles
+    newFiles,
+    rejectedFiles
   };
 }
 

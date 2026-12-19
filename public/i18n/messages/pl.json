@@ -129,6 +129,8 @@
     "hide_analysis_settings": "Ukryj ustawienia analizy",
     "hide_comparison": "Ukryj porównanie",
     "import_cells_cut": "{file}: komórki dłuższe niż {limit} znaków zostały przycięte. Kolumny (przycięte komórki): {columns}",
+    "import_file_too_large": "{file}: plik jest większy niż limit importu {limit} MB i został pominięty.",
+    "import_too_many_rows": "Tabela ma {rows} wierszy; limit importu wynosi {limit} wierszy.",
     "imported_player_rows": "Wczytano {count} wierszy zawodników.",
     "language": "Język",
     "language_choice_file": "Użyj języka plików ({fileLang})",

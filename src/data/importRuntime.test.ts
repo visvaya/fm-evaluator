@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { IMPORT_LIMITS } from '@/config/importLimits';
+
 import {
   applyPostImportLanguageDecision,
   continueImportAfterParsing,
@@ -14,6 +16,12 @@ import {
   sanitizeImportedHtml,
   waitForParsedCollections
 } from './importRuntime';
+
+function fileWithSize(name: string, size: number): File {
+  const file = new File(['<table></table>'], name, { type: 'text/html' });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+}
 
 describe('importRuntime', () => {
   it('detects whether parsed collections are available', () => {
@@ -156,9 +164,51 @@ describe('importRuntime', () => {
 
     expect(result.failedFiles).toEqual([files[0], files[1]]);
     expect(result.newFiles).toEqual([files[2]]);
+    expect(result.rejectedFiles).toEqual([files[0], files[1]]);
     expect(onFileRejected).toHaveBeenCalledWith(files[0], 'duplicate-name');
     expect(onFileRejected).toHaveBeenCalledWith(files[1], 'duplicate-hash');
     expect(onFileAccepted).toHaveBeenCalledWith(files[2]);
+  });
+
+  it('rejects files over the import size limit before duplicate checks', async () => {
+    const oversized = fileWithSize('oversized.html', IMPORT_LIMITS.importFileSizeBytes + 1);
+    const atLimit = fileWithSize('at-limit.html', IMPORT_LIMITS.importFileSizeBytes);
+    const isKnownDuplicateName = vi.fn(() => false);
+    const isKnownDuplicateHash = vi.fn(() => Promise.resolve(false));
+    const onFileRejected = vi.fn();
+
+    const result = await prepareImportedFiles({
+      files: [oversized, atLimit],
+      isKnownDuplicateHash,
+      isKnownDuplicateName,
+      onFileRejected
+    });
+
+    expect(result.newFiles).toEqual([atLimit]);
+    expect(result.failedFiles).toEqual([]);
+    expect(result.rejectedFiles).toEqual([oversized]);
+    expect(onFileRejected).toHaveBeenCalledWith(oversized, 'file-too-large');
+    expect(isKnownDuplicateName).toHaveBeenCalledTimes(1);
+    expect(isKnownDuplicateName).toHaveBeenCalledWith(atLimit);
+    expect(isKnownDuplicateHash).toHaveBeenCalledTimes(1);
+    expect(isKnownDuplicateHash).toHaveBeenCalledWith(atLimit);
+  });
+
+  it('keeps the import size limit when duplicate checks are bypassed', async () => {
+    const oversized = fileWithSize('oversized.html', IMPORT_LIMITS.importFileSizeBytes + 1);
+    const onFileRejected = vi.fn();
+
+    const result = await prepareImportedFiles({
+      files: [oversized],
+      force: true,
+      isKnownDuplicateName: () => false,
+      onFileRejected
+    });
+
+    expect(result.newFiles).toEqual([]);
+    expect(result.failedFiles).toEqual([]);
+    expect(result.rejectedFiles).toEqual([oversized]);
+    expect(onFileRejected).toHaveBeenCalledWith(oversized, 'file-too-large');
   });
 
   it('keeps files when duplicate hash check fails', async () => {

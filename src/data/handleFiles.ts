@@ -55,6 +55,8 @@ function auditCutCells(importedNames: ReadonlySet<string>): void {
   }
 }
 
+const FILE_SIZE_LIMIT_MB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
+
 let failedFiles: File[] = [];
 
 function retryFailedFiles() {
@@ -134,6 +136,23 @@ export async function handleFiles(files: any, force = false) {
         addAudit('file_duplicate_check_failed', { error: String(error), name: file.name }, 'warn');
       },
       onFileRejected: (file, reason) => {
+        if (reason === 'file-too-large') {
+          updateUIState(
+            'error',
+            true,
+            t('import_file_too_large', 'ui', {
+              file: file.name,
+              limit: FILE_SIZE_LIMIT_MB
+            })
+          );
+          addAudit(
+            'file_too_large',
+            { limitBytes: IMPORT_LIMITS.importFileSizeBytes, name: file.name, size: file.size },
+            'warn'
+          );
+          return;
+        }
+
         const duplicateMessages = {
           'duplicate-hash': `Plik "${file.name}" (hash) został już wczytany. Pominięto duplikat.`,
           'duplicate-name': `Plik "${file.name}" został już wczytany. Pominięto duplikat.`
@@ -151,12 +170,12 @@ export async function handleFiles(files: any, force = false) {
     failedFiles.push(...preflight.failedFiles);
 
     if (newFiles.length === 0) {
-      // Keep the error status set by duplicate detection – only show info if no errors
-      if (failedFiles.length === 0) {
+      // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
+      if (preflight.rejectedFiles.length === 0) {
         updateUIState('status', true, 'Wszystkie pliki zostały już wczytane.');
       }
 
-      // Show retry button if we have failed files (e.g. duplicates)
+      // Only failures a retry can bypass (duplicates) get the retry button.
       if (failedFiles.length > 0) {
         wireRetryButton(retryFailedFiles);
       }
