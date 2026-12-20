@@ -441,7 +441,33 @@ describe('handleFiles pagination bridge', () => {
     delete metaWindow.fileMetaHelper;
   });
 
-  it('rewires duplicate retry button to re-trigger processing with force flag', async () => {
+  it('keeps a retryable failure message for the final status of a mixed selection', async () => {
+    const accepted = new File(['<table></table>'], 'accepted.html', { type: 'text/html' });
+    const rejected = new File(['<table></table>'], 'rejected.html', { type: 'text/html' });
+    const error = 'rejected.html: parse failed';
+    processImportedFilesBatchMock.mockResolvedValueOnce({
+      cancelled: false,
+      errors: [error],
+      failedFiles: [rejected],
+      filesWithErrors: new Map([[error, rejected]]),
+      importedFiles: [accepted],
+      loadedTypes: ['attr'],
+      nonRetryableErrors: [],
+      processedCount: 2,
+      structureHashes: new Map()
+    });
+    const module = await import('./handleFiles');
+    const { takePendingImportNotices } = await import('../lib/importNotices');
+
+    await module.handleFiles([accepted, rejected]);
+
+    expect(takePendingImportNotices()).toEqual({
+      canRetry: true,
+      notices: [error]
+    });
+  });
+
+  it('retries duplicate files through exported retryFailedFiles with force flag', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const addAudit = vi.fn();
     const auditWindow = window as unknown as { addAudit?: typeof addAudit };
@@ -449,21 +475,21 @@ describe('handleFiles pagination bridge', () => {
     const finishedRuns = () =>
       addAudit.mock.calls.filter(([event]) => event === 'files_processing_finished').length;
     const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
 
     await module.handleFiles([
       new File(['<table></table>'], 'duplicate.html', { type: 'text/html' })
     ]);
 
+    expect(useTableStore.getState().importStatus.canRetry).toBe(true);
     expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
       false
     );
 
-    // Clicking retry triggers handleFiles again with force=true, bypassing duplicate check
+    // Retrying triggers handleFiles again with force=true, bypassing duplicate check
     processImportedFilesBatchMock.mockClear();
-    document
-      .getElementById('retry-files-btn')
-      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    // The click starts handleFiles without returning its promise. Wait until the retried run has
+    module.retryFailedFiles();
+    // The retry starts handleFiles without returning its promise. Wait until the retried run has
     // finished, so it cannot touch window after the test environment is torn down.
     await vi.waitFor(() => expect(finishedRuns()).toBe(2));
 

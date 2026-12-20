@@ -17,7 +17,6 @@
 declare global {
   interface Window {
     handleFiles?: (files: File[] | FileList) => Promise<void> | void;
-    retryFailedFiles?: () => Promise<void> | void;
   }
 }
 
@@ -142,15 +141,6 @@ export function bindLegacyUpload(): boolean {
   dropArea.addEventListener('drop', handleDrop, false);
   (fileInput as HTMLInputElement).multiple = true;
   fileInput.addEventListener('change', handleInputChange, false);
-
-  const retryBtn = document.querySelector('#retry-files-btn');
-  if (retryBtn) {
-    retryBtn.addEventListener('click', () => {
-      if ((window as any).retryFailedFiles) {
-        (window as any).retryFailedFiles();
-      }
-    });
-  }
 
   legacyUploadBinding.bound = true;
   return true;

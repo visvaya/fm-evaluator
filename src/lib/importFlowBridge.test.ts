@@ -9,10 +9,12 @@ import { useTableStore } from '@/store/useTableStore';
 
 import * as analysisServiceModule from './analysisService';
 import { registerImportFlowBridge } from './importFlowBridge';
+import { addPendingImportNotices, takePendingImportNotices } from './importNotices';
 
 describe('importFlowBridge', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    takePendingImportNotices();
     clearPlayerRuntimeRows();
     processor.mergedData = [];
     processor.calculatedScores = [];
@@ -186,5 +188,72 @@ describe('importFlowBridge', () => {
       message: 'No player data was produced from the imported files.'
     });
     expect(getPlayerRuntimeRows()).toEqual([]);
+  });
+
+  it('keeps retryable failures and the retry in the success status', () => {
+    addPendingImportNotices(['duplicate refused'], ['broken.html: parse failed']);
+    processor.mergedData = [{ Name: 'Player', UID: 7 }];
+
+    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: true,
+      details: ['duplicate refused', 'broken.html: parse failed'],
+      kind: 'success',
+      message: 'Imported 1 player rows.'
+    });
+  });
+
+  it('keeps retryable failures and the retry when no player data was produced', () => {
+    addPendingImportNotices([], ['broken.html: parse failed']);
+    processor.mergedData = [];
+
+    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: true,
+      details: ['broken.html: parse failed'],
+      kind: 'error',
+      message: 'No player data was produced from the imported files.'
+    });
+  });
+
+  it('keeps retryable failures and the retry in the analysis fallback status', () => {
+    vi.spyOn(analysisServiceModule, 'runAnalysis').mockImplementation(() => {
+      useTableStore.getState().setData([]);
+      useTableStore.getState().setFilteredData([]);
+      useTableStore.getState().setAnalysisReady(false);
+      return [];
+    });
+    addPendingImportNotices([], ['broken.html: parse failed']);
+    useTableStore.setState({
+      currentEngine: 'FMTweak',
+      currentPosition: 'BEST'
+    });
+    processor.mergedData = [{ Club: 'Legia', Name: 'Fallback Player', UID: 9 }];
+
+    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: true,
+      details: ['broken.html: parse failed'],
+      kind: 'info',
+      message:
+        'Imported 1 player rows. Automatic analysis for BEST returned 0 rows, so the imported table is shown.'
+    });
+  });
+
+  it('does not offer retry when the pending notices are only refusals', () => {
+    addPendingImportNotices(['duplicate refused'], []);
+    processor.mergedData = [{ Name: 'Player', UID: 7 }];
+
+    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: false,
+      details: ['duplicate refused'],
+      kind: 'success',
+      message: 'Imported 1 player rows.'
+    });
   });
 });

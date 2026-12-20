@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
@@ -65,17 +65,27 @@ function oversizedFile(name: string): File {
   return file;
 }
 
-const { processorMock } = vi.hoisted(() => ({
-  processorMock: {
-    attributes: [] as unknown[],
-    detectedFileLanguages: [] as string[],
-    fileStack: [] as Record<string, unknown>[],
-    mergeData: vi.fn(),
-    mergedData: [] as Record<string, unknown>[],
-    parseHTML: vi.fn(),
-    stats: [] as unknown[]
+const { MockDataTransfer, processorMock } = vi.hoisted(() => {
+  class MockDataTransferImpl {
+    private addedFiles: File[] = [];
+    items = { add: (file: File) => this.addedFiles.push(file) };
+    get files() {
+      return this.addedFiles;
+    }
   }
-}));
+  return {
+    MockDataTransfer: MockDataTransferImpl,
+    processorMock: {
+      attributes: [] as unknown[],
+      detectedFileLanguages: [] as string[],
+      fileStack: [] as Record<string, unknown>[],
+      mergeData: vi.fn(),
+      mergedData: [] as Record<string, unknown>[],
+      parseHTML: vi.fn(),
+      stats: [] as unknown[]
+    }
+  };
+});
 
 vi.mock('./dataProcessor', () => ({ processor: processorMock }));
 
@@ -113,10 +123,19 @@ async function loadImportFlow() {
   registerLegacyActionBridge({ continueImportFlow: continueImportFlowProcessing });
   const handleFilesModule = await import('./handleFiles');
   const { useTableStore } = await import('../store/useTableStore');
-  return { handleFiles: handleFilesModule.handleFiles, useTableStore };
+  return {
+    handleFiles: handleFilesModule.handleFiles,
+    retryFailedFiles: handleFilesModule.retryFailedFiles,
+    useTableStore
+  };
 }
 
 describe('handleFiles import flow', () => {
+  afterEach(() => {
+    delete (window as unknown as { addAudit?: unknown }).addAudit;
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
@@ -129,6 +148,7 @@ describe('handleFiles import flow', () => {
     processorMock.mergedData = [];
     processorMock.parseHTML = vi.fn().mockResolvedValue({ type: 'attr' });
     processorMock.stats = [];
+    vi.stubGlobal('DataTransfer', MockDataTransfer);
     document.body.innerHTML = `
       <div id="file-stack-modal"></div>
       <div id="merge-mode-selection-modal" class="hidden"></div>
@@ -369,5 +389,62 @@ describe('handleFiles import flow', () => {
       { errors: 1, processed: 1 },
       'warn'
     );
+  });
+
+  it('keeps a retryable parse error and its retry in the final success status of a mixed selection', async () => {
+    const broken = new File(['<table></table>'], 'broken.html', { type: 'text/html' });
+    const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
+    processorMock.parseHTML = vi.fn().mockImplementation((_html, _type, _append, file?: File) => {
+      if (file?.name === 'broken.html') return Promise.reject(new Error('parse failed'));
+      return Promise.resolve({ type: 'attr' });
+    });
+    const addAudit = vi.fn();
+    const auditWindow = window as unknown as { addAudit?: typeof addAudit };
+    auditWindow.addAudit = addAudit;
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([broken, valid]);
+
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: true,
+      details: ['broken.html: parse failed'],
+      kind: 'success',
+      message: translate('imported_player_rows', 'ui', { count: 1 })
+    });
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      false
+    );
+  });
+
+  it('retries the failed files of the error path with force so a duplicate in the selection passes', async () => {
+    processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
+    const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
+    const broken = new File(['<table></table>'], 'broken.html', { type: 'text/html' });
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('parse failed'))
+      .mockResolvedValue({ type: 'attr' });
+    const addAudit = vi.fn();
+    const auditWindow = window as unknown as { addAudit?: typeof addAudit };
+    auditWindow.addAudit = addAudit;
+    const finishedRuns = () =>
+      addAudit.mock.calls.filter(([event]) => event === 'files_processing_finished').length;
+    const { handleFiles, retryFailedFiles } = await loadImportFlow();
+
+    await handleFiles([duplicate, broken]);
+
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      false
+    );
+
+    retryFailedFiles();
+    await vi.waitFor(() => expect(finishedRuns()).toBe(2));
+
+    expect(
+      processorMock.parseHTML.mock.calls.map((call) => {
+        const file: unknown = call[3];
+        return file instanceof File ? file.name : undefined;
+      })
+    ).toEqual(['broken.html', 'duplicate.html', 'broken.html']);
   });
 });

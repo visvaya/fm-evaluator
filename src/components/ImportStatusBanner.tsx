@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, RefreshCw } from 'lucide-react';
 
+import { retryFailedFiles } from '@/data/handleFiles';
 import { useUiText } from '@/hooks/useUiText';
 import { useTableStore } from '@/store/useTableStore';
 
@@ -72,15 +73,9 @@ export function ImportStatusBanner() {
           id="retry-files-btn"
           type="button"
           onClick={() => {
-            void (
-              window as Window & { retryFailedFiles?: () => void | Promise<void> }
-            ).retryFailedFiles?.();
+            retryFailedFiles();
           }}
-          className={
-            importStatus.canRetry
-              ? 'inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-text-primary transition hover:bg-surface'
-              : 'hidden'
-          }
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-text-primary transition hover:bg-surface"
         >
           <RefreshCw className="h-4 w-4" />
           <span>{t('retry')}</span>
