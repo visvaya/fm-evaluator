@@ -123,11 +123,16 @@ async function loadImportFlow() {
   registerLegacyActionBridge({ continueImportFlow: continueImportFlowProcessing });
   const handleFilesModule = await import('./handleFiles');
   const { useTableStore } = await import('../store/useTableStore');
-  return { handleFiles: handleFilesModule.handleFiles, useTableStore };
+  return {
+    handleFiles: handleFilesModule.handleFiles,
+    retryFailedFiles: handleFilesModule.retryFailedFiles,
+    useTableStore
+  };
 }
 
 describe('handleFiles import flow', () => {
   afterEach(() => {
+    delete (window as unknown as { addAudit?: unknown }).addAudit;
     vi.unstubAllGlobals();
   });
 
@@ -409,7 +414,6 @@ describe('handleFiles import flow', () => {
     expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
       false
     );
-    delete auditWindow.addAudit;
   });
 
   it('retries the failed files of the error path with force so a duplicate in the selection passes', async () => {
@@ -425,7 +429,7 @@ describe('handleFiles import flow', () => {
     auditWindow.addAudit = addAudit;
     const finishedRuns = () =>
       addAudit.mock.calls.filter(([event]) => event === 'files_processing_finished').length;
-    const { handleFiles } = await loadImportFlow();
+    const { handleFiles, retryFailedFiles } = await loadImportFlow();
 
     await handleFiles([duplicate, broken]);
 
@@ -433,7 +437,7 @@ describe('handleFiles import flow', () => {
       false
     );
 
-    (window as unknown as { retryFailedFiles?: () => void }).retryFailedFiles?.();
+    retryFailedFiles();
     await vi.waitFor(() => expect(finishedRuns()).toBe(2));
 
     expect(
@@ -442,6 +446,5 @@ describe('handleFiles import flow', () => {
         return file instanceof File ? file.name : undefined;
       })
     ).toEqual(['broken.html', 'duplicate.html', 'broken.html']);
-    delete auditWindow.addAudit;
   });
 });

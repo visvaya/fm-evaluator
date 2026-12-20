@@ -17,7 +17,6 @@
 declare global {
   interface Window {
     handleFiles?: (files: File[] | FileList) => Promise<void> | void;
-    retryFailedFiles?: () => Promise<void> | void;
   }
 }
 

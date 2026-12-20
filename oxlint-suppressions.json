@@ -1550,7 +1550,7 @@
       "count": 1
     },
     "no-restricted-globals": {
-      "count": 33
+      "count": 32
     },
     "no-restricted-imports": {
       "count": 6

@@ -85,7 +85,7 @@ function releaseNameClaim(name: string, claimedNames: string[]): void {
   fileNamesInImport.delete(name);
 }
 
-function retryFailedFiles() {
+export function retryFailedFiles() {
   if (!failedFiles || failedFiles.length === 0) return;
   handleFiles(createFailedFilesTransfer(failedFiles).files, true);
 }
@@ -97,8 +97,6 @@ function createFailedFilesTransfer(files: File[]): DataTransfer {
   });
   return dataTransfer;
 }
-
-window.retryFailedFiles = retryFailedFiles;
 
 export async function handleFiles(files: any, force = false) {
   if (!files || files.length === 0) return;

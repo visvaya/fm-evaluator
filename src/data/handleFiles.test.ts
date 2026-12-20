@@ -467,7 +467,7 @@ describe('handleFiles pagination bridge', () => {
     });
   });
 
-  it('retries duplicate files through window.retryFailedFiles with force flag', async () => {
+  it('retries duplicate files through exported retryFailedFiles with force flag', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const addAudit = vi.fn();
     const auditWindow = window as unknown as { addAudit?: typeof addAudit };
@@ -488,7 +488,7 @@ describe('handleFiles pagination bridge', () => {
 
     // Retrying triggers handleFiles again with force=true, bypassing duplicate check
     processImportedFilesBatchMock.mockClear();
-    (window as unknown as { retryFailedFiles?: () => void }).retryFailedFiles?.();
+    module.retryFailedFiles();
     // The retry starts handleFiles without returning its promise. Wait until the retried run has
     // finished, so it cannot touch window after the test environment is torn down.
     await vi.waitFor(() => expect(finishedRuns()).toBe(2));
