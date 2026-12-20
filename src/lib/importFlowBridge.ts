@@ -58,7 +58,7 @@ function normalizePlayer(p: any): Player {
 function finalizeImportedData() {
   const state = useTableStore.getState();
   const mergeMode = state.mergeMode === 'merge';
-  const refusalNotices = takePendingImportNotices();
+  const { canRetry, notices: pendingNotices } = takePendingImportNotices();
 
   processor.mergeData(mergeMode);
   processor.calculatedScores = [];
@@ -76,8 +76,8 @@ function finalizeImportedData() {
   if (mergedPlayers.length === 0) {
     clearPlayerRuntimeRows();
     state.setImportStatus({
-      canRetry: false,
-      details: refusalNotices,
+      canRetry,
+      details: pendingNotices,
       kind: 'error',
       message: t('no_player_data_after_import')
     });
@@ -85,8 +85,8 @@ function finalizeImportedData() {
   }
 
   state.setImportStatus({
-    canRetry: false,
-    details: [...refusalNotices, ...describeCutCells(processor.fileStack)],
+    canRetry,
+    details: [...pendingNotices, ...describeCutCells(processor.fileStack)],
     kind: 'success',
     message: t('imported_player_rows', { count: mergedPlayers.length })
   });
@@ -101,8 +101,8 @@ function finalizeImportedData() {
       state.setComparisonRuntime(null);
       setPlayerRuntimeRows(mergedPlayers);
       state.setImportStatus({
-        canRetry: false,
-        details: [...refusalNotices, ...describeCutCells(processor.fileStack)],
+        canRetry,
+        details: [...pendingNotices, ...describeCutCells(processor.fileStack)],
         kind: 'info',
         message: t('analysis_zero_rows_fallback', {
           count: mergedPlayers.length,

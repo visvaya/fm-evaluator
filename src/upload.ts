@@ -143,15 +143,6 @@ export function bindLegacyUpload(): boolean {
   (fileInput as HTMLInputElement).multiple = true;
   fileInput.addEventListener('change', handleInputChange, false);
 
-  const retryBtn = document.querySelector('#retry-files-btn');
-  if (retryBtn) {
-    retryBtn.addEventListener('click', () => {
-      if ((window as any).retryFailedFiles) {
-        (window as any).retryFailedFiles();
-      }
-    });
-  }
-
   legacyUploadBinding.bound = true;
   return true;
 }

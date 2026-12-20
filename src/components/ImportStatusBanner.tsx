@@ -76,11 +76,7 @@ export function ImportStatusBanner() {
               window as Window & { retryFailedFiles?: () => void | Promise<void> }
             ).retryFailedFiles?.();
           }}
-          className={
-            importStatus.canRetry
-              ? 'inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-text-primary transition hover:bg-surface'
-              : 'hidden'
-          }
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-text-primary transition hover:bg-surface"
         >
           <RefreshCw className="h-4 w-4" />
           <span>{t('retry')}</span>

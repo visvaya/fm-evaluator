@@ -7,8 +7,60 @@ import { useTableStore } from '@/store/useTableStore';
 
 import { ImportStatusBanner } from './ImportStatusBanner';
 
+const { MockDataTransfer, processorMock } = vi.hoisted(() => {
+  class MockDataTransferImpl {
+    private addedFiles: File[] = [];
+    items = { add: (file: File) => this.addedFiles.push(file) };
+    get files() {
+      return this.addedFiles;
+    }
+  }
+  return {
+    MockDataTransfer: MockDataTransferImpl,
+    processorMock: {
+      attributes: [] as unknown[],
+      detectedFileLanguages: [] as string[],
+      fileStack: [] as Record<string, unknown>[],
+      mergeData: vi.fn(),
+      mergedData: [] as Record<string, unknown>[],
+      parseHTML: vi.fn(),
+      stats: [] as unknown[]
+    }
+  };
+});
+
 vi.mock('@/hooks/useUiText', () => ({
   useUiText: () => (key: string) => key
+}));
+
+vi.mock('../data/dataProcessor', () => ({ processor: processorMock }));
+
+vi.mock('../ui/tableOrchestrator', () => ({
+  changePage: vi.fn(),
+  runAnalysis: vi.fn(),
+  scheduleTableRender: vi.fn()
+}));
+
+vi.mock('../ui/filterData', () => ({
+  getFilteredData: vi.fn(() => [])
+}));
+
+vi.mock('../ui/dragDrop', () => ({
+  setupFileStackDragAndDrop: vi.fn()
+}));
+
+vi.mock('../ui/fileStackCards', () => ({
+  fileStackTypeLabels: { modal: {} },
+  renderFileStackCards: vi.fn(() => '')
+}));
+
+vi.mock('../ui/fileStackState', () => ({
+  reorderFileStackItems: vi.fn()
+}));
+
+vi.mock('../ui/fileStackUi', () => ({
+  attachFileStackDragDrop: vi.fn(),
+  renderActiveFileStackState: vi.fn()
 }));
 
 describe('ImportStatusBanner', () => {
@@ -20,6 +72,13 @@ describe('ImportStatusBanner', () => {
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
+    vi.stubGlobal('DataTransfer', MockDataTransfer);
+    processorMock.attributes = [{}];
+    processorMock.detectedFileLanguages = [];
+    processorMock.fileStack = [];
+    processorMock.mergedData = [];
+    processorMock.parseHTML = vi.fn();
+    processorMock.stats = [];
   });
 
   afterEach(() => {
@@ -27,6 +86,8 @@ describe('ImportStatusBanner', () => {
       root.unmount();
     });
     container.remove();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('lists the details of a successful import under its message', () => {
@@ -63,6 +124,63 @@ describe('ImportStatusBanner', () => {
     });
 
     expect(container.querySelector('#upload-status-text li')).toBeNull();
-    expect(container.querySelector('#error-log')?.textContent).toContain('broken.html: no table');
+    expect(container.querySelector('#error-log')?.textContent).toBe('broken.html: no table');
+  });
+
+  it('retries only the failed file once with force from the final status of a mixed selection', async () => {
+    const { continueImportFlowProcessing } = await import('../lib/importFlowBridge');
+    const { registerLegacyActionBridge } = await import('../lib/legacyActionBridge');
+    registerLegacyActionBridge({ continueImportFlow: continueImportFlowProcessing });
+    const { handleFiles } = await import('../data/handleFiles');
+    const addAudit = vi.fn();
+    vi.stubGlobal('addAudit', addAudit);
+    const finishedRuns = () =>
+      addAudit.mock.calls.filter(([event]) => event === 'files_processing_finished').length;
+    const broken = new File(['<table>broken</table>'], 'broken.html', { type: 'text/html' });
+    const valid = new File(['<table>valid</table>'], 'valid.html', { type: 'text/html' });
+    processorMock.mergeData = vi.fn(() => {
+      processorMock.mergedData = [{ Name: 'Imported Player', UID: 1 }];
+    });
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('parse failed'))
+      .mockResolvedValue({ type: 'attr' });
+
+    await handleFiles([broken, valid]);
+
+    expect(useTableStore.getState().importStatus).toEqual({
+      canRetry: true,
+      details: ['broken.html: parse failed'],
+      kind: 'success',
+      message: 'Imported 1 player rows.'
+    });
+
+    act(() => {
+      root.render(createElement(ImportStatusBanner));
+    });
+
+    expect(container.querySelector('#retry-error-container')?.classList.contains('hidden')).toBe(
+      false
+    );
+    const retryButton = container.querySelector<HTMLButtonElement>('#retry-files-btn');
+    expect(retryButton?.classList.contains('hidden')).toBe(false);
+    expect(container.querySelector('#upload-status-text li')?.textContent).toBe(
+      'broken.html: parse failed'
+    );
+
+    // A retry without force would refuse the failed file as a duplicate again.
+    processorMock.fileStack = [{ name: 'broken.html', type: 'attr' }];
+    const parseCallsBeforeRetry = processorMock.parseHTML.mock.calls.length;
+    act(() => {
+      retryButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await vi.waitFor(() => expect(finishedRuns()).toBe(2));
+
+    expect(
+      processorMock.parseHTML.mock.calls.slice(parseCallsBeforeRetry).map((call) => {
+        const file: unknown = call[3];
+        return file instanceof File ? file.name : undefined;
+      })
+    ).toEqual(['broken.html']);
   });
 });

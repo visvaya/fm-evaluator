@@ -98,18 +98,7 @@ function createFailedFilesTransfer(files: File[]): DataTransfer {
   return dataTransfer;
 }
 
-function wireRetryButton(onRetry: () => void): void {
-  const retryContainer = document.querySelector('#retry-error-container');
-  const retryBtn = document.querySelector('#retry-files-btn');
-  if (!retryContainer || !retryBtn?.parentNode) {
-    return;
-  }
-
-  retryContainer.classList.remove('hidden');
-  const newRetryBtn = retryBtn.cloneNode(true);
-  retryBtn.parentNode.replaceChild(newRetryBtn, retryBtn);
-  newRetryBtn.addEventListener('click', onRetry);
-}
+window.retryFailedFiles = retryFailedFiles;
 
 export async function handleFiles(files: any, force = false) {
   if (!files || files.length === 0) return;
@@ -119,6 +108,7 @@ export async function handleFiles(files: any, force = false) {
   let processedCount = 0;
   const errors: string[] = [];
   const refusalMessages: string[] = [];
+  let retryableErrors: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
   const claimedFileNames: string[] = [];
   const metaHelper =
@@ -208,11 +198,9 @@ export async function handleFiles(files: any, force = false) {
       // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
       if (preflight.rejectedFiles.length === 0) {
         updateUIState('status', true, 'Wszystkie pliki zostały już wczytane.');
-      }
-
-      // Only failures a retry can bypass (duplicates) get the retry button.
-      if (failedFiles.length > 0) {
-        wireRetryButton(retryFailedFiles);
+      } else if (failedFiles.length > 0) {
+        // Only failures a retry can bypass (duplicates) get the retry offer.
+        updateUIState('error', true, refusalMessages.join('<br>'));
       }
       return;
     }
@@ -221,8 +209,6 @@ export async function handleFiles(files: any, force = false) {
       newFiles.length === 1 ? '' : (getCurrentLanguage() || 'en') === 'pl' ? 'ów' : 's';
     updateUIState('status', true, t('processing_files', 'ui', { count: newFiles.length, plural }));
     updateUIState('error', false);
-    const retryContainer = document.querySelector('#retry-error-container');
-    if (retryContainer) retryContainer.classList.add('hidden');
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
     // Helper function to update status with progress
@@ -253,6 +239,9 @@ export async function handleFiles(files: any, force = false) {
     processedCount = batchResult.processedCount;
     errors.push(...batchResult.errors);
     refusalMessages.push(...batchResult.nonRetryableErrors);
+    retryableErrors = batchResult.errors.filter(
+      (error) => !batchResult.nonRetryableErrors.includes(error)
+    );
     failedFiles.push(...batchResult.failedFiles);
     auditCutCells(new Set(newFiles.map((file) => file.name)));
 
@@ -280,22 +269,15 @@ export async function handleFiles(files: any, force = false) {
       // Duplicate refusals are not import errors, but the user still needs to see them here.
       updateUIState('error', true, [...new Set([...refusalMessages, ...errors])].join('<br>'));
 
-      // Show retry button if there are failed files
-      if (failedFiles.length > 0) {
-        wireRetryButton(() => {
-          handleFiles(createFailedFilesTransfer(failedFiles).files);
-        });
-      }
-
       // Continue only if at least one file from this batch succeeded
       if (batchResult.importedFiles.length === 0) {
         return;
       }
     }
 
-    // Keep preflight and non-retryable refusals visible in the final import status, which replaces
-    // the error status even when another file in the same selection imported successfully.
-    addPendingImportNotices(refusalMessages);
+    // Keep preflight refusals and retryable and non-retryable errors visible in the final import
+    // status, which replaces the error status even when another file in the selection imported.
+    addPendingImportNotices(refusalMessages, retryableErrors);
     noticesAdded = true;
 
     // Check if file languages differ from interface language
@@ -323,7 +305,10 @@ export async function handleFiles(files: any, force = false) {
     });
   } catch (error) {
     // This run will not reach its final status, so its notices must not show on a later one.
-    if (noticesAdded) dropPendingImportNotices(refusalMessages);
+    if (noticesAdded) {
+      dropPendingImportNotices(refusalMessages);
+      dropPendingImportNotices(retryableErrors);
+    }
     console.error('[handleFiles] Unexpected error:', error);
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
     updateUIState(
