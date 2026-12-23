@@ -113,8 +113,9 @@ describe('ensureRoleDistributions', () => {
 
   it('leaves a rate without attempts out of the distributions, as scoring does', () => {
     const statDistributionCache = new Map<string, unknown>();
-    ensureRoleDistributions({
+    const result = ensureRoleDistributions({
       cleanValue,
+      filterDistributionCache: new Map(),
       keyStats: ['ShT %'],
       mergedData: [
         strikerShots(0, 0),
@@ -128,5 +129,6 @@ describe('ensureRoleDistributions', () => {
     });
 
     expect(statDistributionCache.get('STC')).toEqual({ 'ShT %': { iqr: 20, median: 60 } });
+    expect(result.filterDist).toMatchObject({ 'ShT %': { values: [40, 60] } });
   });
 });
