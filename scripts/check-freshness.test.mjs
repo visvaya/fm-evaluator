@@ -214,16 +214,41 @@ test('the report fails on any item that is not current and names it', () => {
   assert.equal(formatReport([{ name: 'x', status: 'ok', text: 'fine' }]).exitCode, 0);
 });
 
-test('a network failure propagates so the caller exits with 2', async () => {
-  await assert.rejects(
-    checkItems({
-      list: parseList(LIST).value,
-      readText: (file) => FILES[file],
-      fetchJson: () => Promise.reject(new Error('503 from api')),
-      nowMs: NOW,
-    }),
-    /503/,
+test('a failed request is reported for its item, keeps the other results and exits with 2', async () => {
+  const list = parseList({
+    items: [
+      { name: 'Node line', mechanism: 'job', check: { file: '.nvmrc', pattern: '([0-9]+)', eol: 'nodejs' }, howToBump: 'move' },
+      ...LIST.items,
+    ],
+  });
+  const results = await checkItems({
+    list: list.value,
+    readText: (file) => FILES[file],
+    fetchJson: (url) =>
+      url.startsWith('https://endoflife.date/') ? Promise.reject(new Error('503 from endoflife.date')) : Promise.resolve(RESPONSES[url]),
+    nowMs: NOW,
+  });
+  assert.deepEqual(results[0], { name: 'Node line', status: 'failed', text: '503 from endoflife.date' });
+  assert.deepEqual(
+    results.slice(1).map(({ status }) => status),
+    ['ok', 'outdated', 'ok', 'outdated'],
   );
+  const report = formatReport(results);
+  assert.equal(report.exitCode, 2);
+  assert.match(report.text, /^Node line: FAILED, 503 from endoflife[.]date$/m);
+});
+
+test('a file that a check needs and cannot read is reported as unreadable, not as a failed request', async () => {
+  const results = await checkItems({
+    list: parseList(LIST).value,
+    readText: (file) => {
+      throw Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' });
+    },
+    fetchJson: (url) => Promise.resolve(RESPONSES[url]),
+    nowMs: NOW,
+  });
+  assert.deepEqual([...new Set(results.map(({ status }) => status))], ['unreadable']);
+  assert.equal(formatReport(results).exitCode, 1);
 });
 
 test('pre-releases without a hyphen (PyPI rc, alpha, beta) are not stable', () => {
@@ -285,6 +310,9 @@ const EOL_RELEASES = [
 
 const judge = (cycle, releases = EOL_RELEASES) => eolResult({ cycle, releases, nowMs: NOW, leadDays: 365, newerAfterDays: 90 });
 
+/** A line whose end date cannot be parsed. */
+const garbled = (isEol) => [{ name: '3', codename: null, eolFrom: 'soon', isEol }];
+
 test('a release line is found by name, codename or version prefix and judged by its end date', () => {
   assert.deepEqual(judge('26'), { status: 'ok', text: 'line 26 supported until 2029-04-30' });
   assert.equal(judge('25').status, 'outdated');
@@ -298,7 +326,10 @@ test('a release line is found by name, codename or version prefix and judged by 
   assert.deepEqual(judge('bookworm'), { status: 'ok', text: 'line 12 supported until 2028-06-30' });
   assert.deepEqual(judge('1.5.2'), { status: 'ok', text: 'line 1.5 has no announced end date' });
   const undatedEnd = [{ name: '3', codename: null, eolFrom: null, isEol: true }];
-  assert.deepEqual(judge('3', undatedEnd), { status: 'outdated', text: 'line 3 out of support (no end date given)' });
+  assert.deepEqual(judge('3', undatedEnd), { status: 'outdated', text: 'line 3 out of support (no readable end date)' });
+  // A date that cannot be parsed never counts as support still running.
+  assert.deepEqual(judge('3', garbled(true)), { status: 'outdated', text: 'line 3 out of support (no readable end date)' });
+  assert.deepEqual(judge('3', garbled(false)), { status: 'unreadable', text: 'line 3 has an end date that cannot be read: soon' });
   // An LTS line moves only to a newer LTS line (ClamAV 1.4 LTS, 1.5 regular, 2026-12-06).
   const clamav = [
     { name: '1.5', codename: null, isLts: false, eolFrom: null, isEol: false },

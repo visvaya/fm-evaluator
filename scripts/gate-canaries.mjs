@@ -16,11 +16,13 @@ import { execFileSync, spawn } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 
 import { canaries } from './lib/canary-list.mjs';
+import { createScratchIndex } from './lib/scratch-index.mjs';
 
 const CANARIES = canaries(process.env.GITLEAKS_BIN || 'gitleaks');
 
-// oxlint-disable-next-line sonarjs/no-os-command-from-path -- git comes from PATH, as in every script here
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+const git = (args, extraEnv = {}) =>
+  // oxlint-disable-next-line sonarjs/no-os-command-from-path -- git comes from PATH, as in every script here
+  execFileSync('git', args, { encoding: 'utf8', env: { ...process.env, ...extraEnv } });
 
 let interrupted = false;
 let child;
@@ -38,7 +40,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   });
 }
 
-const execute = ([file, ...args]) =>
+const execute = ([file, ...args], extraEnv = {}) =>
   new Promise((resolve) => {
     let output = '';
     const collect = (chunk) => {
@@ -46,7 +48,7 @@ const execute = ([file, ...args]) =>
     };
     child = spawn(file, args, {
       detached: true,
-      env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }
+      env: { ...process.env, ...extraEnv, FORCE_COLOR: '0', NO_COLOR: '1' }
     });
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
@@ -60,24 +62,23 @@ const execute = ([file, ...args]) =>
 /** Plants the files, runs the gate and removes them again; returns what is wrong, if anything. */
 const tryCanary = async ({ command, plant, expect, unnamed = false, stage = false }) => {
   const planted = [];
+  // Staged canaries go into a copy of the index: nothing planted can reach a commit.
+  const scratch = stage ? createScratchIndex({ cwd: process.cwd(), env: process.env }) : undefined;
   try {
     for (const [file, content] of Object.entries(plant)) {
       // 'wx' refuses to overwrite a file that happens to carry the canary's name.
       writeFileSync(file, content, { flag: 'wx' });
       planted.push(file);
     }
-    if (stage) git('add', '--', ...planted);
-    const { code, output } = await execute(command);
+    if (scratch !== undefined) git(['add', '--', ...planted], scratch.env);
+    const { code, output } = await execute(command, scratch?.env);
     if (code === 0) return `the gate passed\n${output}`;
     const wanted = [...(unnamed ? [] : Object.keys(plant)), ...expect];
     const missing = wanted.filter((text) => !output.includes(text));
     return missing.length === 0 ? undefined : `failed without ${missing.join(', ')}\n${output}`;
   } finally {
-    try {
-      if (stage && planted.length > 0) git('reset', '--quiet', '--', ...planted);
-    } finally {
-      for (const file of planted) rmSync(file);
-    }
+    scratch?.dispose();
+    for (const file of planted) rmSync(file);
   }
 };
 
@@ -93,7 +94,7 @@ const failingOnCleanTree = async () => {
 };
 
 const main = async () => {
-  if (git('status', '--porcelain') !== '') {
+  if (git(['status', '--porcelain']) !== '') {
     console.error('gate-canaries: the working tree is not clean; commit or remove the changes.');
     return 1;
   }
@@ -112,7 +113,7 @@ const main = async () => {
       console.error(problem);
     }
   }
-  if (git('status', '--porcelain') !== '') {
+  if (git(['status', '--porcelain']) !== '') {
     console.error('gate-canaries: the run left the working tree changed.');
     return 1;
   }

@@ -125,6 +125,20 @@ export const canaries = (gitleaks) => [
     cleanRun: false
   },
   {
+    // The setup file lets two messages through as warnings; as errors they must still fail.
+    gate: 'setup exemptions cover warnings only',
+    expect: [
+      'console.error: [DataProcessor] New mapping system modules not loaded yet:',
+      'console.error: [i18n] Missing translation: ui.ldc_group_by'
+    ],
+    command: ['pnpm', 'test', `src/${NAME}.test.ts`],
+    plant: {
+      [`src/${NAME}.test.ts`]:
+        "import { it } from 'vitest';\n\nit('canary', () => {\n  console.error('[DataProcessor] New mapping system modules not loaded yet: x');\n  console.error('[i18n] Missing translation: ui.ldc_group_by');\n});\n"
+    },
+    cleanRun: false
+  },
+  {
     // secrets.yml scans the whole history; this covers the same rules on a staged change, so that
     // no commit has to be made and removed.
     gate: 'secret scan',

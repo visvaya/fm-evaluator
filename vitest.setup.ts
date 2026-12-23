@@ -27,7 +27,8 @@ const collect =
   (method: 'error' | 'warn') =>
   (...args: unknown[]): void => {
     const text = format(...args);
-    if (!isTestSetupOutput(text)) unexpected.push(`console.${method}: ${text}`);
+    if (method === 'warn' && isTestSetupOutput(text)) return;
+    unexpected.push(`console.${method}: ${text}`);
   };
 
 const watchConsole = (): void => {
