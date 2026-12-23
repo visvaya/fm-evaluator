@@ -20,11 +20,11 @@ This document is the central index for project documentation. It does not try to
 
 ### Current stack
 
-- Frontend: React 19, Vite 8, TypeScript 6, Zustand for state.
+- Frontend: React 19, Vite 8, TypeScript 7, Zustand for state.
 - Styling: Tailwind CSS v4 with design tokens in the OKLCH color space.
 - Persistence: Dexie (IndexedDB).
 - Processing: HTML exports are parsed with `DOMParser` on the main thread; the cell values are then parsed in a Web Worker through Comlink, with a main-thread fallback that uses the same parsers; Zod validates data at the boundaries; Tesseract.js reads possession screenshots (OCR).
-- UI components: TanStack Table v8, Radix UI primitives, lucide-react icons, `@visx/scale` for chart scales.
+- UI components: TanStack Table, Radix UI primitives, lucide-react icons, `@visx/scale` for chart scales.
 - Every runtime asset (fonts, scripts, workers, WASM) is self-hosted under `public/vendor` or bundled; vendor files in `index.html` carry SRI hashes (`pnpm run sri:update`, `pnpm run sri:check`).
 
 Also true today:
@@ -89,8 +89,8 @@ ADR policy, the active ADRs and the removed ones: `docs/adr/README.md`.
 ### What is enforced automatically today
 
 - oxlint catches a range of architectural, test and code-quality issues.
-- Git hooks run lint and format on staged files, check commit messages and run typecheck and `pnpm test` before a push.
-- CI runs `.github/workflows/ci.yml` and gitleaks in `.github/workflows/secrets.yml`; the full list of checks is in `docs/quality-and-guardrails.md` §10.
+- Git hooks run lint and format on staged files, and check commit messages; there is no pre-push hook.
+- CI runs `.github/workflows/ci.yml`, gitleaks in `.github/workflows/secrets.yml` and CodeQL in `.github/workflows/codeql.yml`; the full list of checks is in `docs/quality-and-guardrails.md` §10.
 
 ### What can be enforced further
 
