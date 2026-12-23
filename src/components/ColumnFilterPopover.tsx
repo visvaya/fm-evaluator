@@ -2,13 +2,14 @@ import { RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { COLUMNS } from '@/config/columns';
+import { useLdcStore } from '@/features/ldc/useLdcStore';
 import { translatePosition, translateValue } from '@/i18n/translate';
 import { getFilterRuntime } from '@/lib/filterRuntime';
 import { cn } from '@/lib/utils';
 import { store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
 import {
-  isLdcMatchedLeague,
+  getLdcMatchedDivisions,
   sortPositionsIntelligently,
   STANDARD_POSITION_ORDER
 } from '@/ui/filterModel';
@@ -27,7 +28,9 @@ interface ColumnFilterPopoverProps {
 }
 
 function getLdcSettings() {
-  return (window as any).LDC_SETTINGS as { leagues?: { name: string }[] } | undefined;
+  return (window as any).LDC_SETTINGS as
+    | { leagues?: { name: string; nation?: string }[] }
+    | undefined;
 }
 
 function getUniqueValues(columnId: string): string[] {
@@ -60,6 +63,15 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
   const filterRuntime = getFilterRuntime();
 
   const uniqueValues = useMemo(() => getUniqueValues(columnId), [columnId, isOpen]);
+  // The live settings object changes in place; the store's snapshot tells when.
+  const storedLdcSettings = useLdcStore((state) => (state.isHydrated ? state.settings : null));
+  const ldcMatchedLeagues = useMemo(
+    () =>
+      columnId === 'league' && isOpen
+        ? getLdcMatchedDivisions(storedLdcSettings ?? getLdcSettings())
+        : new Set<string>(),
+    [columnId, isOpen, storedLdcSettings]
+  );
   const selectedValues: string[] = Array.isArray(activeFilters[columnId])
     ? activeFilters[columnId].filter((value): value is string => typeof value === 'string')
     : [];
@@ -84,11 +96,7 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
       return false;
     }
 
-    if (
-      columnId === 'league' &&
-      showOnlyLdcMatched &&
-      !isLdcMatchedLeague(value, getLdcSettings())
-    ) {
+    if (columnId === 'league' && showOnlyLdcMatched && !ldcMatchedLeagues.has(value)) {
       return false;
     }
 
@@ -158,10 +166,7 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
     setColumnFilterValues(columnId, filteredValues, !allChecked);
   };
 
-  const matchedLeagueCount =
-    columnId === 'league'
-      ? uniqueValues.filter((value) => isLdcMatchedLeague(value, getLdcSettings())).length
-      : 0;
+  const matchedLeagueCount = uniqueValues.filter((value) => ldcMatchedLeagues.has(value)).length;
   const clubPossessionCount =
     columnId === 'club'
       ? uniqueValues.filter((value) => {

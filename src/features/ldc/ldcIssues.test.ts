@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 
 import { buildLdcIssueGroups, detectTieringConflicts } from './ldcIssues';
 import {
@@ -11,6 +13,24 @@ import {
 } from './ldcRepairs';
 
 import type { LeagueData } from '@/config/ldcConfig';
+
+vi.mock('@/i18n', async () => {
+  const { default: english } = await import('../../../public/i18n/messages/en.json');
+  const messages = new Map(
+    Object.entries(english.ui).flatMap(([key, value]) =>
+      typeof value === 'string' ? [[key, value] as const] : []
+    )
+  );
+  return {
+    t: (key: string, _category: string, params: Record<string, string> = {}) => {
+      let text = messages.get(key) ?? key;
+      for (const [name, value] of Object.entries(params)) {
+        text = text.replace(`{${name}}`, value);
+      }
+      return text;
+    }
+  };
+});
 
 function makeLeague(overrides: Partial<LeagueData>): LeagueData {
   return {
@@ -26,6 +46,68 @@ function makeLeague(overrides: Partial<LeagueData>): LeagueData {
 }
 
 describe('ldcIssues', () => {
+  it.each([
+    ['a listed league', 'Top League', 'Anglia', 1],
+    ['a listed league stored under its code', 'Top League', 'ENG', 1],
+    ['an unlisted name', 'Old League', 'Egipt', 0]
+  ])('reports a mapping of %s to a removed league once', (_label, name, nation, onRow) => {
+    ldcMappingState.cache = {
+      [[name, nation].join(String.fromCodePoint(31))]: { name: 'Gone League', nation: 'Anglia' }
+    };
+    const settings = {
+      alphaBasket: 1.7,
+      alphaSimple: 5.3,
+      baseLeague: 'Top League',
+      enabled: false,
+      groupBy: null,
+      leagues: [makeLeague({ id: 'league-1', name: 'Top League', nation: 'Anglia' })],
+      model: 'simple' as const,
+      sortColumn: 'rank' as const,
+      sortDirection: 'asc' as const
+    };
+    ldcSettings.leagues = settings.leagues;
+
+    const reported = buildLdcIssueGroups(settings, [], [])
+      .flatMap((group) => group.issues)
+      .filter((issue) => issue.summary.includes('Gone League'));
+    ldcMappingState.cache = null;
+    ldcSettings.leagues = [];
+
+    expect(reported.map((issue) => issue.affectedLeagueIds.length)).toEqual([onRow]);
+  });
+
+  it('words a lost mapping from the message catalog', () => {
+    ldcMappingState.cache = {
+      [['Old League', 'Egipt'].join(String.fromCodePoint(31))]: {
+        name: 'Gone League',
+        nation: 'Anglia'
+      }
+    };
+    const issues = buildLdcIssueGroups(
+      {
+        alphaBasket: 1.7,
+        alphaSimple: 5.3,
+        baseLeague: 'Top League',
+        enabled: false,
+        groupBy: null,
+        leagues: [makeLeague({ id: 'league-1', name: 'Top League', nation: 'Anglia' })],
+        model: 'simple',
+        sortColumn: 'rank',
+        sortDirection: 'asc'
+      },
+      [],
+      []
+    ).flatMap((group) => group.issues);
+    ldcMappingState.cache = null;
+
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        summary: 'Mapping to a league that does not exist: "Gone League (Anglia)"',
+        title: 'Old League (Egipt): mapping needs fixing'
+      })
+    );
+  });
+
   it('detects tiering conflicts when a lower-ranked league has more stars', () => {
     const problems = detectTieringConflicts([
       makeLeague({ id: 'league-1', name: 'Top League', rank: 1, stars: 3 }),

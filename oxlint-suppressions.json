@@ -982,7 +982,7 @@
   },
   "src/computing/ldcStatApplication.ts": {
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 1
     }
   },
   "src/computing/ldcUtils.ts": {
@@ -990,18 +990,6 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
       "count": 1
     }
   },
@@ -2100,7 +2088,7 @@
       "count": 2
     },
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unnecessary-type-conversion": {
       "count": 1
@@ -3629,19 +3617,19 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 1
     },
     "typescript/no-unsafe-argument": {
-      "count": 6
+      "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 7
-    },
-    "typescript/no-unsafe-call": {
       "count": 4
     },
+    "typescript/no-unsafe-call": {
+      "count": 1
+    },
     "typescript/no-unsafe-member-access": {
-      "count": 19
+      "count": 4
     },
     "typescript/no-unsafe-return": {
       "count": 1

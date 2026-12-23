@@ -179,6 +179,8 @@
     "ldc_import_no_leagues_msg": "The file has no leagues that can be read. Nothing was changed.",
     "ldc_import_no_leagues_title": "No leagues in the file",
     "ldc_import_replace": "Replace",
+    "ldc_issue_lost_mapping_summary": "Mapping to a league that does not exist: \"{target}\"",
+    "ldc_issue_lost_mapping_title": "{source}: mapping needs fixing",
     "ldc_load_error_msg": "Failed to load the default league list. Check that embedded-data.js is available.",
     "ldc_load_error_title": "Load error",
     "ldc_reset_confirm_msg": "Are you sure you want to reset all LDC settings?",

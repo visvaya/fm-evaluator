@@ -179,6 +179,8 @@
     "ldc_import_no_leagues_msg": "Plik nie zawiera lig, które da się odczytać. Nic nie zmieniono.",
     "ldc_import_no_leagues_title": "Brak lig w pliku",
     "ldc_import_replace": "Zastąp",
+    "ldc_issue_lost_mapping_summary": "Mapowanie do nieistniejącej ligi: \"{target}\"",
+    "ldc_issue_lost_mapping_title": "{source}: mapowanie wymaga poprawy",
     "ldc_load_error_msg": "Nie udało się załadować domyślnej listy lig. Sprawdź dostępność pliku embedded-data.js.",
     "ldc_load_error_title": "Błąd ładowania",
     "ldc_reset_confirm_msg": "Czy na pewno chcesz zresetować wszystkie ustawienia LDC?",

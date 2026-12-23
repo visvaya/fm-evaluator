@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadDefaultLDCData } from './ldcLoading';
+import { loadDefaultLDCData, parseLDCCSV } from './ldcLoading';
 
 describe('loadDefaultLDCData', () => {
   beforeEach(() => {
@@ -45,5 +45,21 @@ describe('loadDefaultLDCData', () => {
     );
     expect(console.error).toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('parseLDCCSV', () => {
+  it('ignores a semicolon inside a quoted header when picking the delimiter', () => {
+    const csv = 'name,nation,stars,"notes;internal"\nPremier League,ENG,4,example';
+
+    expect(parseLDCCSV(csv)).toEqual([
+      expect.objectContaining({ name: 'Premier League', nation: 'Anglia', stars: 4 })
+    ]);
+  });
+
+  it('reads a semicolon-separated file with decimal commas', () => {
+    expect(parseLDCCSV('name;nation;stars\r\nAllsvenskan;Szwecja;3,5')).toEqual([
+      expect.objectContaining({ name: 'Allsvenskan', nation: 'Szwecja', stars: 3.5 })
+    ]);
   });
 });

@@ -31,4 +31,13 @@ describe('ldcMappingsModel', () => {
 
     expect(compareMappingRecords(england, egypt, 'source')).toBeLessThan(0);
   });
+
+  it('keeps the stored key of every mapping', () => {
+    const mappings = {
+      [['League', 'PAK'].join(String.fromCodePoint(31))]: { name: 'A', nation: 'Pakistan' },
+      [['League', 'Pakistan'].join(String.fromCodePoint(31))]: { name: 'B', nation: 'Pakistan' }
+    };
+
+    expect(buildMappingsFromRecords(buildRecordsFromMappings(mappings))).toEqual(mappings);
+  });
 });

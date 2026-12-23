@@ -1,6 +1,6 @@
 /* eslint-disable fp/no-mutation -- Mapping records are assembled into a compatibility record keyed by league identity. */
 
-import { createLeagueIdentityKey, parseLeagueIdentityKey } from '@/computing/ldcMappings';
+import { parseLeagueIdentityKey } from '@/computing/ldcMappings';
 
 import type { LeagueMappings } from '@/config/ldcConfig';
 
@@ -53,7 +53,7 @@ export function buildMappingsFromRecords(records: MappingRecord[]) {
   const mappings: LeagueMappings = {};
 
   for (const record of records) {
-    mappings[createLeagueIdentityKey(record.sourceName, record.sourceNation)] = {
+    mappings[record.source] = {
       name: record.targetName,
       nation: record.targetNation
     };
