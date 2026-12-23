@@ -64,7 +64,7 @@ const moneyNumber = (value: unknown): null | number =>
 
 // Each field is merged on its own, so the bounds of a money range could come from another export
 // than the value. Take them only from the row that supplied the value, picked as the merge picks
-// it: the first attribute row with a value, otherwise the only statistics row with one. A value
+// it: the newest attribute row with a value, otherwise the only statistics row with one. A value
 // averaged over several statistics rows has no single source and loses its bounds. Values are
 // compared as numbers, because merge mode writes a statistics-only value as text.
 function keepRangeBoundsOfValue(
@@ -76,7 +76,8 @@ function keepRangeBoundsOfValue(
   for (const field of MONEY_RANGE_FIELDS) {
     const hasValue = (row: Record<string, unknown>) => hasMeaningfulValue(row, field, cleanValue);
     const statSources = statRows.filter(hasValue);
-    const supplier = attrRows.find(hasValue) ?? (statSources.length === 1 ? statSources[0] : null);
+    const supplier =
+      attrRows.findLast(hasValue) ?? (statSources.length === 1 ? statSources[0] : null);
     const value = moneyNumber(merged[field]);
     const source =
       supplier && value !== null && moneyNumber(supplier[field]) === value ? supplier : null;
@@ -101,19 +102,50 @@ function hasOnlyBasicColumns({ columnMap }: FileMeta, schema: ColumnSchema): boo
   );
 }
 
-// Lays the filled cells of a basic-only row over a data row. A replaced money value takes its
-// bounds along.
+// Range bounds and shown text belong to one value: a row that replaces the value without bringing
+// its own must not keep them.
+function staleCompanions(row: unknown): string[] {
+  const keys = typeof row === 'object' && row !== null ? Object.keys(row) : [];
+  return keys
+    .flatMap((key) => [`${key}_low`, `${key}_high`, `${key}_display`])
+    .filter((key) => !keys.includes(key));
+}
+
+// Lays the filled cells of a basic-only row over a data row.
 function overlayRow(
   target: Record<string, unknown>,
   row: Record<string, unknown>,
   cleanValue: MergeDataDependencies['cleanValue']
 ): Record<string, unknown> {
-  const filled = Object.entries(row).filter(([key]) => hasMeaningfulValue(row, key, cleanValue));
-  const staleBounds = new Set(filled.flatMap(([key]) => [`${key}_low`, `${key}_high`]));
-  return Object.fromEntries([
-    ...Object.entries(target).filter(([key]) => !staleBounds.has(key)),
+  const filled = Object.fromEntries(
+    Object.entries(row).filter(([key]) => hasMeaningfulValue(row, key, cleanValue))
+  );
+  const stale = new Set(staleCompanions(filled));
+  return {
+    ...Object.fromEntries(Object.entries(target).filter(([key]) => !stale.has(key))),
     ...filled
-  ]);
+  };
+}
+
+// Attribute rows are oldest first. Each column comes from the newest row with a filled cell, so a
+// blank or placeholder cell in a newer file does not hide a real value; its shown text comes along.
+function newestColumns(
+  rows: readonly MergeRow[],
+  isSkipped: (key: string) => boolean,
+  cleanValue: MergeDataDependencies['cleanValue']
+): Record<string, unknown> {
+  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter(
+    (key) => key !== 'UID' && !key.endsWith('_display') && !isSkipped(key)
+  );
+  const entries = keys.flatMap((key) => {
+    const supplier =
+      rows.findLast((row) => hasMeaningfulValue(row, key, cleanValue)) ??
+      rows.findLast((row) => key in row);
+    const display = supplier?.[`${key}_display`];
+    const value = [key, supplier?.[key]] as const;
+    return display === undefined ? [value] : [value, [`${key}_display`, display] as const];
+  });
+  return Object.fromEntries(entries);
 }
 
 export function mergeProcessorData(
@@ -162,37 +194,18 @@ export function mergeProcessorData(
       const merged = { UID: uid } as any;
       const statKeys = new Set<string>(statList.flatMap((row) => Object.keys(row)));
 
-      if (attrList.length > 0) {
-        // Union of keys across ALL attribute rows for this UID, not just
-        // the first row - a column that only shows up in a later attribute
-        // file (e.g. Division/Based In coming from a different export than
-        // the one with Name/Position) must not be silently dropped, since
-        // LDC falls back to a neutral 1.000 multiplier when it's missing.
-        const allAttrKeys = new Set<string>(attrList.flatMap((row) => Object.keys(row)));
-        for (const key of allAttrKeys) {
-          // Statistics rows own the statistic columns they carry.
-          if (key === 'UID' || (statKeys.has(key) && isStatisticKind(kindOf(key)))) {
-            continue;
-          }
-          // Prefer the first row with a genuinely non-empty value for this
-          // key - a row that merely has the key present but blank (e.g.
-          // Division: '') must not shadow a real value in a later row.
-          const rowWithMeaningfulValue = attrList.find((row) =>
-            hasMeaningfulValue(row, key, cleanValue)
-          );
-          const rowWithKey = rowWithMeaningfulValue ?? attrList.find((row) => key in row);
-          if (rowWithKey) {
-            merged[key] = rowWithKey[key];
-          }
-        }
-      }
+      const isStatisticsOwned = (key: string) => statKeys.has(key) && isStatisticKind(kindOf(key));
+      Object.assign(merged, newestColumns(attrList, isStatisticsOwned, cleanValue));
 
       if (statList.length > 0) {
-        const { statMinutes, values } = mergeStatRows(statList, cleanValue, kindOf);
+        const { displays, statMinutes, values } = mergeStatRows(statList, cleanValue, kindOf);
         for (const [key, value] of Object.entries(values)) {
           // Attribute rows keep priority for the columns statistics rows do not own.
           if (isStatisticKind(kindOf(key)) || !(key in merged)) {
             merged[key] = value;
+            if (key in displays) {
+              merged[`${key}_display`] = displays[key];
+            }
           }
         }
         if (Object.keys(statMinutes).length > 0) {
@@ -309,6 +322,9 @@ export function mergeProcessorData(
     // A newer data file replaces what an older basic-only file said.
     const stat = { ...basicMap.get(uid), ...statMap.get(uid) };
     const merged = { ...stat, ...attr, UID: uid };
+    for (const key of staleCompanions(attr)) {
+      Reflect.deleteProperty(merged, key);
+    }
     keepRangeBoundsOfValue(
       merged as Record<string, unknown>,
       [attr as Record<string, unknown>],

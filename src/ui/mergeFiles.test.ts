@@ -59,6 +59,12 @@ describe('DataProcessor with several files', () => {
     expect(merged(true)).toMatchObject({ Gls: 3, Mins: 1800 });
   });
 
+  it('lets the file moved to the top win in replace mode', () => {
+    new FileStackManager().reorder(2, 0);
+
+    expect(merged(false)).toMatchObject({ Gls: 1 });
+  });
+
   it('lets the newest upload win in replace mode', () => {
     expect(merged(false)).toMatchObject({ Gls: 4 });
   });

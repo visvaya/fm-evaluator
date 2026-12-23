@@ -1,8 +1,8 @@
 /** Combine mode: how each column of one player's statistics rows becomes one value. */
 
 /**
- * Totals add up and rates are averaged by minutes; statistics rows own both. Money and attribute
- * columns are averaged too, but attribute rows keep priority. Everything else is copied.
+ * Totals add up and rates are averaged by minutes; statistics rows own both. Money is averaged too,
+ * but attribute rows keep priority. Everything else is copied from the newest file that has it.
  */
 export type ColumnKind = 'average' | 'copy' | 'rate' | 'sum';
 
@@ -71,7 +71,7 @@ export function createColumnKind(
 ): (key: string) => ColumnKind {
   const kindOfId = (schemaId: string): ColumnKind => {
     const type = schema.get(schemaId)?.type;
-    if (type === 'attribute' || type === 'currency') return 'average';
+    if (type === 'currency') return 'average';
     if (type !== 'statistic') return 'copy';
     return RATE_SCHEMA_ID.test(schemaId) ? 'rate' : 'sum';
   };
@@ -99,6 +99,8 @@ export function createColumnKind(
 
 export interface MergedStats {
   values: Row;
+  /** The text shown for a copied value, from the same row as the value. */
+  displays: Row;
   /** Minutes behind each total that not every minute of the player contributed to. */
   statMinutes: Record<string, number>;
 }
@@ -118,16 +120,18 @@ export function mergeStatRows(
   const rowsWith = (key: string) => rows.filter((row) => key in row);
   const hasNumber = (counted: readonly Row[], key: string) =>
     counted.some((row) => read(row, key) !== null);
-  const firstText = (key: string) => {
+  // Rows are oldest first.
+  const newestRow = (key: string) => {
     const carrying = rows.filter((row) => key in row);
-    return (carrying.find((row) => cleanValue(row[key]) !== null) ?? carrying.at(-1))?.[key];
+    return carrying.findLast((row) => cleanValue(row[key]) !== null) ?? carrying.at(-1);
   };
+  const newestValue = (key: string) => newestRow(key)?.[key];
   // A rate counts only the minutes of the rows that carry it.
   const average = (key: string) => {
     const counted = rows.filter((row) => read(row, key) !== null);
     const minutes = minutesOf(counted);
-    if (counted.length === 0) return firstText(key);
-    if (minutes <= 0) return counted[0]?.[key];
+    if (counted.length === 0) return newestValue(key);
+    if (minutes <= 0) return counted.at(-1)?.[key];
     const weighted = counted.reduce(
       (total, row) => total + (read(row, key) ?? 0) * (read(row, 'Mins') ?? 0),
       0
@@ -137,7 +141,7 @@ export function mergeStatRows(
 
   const totalMinutes = minutesOf(rows);
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter(
-    (key) => key !== 'UID' && !DERIVED_LATER.has(key)
+    (key) => key !== 'UID' && !key.endsWith('_display') && !DERIVED_LATER.has(key)
   );
   const pctKeys = new Set(PCT_FROM_PARTS.map(([key]) => key));
   const isGeneric = (key: string) => !(key in PER90_FROM_SUM) && !pctKeys.has(key);
@@ -149,12 +153,12 @@ export function mergeStatRows(
       return {
         key,
         minutes: minutesOf(counted),
-        value: hasNumber(counted, key) ? sumOf(counted, key) : firstText(key)
+        value: hasNumber(counted, key) ? sumOf(counted, key) : newestValue(key)
       };
     });
   const others = keys
     .filter((key) => isGeneric(key) && kindOf(key) !== 'sum')
-    .map((key) => [key, kindOf(key) === 'copy' ? firstText(key) : average(key)] as const);
+    .map((key) => [key, kindOf(key) === 'copy' ? newestValue(key) : average(key)] as const);
 
   const per90 = keys.flatMap((key) => {
     const rawKey = PER90_FROM_SUM[key];
@@ -174,7 +178,15 @@ export function mergeStatRows(
       : [];
   });
 
+  const displays = keys
+    .filter((key) => kindOf(key) === 'copy')
+    .flatMap((key) => {
+      const display = newestRow(key)?.[`${key}_display`];
+      return display === undefined ? [] : [[key, display] as const];
+    });
+
   return {
+    displays: Object.fromEntries(displays),
     statMinutes: Object.fromEntries(
       totals
         .filter(({ minutes }) => minutes > 0 && minutes < totalMinutes)

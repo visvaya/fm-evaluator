@@ -46,7 +46,7 @@ describe('mergeProcessorData money range bounds', () => {
   };
 
   it('drops the bounds of a range when the value comes from another export', () => {
-    const [merged] = mergeAttributeRows([single, ranged]);
+    const [merged] = mergeAttributeRows([ranged, single]);
     expect(merged).toMatchObject({ basic_transfer_value: 1600 });
     expect(merged).not.toHaveProperty('basic_transfer_value_low');
     expect(merged).not.toHaveProperty('basic_transfer_value_high');
@@ -72,7 +72,7 @@ describe('mergeProcessorData money range bounds', () => {
   });
 
   it('drops the bounds when a single value equals the midpoint of a later range', () => {
-    const [merged] = mergeAttributeRows([{ UID: '7', basic_transfer_value: 22_000 }, ranged]);
+    const [merged] = mergeAttributeRows([ranged, { UID: '7', basic_transfer_value: 22_000 }]);
     expect(merged).not.toHaveProperty('basic_transfer_value_low');
   });
 
@@ -118,7 +118,7 @@ describe('mergeProcessorData money range bounds', () => {
   });
 
   it('keeps the bounds of the export the value comes from', () => {
-    const [merged] = mergeAttributeRows([ranged, single]);
+    const [merged] = mergeAttributeRows([single, ranged]);
     expect(merged).toMatchObject(ranged);
   });
 });
@@ -509,7 +509,7 @@ describe('mergeProcessorData combine mode by column kind', () => {
     expect(combine([older, newer], [older, newer])).toMatchObject({
       Apps: 22,
       'Av Rat': '7.00',
-      Fin: 10
+      Fin: 15
     });
   });
 
@@ -530,13 +530,36 @@ describe('mergeProcessorData combine mode by column kind', () => {
     expect(merged).not.toHaveProperty('statMinutes');
   });
 
-  it('averages money and attribute columns of statistics rows', () => {
+  it('takes attribute rows from the newest file that has a value', () => {
+    const older = { UID: '1', Fin: 10, Club: 'Legia', Fir: 12 };
+    const newer = { UID: '1', Fin: 15, Club: 'Lech', Fir: '-' };
+
+    expect(combine([], [older, newer])).toMatchObject({ Fin: 15, Club: 'Lech', Fir: 12 });
+  });
+
+  it('keeps the shown text only with the value it belongs to', () => {
+    const ranged = { UID: '1', Mins: 900, attribute_pace: 13, attribute_pace_display: '12-14' };
+    const known = { UID: '1', Mins: 900, attribute_pace: 15 };
+    const negative = { statistic_xgp: -1, statistic_xgp_display: '-1.0' };
+
+    expect(combine([], [ranged, known])).not.toHaveProperty('attribute_pace_display');
+    expect(combine([], [known, ranged])).toMatchObject({ attribute_pace_display: '12-14' });
+    expect(combine([ranged, known])).not.toHaveProperty('attribute_pace_display');
+    expect(
+      combine([
+        { ...known, ...negative },
+        { ...known, ...negative }
+      ])
+    ).not.toHaveProperty('statistic_xgp_display');
+  });
+
+  it('averages money but takes attributes of statistics rows from the newest file', () => {
     const merged = combine([
       { UID: '1', Mins: 900, Fin: 10, basic_wage: 100 },
       { UID: '1', Mins: 900, Fin: 14, basic_wage: 300 }
     ]);
 
-    expect(merged).toMatchObject({ Fin: '12.00', basic_wage: '200.00' });
+    expect(merged).toMatchObject({ Fin: 14, basic_wage: '200.00' });
   });
 
   it('keeps a statistic that only the attribute rows carry', () => {
@@ -553,5 +576,40 @@ describe('mergeProcessorData combine mode by column kind', () => {
       'xG/90': '0.90',
       statMinutes: { 'Ps C': 900, xG: 900 }
     });
+  });
+});
+
+const replaceMode = (
+  files: { columnMap: Record<number, string>; row: Record<string, unknown> }[]
+) =>
+  mergeProcessorData(
+    {
+      attributes: [],
+      cleanValue: createCleanValue(new Map()),
+      // The stack is newest first.
+      fileStack: files.map(({ columnMap, row }) => ({
+        columnMap,
+        parsedData: [{ UID: '1', ...row }],
+        type: 'both'
+      })),
+      parseFeet: () => ({ left: 3, right: 4 }),
+      parsePositions: (position) => [position].filter(Boolean),
+      schemaRegistry,
+      stats: []
+    },
+    false
+  )[0] as unknown;
+
+describe('mergeProcessorData replace mode shown text', () => {
+  const ranged = { attribute_pace: 13, attribute_pace_display: '12-14' };
+
+  it('drops the range text a basic-only file replaces', () => {
+    const merged = replaceMode([
+      { columnMap: { 0: 'basic_club' }, row: { attribute_pace: 15 } },
+      { columnMap: { 0: 'attribute_pace' }, row: ranged }
+    ]);
+
+    expect(merged).toMatchObject({ attribute_pace: 15 });
+    expect(merged).not.toHaveProperty('attribute_pace_display');
   });
 });

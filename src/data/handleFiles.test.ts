@@ -63,7 +63,7 @@ const {
   processImportedFilesBatchMock,
   processorMock,
   renderActiveFileStackStateMock,
-  reorderFileStackItemsMock,
+  fileStackReorderMock,
   runAnalysisMock,
   scheduleTableRenderMock
 } = vi.hoisted(() => {
@@ -99,7 +99,7 @@ const {
       stats: []
     },
     renderActiveFileStackStateMock: vi.fn(),
-    reorderFileStackItemsMock: vi.fn(),
+    fileStackReorderMock: vi.fn(),
     runAnalysisMock: vi.fn(),
     scheduleTableRenderMock: vi.fn()
   };
@@ -139,8 +139,8 @@ vi.mock('../ui/fileStackCards', () => ({
   renderFileStackCards: vi.fn(() => '<div class="file-card"></div>')
 }));
 
-vi.mock('../ui/fileStackState', () => ({
-  reorderFileStackItems: reorderFileStackItemsMock
+vi.mock('../ui/fileStack', () => ({
+  fileStack: { reorder: fileStackReorderMock }
 }));
 
 vi.mock('../ui/fileStackUi', () => ({
@@ -239,7 +239,7 @@ describe('handleFiles pagination bridge', () => {
       'file-stack-modal',
       expect.any(Function)
     );
-    expect(reorderFileStackItemsMock).toHaveBeenCalledWith(processorMock, 0, 1);
+    expect(fileStackReorderMock).toHaveBeenCalledWith(0, 1);
   });
 
   it('keeps "apply to all" and the detected languages for one batch only', async () => {

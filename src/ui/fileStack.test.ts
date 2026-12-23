@@ -122,4 +122,26 @@ describe('FileStackManager', () => {
       expect(continueImportFlowProcessingMock).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('reorder', () => {
+    beforeEach(() => {
+      mockProcessor.fileStack = [
+        { name: 'new', parsedData: [2], type: 'attr' },
+        { name: 'old', parsedData: [1], type: 'attr' }
+      ];
+    });
+
+    it('merges the data again in the new order', () => {
+      fileStackManager.reorder(0, 1);
+
+      expect(mockProcessor.attributes).toEqual([2, 1]);
+      expect(continueImportFlowProcessingMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when a file stays where it is', () => {
+      fileStackManager.reorder(1, 1);
+
+      expect(continueImportFlowProcessingMock).not.toHaveBeenCalled();
+    });
+  });
 });
