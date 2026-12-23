@@ -32,6 +32,7 @@
     "deps:report": "pnpm outdated",
     "test": "vitest run --configLoader native",
     "test:coverage": "vitest run --configLoader native --coverage",
+    "test:scripts": "node --test scripts/check-freshness.test.mjs",
     "test:watch": "vitest --configLoader native",
     "test:runner": "vitest run --configLoader runner",
     "test:bundle": "vitest run --configLoader bundle",
@@ -68,7 +69,7 @@
     "prepare": "husky",
     "audit": "pnpm audit --audit-level=moderate",
     "audit:prod": "pnpm audit --audit-level=moderate --prod",
-    "ci": "pnpm run format:check && pnpm run quality && pnpm run audit:prod && pnpm run test:coverage && pnpm run build && pnpm run check:dist"
+    "ci": "pnpm run format:check && pnpm run quality && pnpm run audit:prod && pnpm run test:coverage && pnpm run test:scripts && pnpm run build && pnpm run check:dist"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

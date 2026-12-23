@@ -7,7 +7,8 @@ export default defineConfig(
   mergeConfig(createSharedViteConfig(), {
     test: {
       environment: 'node',
-      exclude: ['e2e/**'],
+      // check-freshness.test.mjs is a node:test file (`test:scripts`), kept as its source has it.
+      exclude: ['e2e/**', 'scripts/check-freshness.test.mjs'],
       coverage: {
         exclude: ['src/**/*.{test,spec}.{ts,tsx}', 'src/**/*.d.ts'],
         include: ['src/**/*.{ts,tsx,js}'],
