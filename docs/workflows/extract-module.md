@@ -43,8 +43,7 @@ Known gaps:
 - The parser worker runs the shared `UniversalParser`; the goldens still run both paths (`fallback` and `worker` snapshots), so a parser change shows up in both.
 - OCR (`src/ocr/*`): no recognised-text sample is pinned.
 - Header-mapping and format-verification modals are not registered in the harness.
-- Types no fixture reaches, on either path: `integer` (only `basic_age`, and no fixture has an age column; age comes from `DoB`) and `physical` (no schema field uses it).
-- A parser whose `parse()` has no caller (`DistanceParser`: `UniversalParser.parseDistance()` is never called) is pinned only through its construction. Probe it by removing the global, which makes the `UniversalParser` constructor throw.
+- Types no fixture reaches, on either path: `integer` (only `basic_age`, and no fixture has an age column; age comes from `DoB`).
 
 ## 3. Read before touching
 

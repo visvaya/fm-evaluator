@@ -65,9 +65,6 @@
     "separator": "."
    },
    "decimalSeparator": ".",
-   "distanceUnits": {
-    "<Set>": []
-   },
    "fileId": "sample-attributes-en.html_1767225600000",
    "thousandSeparator": ",",
    "wageFrequencies": {
@@ -728,9 +725,6 @@
     "separator": "/"
    },
    "decimalSeparator": ".",
-   "distanceUnits": {
-    "<Set>": []
-   },
    "fileId": "sample-stats-en.html_1767225600000",
    "thousandSeparator": ",",
    "wageFrequencies": {

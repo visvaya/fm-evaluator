@@ -140,11 +140,6 @@
     "separator": "."
    },
    "decimalSeparator": ".",
-   "distanceUnits": {
-    "<Set>": [
-     "km"
-    ]
-   },
    "fileId": "fm-export-pl.html_1767225600000",
    "thousandSeparator": ",",
    "wageFrequencies": {

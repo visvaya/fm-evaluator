@@ -92,8 +92,7 @@ export const SchemaTypeEnum = z.enum([
   'statistic',
   'currency',
   'date',
-  'integer',
-  'physical'
+  'integer'
 ]);
 
 export const SchemaCategoryEnum = z.enum([

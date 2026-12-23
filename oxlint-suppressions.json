@@ -2987,10 +2987,10 @@
       "count": 11
     },
     "typescript/no-unsafe-call": {
-      "count": 58
+      "count": 54
     },
     "typescript/no-unsafe-member-access": {
-      "count": 65
+      "count": 61
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -3008,12 +3008,6 @@
     },
     "no-restricted-globals": {
       "count": 2
-    },
-    "regexp/no-unused-capturing-group": {
-      "count": 5
-    },
-    "regexp/no-useless-assertions": {
-      "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -3057,32 +3051,18 @@
       "count": 1
     }
   },
-  "src/parsing/parsers/distanceParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    },
-    "regexp/no-unused-capturing-group": {
-      "count": 5
-    },
-    "regexp/no-useless-assertions": {
-      "count": 1
-    }
-  },
   "src/parsing/parsers/parsers.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-assignment": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-call": {
-      "count": 105
+      "count": 90
     },
     "typescript/no-unsafe-member-access": {
-      "count": 105
+      "count": 90
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1

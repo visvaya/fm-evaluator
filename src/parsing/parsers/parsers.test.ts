@@ -15,7 +15,6 @@ import { UniversalParser } from '../universalParser.js';
 import { AttributeParser } from './attributeParser.js';
 import { CurrencyParser } from './currencyParser.js';
 import { DateParser } from './dateParser.js';
-import { DistanceParser } from './distanceParser.js';
 import { StatisticParser } from './statisticParser.js';
 import { WageParser } from './wageParser.js';
 
@@ -362,55 +361,6 @@ describe('DateParser', () => {
 });
 
 // ============================================================================
-// DistanceParser
-// ============================================================================
-
-describe('DistanceParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new DistanceParser();
-  });
-
-  it('should parse km suffix', () => {
-    expect(parser.parse('342.5km')).toBe(342.5);
-  });
-
-  it('should parse with comma decimal (Polish)', () => {
-    expect(parser.parse('342,5km', { decimalSeparator: ',' })).toBe(342.5);
-  });
-
-  it('should normalize with multiplier when config provided', () => {
-    const normConfig = {
-      getDistanceMultiplier: (unit: string) => (unit === 'mi' ? 1.60934 : 1)
-    };
-    // Note: unit detection uses \b word boundary – needs space before unit
-    const result = parser.parse('100 mi', {}, normConfig);
-    expect(result).toBeCloseTo(160.934, 2);
-  });
-
-  it('should detect units with word boundary (space before unit)', () => {
-    // _detectUnit uses \b regex – units are recognized when separated from digits
-    expect(parser.parse('10 km')).toBe(10);
-    expect(parser.parse('5000 m')).toBe(5000);
-    expect(parser.parse('3 mi')).toBe(3);
-    expect(parser.parse('100 yd')).toBe(100);
-  });
-
-  it('should extract number even when unit is attached (no normalization)', () => {
-    // "342.5km" – _detectUnit has \b regex so unit won't match at digit boundary
-    // but the number is still extracted correctly
-    expect(parser.parse('342.5km')).toBe(342.5);
-  });
-
-  it('should return null for empty / null / dash / N/A', () => {
-    expect(parser.parse('')).toBeNull();
-    expect(parser.parse(null)).toBeNull();
-    expect(parser.parse('-')).toBeNull();
-    expect(parser.parse('N/A')).toBeNull();
-  });
-});
-
-// ============================================================================
 // WageParser
 // ============================================================================
 
@@ -539,15 +489,6 @@ describe('UniversalParser', () => {
 
   it('should parse integer with thousand separators', () => {
     expect(parser.parse('2,580', { type: 'integer' }, { thousandSeparator: ',' })).toBe(2580);
-  });
-
-  it('should parse physical type', () => {
-    expect(parser.parse('180cm', { type: 'physical' })).toBe(180);
-    expect(parser.parse('75.5kg', { type: 'physical' })).toBe(75.5);
-  });
-
-  it('should parse physical with comma decimal', () => {
-    expect(parser.parse('75,5kg', { type: 'physical' }, { decimalSeparator: ',' })).toBe(75.5);
   });
 
   it('should parse enum with translation', () => {

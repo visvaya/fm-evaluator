@@ -54,7 +54,6 @@ class FormatInspector {
       currencySymbol: this.detectCurrency(sample),
       dateFormat: this.detectDateFormat(cells((schema) => schema.type === 'date')),
       decimalSeparator: this.detectDecimalSeparator(numbers, thousandSeparator),
-      distanceUnits: this.detectDistanceUnits(sample),
       fileId: fileId, // Per-file identifier
       thousandSeparator,
       wageFrequencies: this.detectWageFrequencies(cells((schema) => schema.supportsFrequency))
@@ -176,33 +175,6 @@ class FormatInspector {
 
     if (dotCount === commaCount) return thousandSeparator === '.' ? ',' : '.';
     return commaCount > dotCount ? ',' : '.';
-  }
-
-  /**
-   * Detect distance units in sample
-   * @param sample - Sample data
-   * @returns Set of detected units
-   */
-  detectDistanceUnits(sample) {
-    const units = new Set();
-
-    for (const item of sample) {
-      const str = String(item.value).toLowerCase();
-      if (/\b(km|kilometer|kilometr|kilomètre)\b/i.test(str)) {
-        units.add('km');
-      }
-      if (/\b(m\b|meter|metr|mètre)\b/i.test(str) && !/\b(km|mi|yd)\b/i.test(str)) {
-        units.add('m');
-      }
-      if (/\b(mi|mile|mila|mille)\b/i.test(str)) {
-        units.add('mi');
-      }
-      if (/\b(yd|yard|jard)\b/i.test(str)) {
-        units.add('yd');
-      }
-    }
-
-    return units;
   }
 
   /**

@@ -1,9 +1,7 @@
 /**
- * NormalizationConfig - Configuration for normalizing wages and distances
+ * NormalizationConfig - Configuration for normalizing wages
  */
 export class NormalizationConfig {
-  targetDistanceUnit = 'km';
-
   targetWageFrequency = 'yearly';
 
   /**
@@ -18,32 +16,9 @@ export class NormalizationConfig {
       config.targetWageFrequency = settings.targetWageFrequency;
     }
 
-    if (settings.targetDistanceUnit) {
-      config.targetDistanceUnit = settings.targetDistanceUnit;
-    }
-
     return config;
   }
 
-  /**
-   * Get distance unit multiplier
-   * @param fromUnit - Source unit (km, m, mi, yd)
-   * @returns Multiplier to convert to target unit
-   */
-  getDistanceMultiplier(fromUnit) {
-    // Convert everything to km first, then to target
-    const toKm = {
-      km: 1,
-      m: 0.001,
-      mi: 1.60934,
-      yd: 0.0009144
-    };
-
-    const fromKm = toKm[fromUnit] || 1;
-    const toTarget = 1 / (toKm[this.targetDistanceUnit] || 1);
-
-    return fromKm * toTarget;
-  }
   /**
    * Get wage frequency multiplier
    * @param fromFrequency - Source frequency (yearly, monthly, weekly)

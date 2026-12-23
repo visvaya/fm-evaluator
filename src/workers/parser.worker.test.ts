@@ -1,6 +1,6 @@
 /**
- * Pins `integer` and `physical` parsing on both parser paths. No golden fixture
- * reaches these types, so the goldens would not notice a change. The worker
+ * Pins `integer` parsing on both parser paths. No golden fixture
+ * reaches this type, so the goldens would not notice a change. The worker
  * runs in the default node environment with comlink's `expose` captured.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -23,7 +23,6 @@ beforeAll(async () => {
 });
 
 const INTEGER: SchemaInfo = { id: 'basic_age', type: 'integer' };
-const PHYSICAL: SchemaInfo = { id: 'physical_test', type: 'physical' };
 
 const integerCases: [string, Record<string, unknown>, null | number][] = [
   ['25', {}, 25],
@@ -35,16 +34,6 @@ const integerCases: [string, Record<string, unknown>, null | number][] = [
   ['-', {}, null],
   ['', {}, null],
   ['abc', {}, null]
-];
-
-const physicalCases: [string, Record<string, unknown>, null | number][] = [
-  ['185 cm', {}, 185],
-  ['75,5 kg', { decimalSeparator: ',' }, 75.5],
-  ['75.5 kg', {}, 75.5],
-  // Aggressive cleaning keeps digits only: feet and inches collapse into one number.
-  ['6\'1"', {}, 61],
-  ['-', {}, null],
-  ['N/A', {}, null]
 ];
 
 function parseWithWorker(value: string, schema: SchemaInfo, ctx: Record<string, unknown>) {
@@ -61,10 +50,6 @@ describe.each([
 ])('%s', (_name, parse) => {
   it.each(integerCases)('integer %j with %j -> %j', (value, ctx, expected) => {
     expect(parse(value, INTEGER, ctx)).toBe(expected);
-  });
-
-  it.each(physicalCases)('physical %j with %j -> %j', (value, ctx, expected) => {
-    expect(parse(value, PHYSICAL, ctx)).toBe(expected);
   });
 });
 
@@ -87,7 +72,6 @@ describe('worker parseBatch in the node environment', () => {
 
   it('rebuilds the plain normalisation config and normalises wages to yearly', () => {
     const plain = {
-      targetDistanceUnit: 'km',
       targetWageFrequency: 'yearly'
     };
     expect(batch(['£1,700 p/a', '£100 p/w'], WAGE, { normalizationConfig: plain })).toEqual([

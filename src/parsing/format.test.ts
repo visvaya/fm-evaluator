@@ -8,7 +8,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import './parsers/attributeParser.js';
 import './parsers/currencyParser.js';
 import './parsers/dateParser.js';
-import './parsers/distanceParser.js';
 import './parsers/statisticParser.js';
 import './parsers/wageParser.js';
 
@@ -31,21 +30,18 @@ import type { FormatContext } from './parserTypes';
 
 describe('NormalizationConfig', () => {
   describe('constructor defaults', () => {
-    it('should default to yearly wage and km distance', () => {
+    it('should default to yearly wage', () => {
       const config = new NormalizationConfig();
       expect(config.targetWageFrequency).toBe('yearly');
-      expect(config.targetDistanceUnit).toBe('km');
     });
   });
 
   describe('fromSettings', () => {
     it('should override defaults from settings', () => {
       const config = NormalizationConfig.fromSettings({
-        targetDistanceUnit: 'mi',
         targetWageFrequency: 'monthly'
       });
       expect(config.targetWageFrequency).toBe('monthly');
-      expect(config.targetDistanceUnit).toBe('mi');
     });
 
     it('should use defaults when settings is empty', () => {
@@ -88,33 +84,6 @@ describe('NormalizationConfig', () => {
     it('should handle unknown frequency (default to yearly)', () => {
       const config = new NormalizationConfig();
       expect(config.getWageMultiplier('biweekly')).toBe(1);
-    });
-  });
-
-  describe('getDistanceMultiplier', () => {
-    it('should return 1 for km→km', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('km')).toBe(1);
-    });
-
-    it('should convert mi→km (~1.609)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('mi')).toBeCloseTo(1.60934, 3);
-    });
-
-    it('should convert m→km (0.001)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('m')).toBeCloseTo(0.001, 5);
-    });
-
-    it('should convert yd→km (~0.0009144)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('yd')).toBeCloseTo(0.0009144, 5);
-    });
-
-    it('should convert km→mi when target is mi', () => {
-      const config = NormalizationConfig.fromSettings({ targetDistanceUnit: 'mi' });
-      expect(config.getDistanceMultiplier('km')).toBeCloseTo(1 / 1.60934, 3);
     });
   });
 });
@@ -305,18 +274,6 @@ describe('FormatInspector', () => {
       const freqs = inspector.detectWageFrequencies(sample);
       expect(freqs.has('weekly')).toBe(true);
       expect(freqs.has('monthly')).toBe(true);
-    });
-  });
-
-  describe('detectDistanceUnits', () => {
-    it('should detect km', () => {
-      const sample = [{ value: '342.5 km' }];
-      expect(inspector.detectDistanceUnits(sample).has('km')).toBe(true);
-    });
-
-    it('should detect mi', () => {
-      const sample = [{ value: '100 mi' }];
-      expect(inspector.detectDistanceUnits(sample).has('mi')).toBe(true);
     });
   });
 

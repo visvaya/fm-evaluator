@@ -4,7 +4,6 @@
 import { AttributeParser } from './parsers/attributeParser.js';
 import { CurrencyParser } from './parsers/currencyParser.js';
 import { DateParser } from './parsers/dateParser.js';
-import { DistanceParser } from './parsers/distanceParser.js';
 import { StatisticParser } from './parsers/statisticParser.js';
 import { WageParser } from './parsers/wageParser.js';
 
@@ -15,7 +14,6 @@ export class UniversalParser {
     this.currencyParser = new CurrencyParser();
     this.dateParser = new DateParser();
     this.wageParser = new WageParser();
-    this.distanceParser = new DistanceParser();
   }
 
   /**
@@ -59,9 +57,6 @@ export class UniversalParser {
         return this.parseInt(value, formatContext);
       }
 
-      case 'physical': {
-        return this.parsePhysical(value, formatContext);
-      }
       case 'statistic': {
         return this.statisticParser.parse(value, formatContext);
       }
@@ -76,17 +71,6 @@ export class UniversalParser {
         return value;
       } // Default: pass through
     }
-  }
-
-  /**
-   * Parse distance value
-   * @param value - Raw value string
-   * @param formatContext - Format context
-   * @param normalizationConfig - Normalization configuration
-   * @returns Parsed distance or null
-   */
-  parseDistance(value, formatContext = {}, normalizationConfig = null) {
-    return this.distanceParser.parse(value, formatContext, normalizationConfig);
   }
 
   /**
@@ -146,32 +130,6 @@ export class UniversalParser {
     str = str.replaceAll('\u00A0', ' ').replaceAll(/\s+/g, '');
 
     const num = parseInt(str, 10);
-    return isNaN(num) ? null : num;
-  }
-
-  /**
-   * Parse physical value (height/weight) with aggressive cleaning
-   * @param value - Raw value string
-   * @param formatContext - Format context
-   * @returns Parsed value or null
-   */
-  parsePhysical(value, formatContext = {}) {
-    if (!value || value === '' || value === '-') {
-      return null;
-    }
-
-    let str = String(value).trim();
-
-    // Aggressive cleaning: remove everything that's not a digit or decimal separator
-    str = str.replaceAll(/[^\d.,]/g, '');
-
-    // Normalize decimal separator
-    const decimalSep = formatContext.decimalSeparator || '.';
-    if (decimalSep === ',') {
-      str = str.replace(',', '.');
-    }
-
-    const num = parseFloat(str);
     return isNaN(num) ? null : num;
   }
 }
