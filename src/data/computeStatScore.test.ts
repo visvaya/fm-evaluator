@@ -208,4 +208,22 @@ describe('zero values', () => {
   it('scores a non-zero rate whose attempts column is absent', () => {
     expect(scoredAndSkipped('Hdr %', { 'Hdr %': 40 })).toEqual([{ scored: true, skipped: false }]);
   });
+
+  it.each([
+    ['Pres C %', { 'Pres C %': 0, 'Pas A': 200, 'Pres A': 0 }],
+    ['Dist/90', { 'Dist/90': '0', Distance: '-' }],
+    ['Pas %', { 'Pas %': 0, 'Pas A': 0 }],
+    ['ShT %', { 'ShT %': 0, Shots: 0 }],
+    ['Tck W %', { 'Tck W %': 0, 'Tck A': 0 }]
+  ])('leaves out %s without its source', (stat, player) => {
+    expect(scoredAndSkipped(stat, player)).toEqual([{ scored: false, skipped: true }]);
+  });
+
+  it.each([
+    ['Pres C %', { 'Pres C %': 0, 'Pres A': 20 }],
+    ['Dist/90', { 'Dist/90': 0, Distance: 100 }],
+    ['Pas %', { 'Pas %': 0, 'Pas A': 3 }]
+  ])('scores a zero %s with a source', (stat, player) => {
+    expect(scoredAndSkipped(stat, player)).toEqual([{ scored: true, skipped: false }]);
+  });
 });

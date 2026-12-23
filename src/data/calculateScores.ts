@@ -266,7 +266,7 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   const vA: number[] = [];
   const vS: number[] = [];
   for (const x of calculatedScores) {
-    if (x.dataCategory !== 'Brak/niepełne statystyki') vS.push(x.statScore);
+    if (x.hasStat) vS.push(x.statScore);
     vA.push(x.attrScore);
   }
   vS.sort((a, b) => a - b);
@@ -276,8 +276,8 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   const pA = vA[Math.floor(vA.length * pct)] || 0;
   const pS = vS[Math.floor(vS.length * pct)] || 0;
   for (const p of calculatedScores) {
-    // No sample, or no stat score (0), cannot meet the percentile.
-    const statMet = vS.length > 0 && p.statScore > 0 && p.statScore >= pS;
+    // A player without a stat score cannot meet the percentile.
+    const statMet = p.hasStat && p.statScore >= pS;
     if (statMet && p.attrScore >= pA) p.suggestion = 'Kup';
     else if (statMet && p.dataCategory !== 'Pełne dane') p.suggestion = 'Scoutuj';
     else if (p.attrScore >= pA) p.suggestion = 'Śledź';

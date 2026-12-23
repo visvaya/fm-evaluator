@@ -51,6 +51,14 @@ describe('scorePostProcessing', () => {
             attrScore: 14,
             role: 'DC',
             statRole: 'DC',
+            primaryRoleScore: {
+              attrScore: 12,
+              hasAttr: true,
+              hasStat: true,
+              role: 'DC',
+              statScore: 13,
+              totalScore: 15
+            },
             statScore: 16,
             totalRole: 'DC',
             totalScore: 15
@@ -65,10 +73,12 @@ describe('scorePostProcessing', () => {
       }
     });
 
+    // The scores are those of the role the breakdown shows, not the best of any role.
     expect(calculatedScores[0]).toMatchObject({
-      attrScore: 14,
+      attrScore: 12,
+      hasStat: true,
       passesFilters: true,
-      statScore: 16,
+      statScore: 13,
       totalScore: 15
     });
     expect((calculatedScores[0] as any).filters).toEqual([
@@ -95,6 +105,14 @@ describe('scorePostProcessing', () => {
           {
             attrRole: 'DC',
             attrScore: 18,
+            primaryRoleScore: {
+              attrScore: 16,
+              hasAttr: true,
+              hasStat: true,
+              role: 'DM',
+              statScore: 17,
+              totalScore: 17
+            },
             role: 'DM',
             statRole: 'DM',
             statScore: 19,

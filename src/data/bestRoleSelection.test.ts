@@ -164,6 +164,14 @@ describe('bestRoleSelection', () => {
     expect(playerBestRoles.get('player-1')).toEqual({
       attrRole: 'MC',
       attrScore: 9,
+      primaryRoleScore: {
+        attrScore: 8,
+        hasAttr: true,
+        hasStat: true,
+        role: 'DC',
+        statScore: 9,
+        totalScore: 10
+      },
       role: 'DC/DM',
       statRole: 'DC/DM',
       statScore: 9,
@@ -173,6 +181,14 @@ describe('bestRoleSelection', () => {
     expect(playerBestRoles.get('player-2')).toEqual({
       attrRole: 'DC',
       attrScore: 6,
+      primaryRoleScore: {
+        attrScore: 6,
+        hasAttr: true,
+        hasStat: true,
+        role: 'DC',
+        statScore: 8,
+        totalScore: 11
+      },
       role: 'DC',
       statRole: 'DC',
       statScore: 8,

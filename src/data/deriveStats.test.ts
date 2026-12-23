@@ -156,6 +156,14 @@ describe('deriveProcessorStats', () => {
 
     expect(player['PAdj Pres A']).toBe('10.00');
   });
+
+  it('leaves the duel win rate empty below the minimum attempts', () => {
+    const player: Record<string, unknown> = { Mins: '180', 'Hdrs A': '3', 'Tck A': '4' };
+
+    derive(player);
+
+    expect(player['Duels Win %']).toBeUndefined();
+  });
 });
 
 describe('deriveProcessorStats on a merged player', () => {

@@ -1,5 +1,5 @@
 {
-  "total": 648,
+  "total": 641,
   "byCode": {
     "TS18046": 1,
     "TS18047": 42,
@@ -19,7 +19,7 @@
     "TS2564": 8,
     "TS2722": 1,
     "TS2769": 3,
-    "TS4111": 176,
+    "TS4111": 169,
     "TS4114": 2,
     "TS7006": 36,
     "TS7017": 9,
@@ -53,7 +53,6 @@
     "src/data/calculateScores.ts": 3,
     "src/data/calculateScoresForAllRoles.ts": 1,
     "src/data/computeStatScore.test.ts": 10,
-    "src/data/computeStatScore.ts": 7,
     "src/data/dataProcessor.ts": 33,
     "src/data/deriveStats.test.ts": 1,
     "src/data/deriveStats.ts": 7,

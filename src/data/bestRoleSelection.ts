@@ -7,6 +7,8 @@ const SCORE_EPSILON = 0.001;
 export interface BestRoleDetails {
   attrRole: string;
   attrScore: number;
+  /** All scores of the first role in `role`, the one the player is described by. */
+  primaryRoleScore: ScoreEntry;
   role: string;
   statRole: string;
   statScore: number;
@@ -208,12 +210,17 @@ export function buildPlayerBestRoleDetails(roleScoresMap: Map<any, ScoreEntry[]>
     }
 
     const bestTotal = collectTiedRoles(scores, 'totalScore');
+    const primaryRole = bestTotal.roleNames.split('/')[0];
+    const primaryRoleScore = scores.find((score) => score.role === primaryRole);
+    // Always found: the name comes from these scores.
+    if (!primaryRoleScore) continue;
     const bestStat = collectTiedRoles(scores, 'statScore');
     const bestAttr = collectTiedRoles(scores, 'attrScore');
 
     playerBestRoles.set(uid, {
       attrRole: bestAttr.roleNames,
       attrScore: bestAttr.score,
+      primaryRoleScore,
       role: bestTotal.roleNames,
       statRole: bestStat.roleNames,
       statScore: bestStat.score,

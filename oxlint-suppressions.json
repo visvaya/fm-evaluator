@@ -1198,11 +1198,8 @@
     }
   },
   "src/data/calculateScores.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
     "typescript/no-unsafe-member-access": {
-      "count": 11
+      "count": 5
     }
   },
   "src/data/calculateScores.ts": {
@@ -1269,9 +1266,6 @@
     }
   },
   "src/data/computeStatScore.ts": {
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -1279,13 +1273,10 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/data/computeStructureHash.test.ts": {

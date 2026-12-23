@@ -3,6 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../config/settingsModel';
 import { useSettingsStore } from '../store/useSettingsStore';
 
+interface MockEntryParams {
+  attrScore: number;
+  isLow: boolean;
+  name: string;
+  statScore: number;
+  totalStatWeight: number;
+}
+
 // ── Mock heavy dependencies ───────────────────────────────────────────────────
 
 vi.mock('../computing/ldc', () => ({
@@ -61,13 +69,14 @@ vi.mock('./roleDistributions', () => ({
 }));
 
 vi.mock('./scorePostProcessing', () => ({
-  buildCalculatedScoreEntry: vi.fn((params) => ({
+  buildCalculatedScoreEntry: vi.fn((params: MockEntryParams) => ({
     name: params.name,
     attrScore: params.attrScore,
     statScore: params.statScore,
     isLow: params.isLow,
     hasManyMissing: false,
     dataCategory: 'Pełne dane',
+    hasStat: params.totalStatWeight > 0,
     totalScore: params.attrScore + params.statScore
   })),
   applyBestRoleViewScores: vi.fn(),
@@ -109,6 +118,14 @@ function bestRole(role: string): BestRoleDetails {
   return {
     attrRole: role,
     attrScore: score,
+    primaryRoleScore: {
+      attrScore: score,
+      hasAttr: true,
+      hasStat: true,
+      role,
+      statScore: score,
+      totalScore: score
+    },
     role,
     statRole: role,
     statScore: score,

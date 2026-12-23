@@ -27,6 +27,7 @@ interface PlayerLike {
   hasMissingStats?: boolean;
   hasRangeAttrs?: boolean;
   hasRangeStats?: boolean;
+  hasStat?: boolean;
   isLow?: boolean;
   league?: any;
   mins?: number;
@@ -176,8 +177,10 @@ export function applyBestRoleViewScores({
     }
 
     player.totalScore = bestRole.totalScore;
-    player.statScore = bestRole.statScore;
-    player.attrScore = bestRole.attrScore;
+    // The parts are those of the role the breakdown shows, not the best of any role.
+    player.statScore = bestRole.primaryRoleScore.statScore;
+    player.attrScore = bestRole.primaryRoleScore.attrScore;
+    player.hasStat = bestRole.primaryRoleScore.hasStat;
     player.bestRole = bestRole;
 
     const primaryBestRole = bestRole.role.split('/')[0];
@@ -353,6 +356,7 @@ export function buildCalculatedScoreEntry({
     hasMissingStats,
     hasRangeAttrs,
     hasRangeStats,
+    hasStat: totalStatWeight > 0,
     isLow,
     league,
     mins,

@@ -103,6 +103,23 @@ describe('buildBeeswarmChartModel', () => {
     expect(zeroSkippable.points).toHaveLength(5);
   });
 
+  it.each([
+    ['Int/90', 'Mins', 5],
+    ['Pas %', 'Pas A', 4]
+  ])('keeps or drops a zero %s as scoring does', (statName, source, points) => {
+    const model = buildBeeswarmChartModel({
+      cleanValue,
+      contextData: [0, 10, 20, 30].map((value) => ({
+        [statName]: value,
+        [source]: value
+      })),
+      playerValue: 25,
+      statName
+    });
+
+    expect(model.points).toHaveLength(points);
+  });
+
   it('returns explicit fallback reasons for non-renderable input', () => {
     expect(
       buildBeeswarmChartModel({

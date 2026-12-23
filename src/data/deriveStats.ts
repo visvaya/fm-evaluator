@@ -442,7 +442,7 @@ function fillDerivedStats({
 
   // 10. Duels Win %
   // Formula: ((Hdrs + Tck C) / (Hdrs A + Tck A)) * 100
-  // Pre-filter: minimum 10 Hdrs A and minimum 10 Tck A, otherwise '0.00'
+  // Pre-filter: minimum 10 Hdrs A and minimum 10 Tck A, otherwise there is no rate
   if (!hasValue('Duels Win %')) {
     const hdrsA = getN('Hdrs A');
     let tckA = getV('Tck A');
@@ -450,9 +450,7 @@ function fillDerivedStats({
     if (tckA === null) tckA = 0;
 
     // Pre-filter
-    if (hdrsA < 10 || tckA < 10) {
-      player['Duels Win %'] = '0.00';
-    } else {
+    if (hdrsA >= 10 && tckA >= 10) {
       const hdrs = getN('Hdrs');
       let tckC = getV('Tck C');
       if (tckC === null) tckC = getV('Tackles Completed');

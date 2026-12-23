@@ -4,7 +4,7 @@ import { NEGATIVE_STATS, SKIPPABLE_STATS, ZERO_SKIPPABLE_STATS } from '../config
 import { parseNumber } from './parseNumber';
 import { splitRange } from './splitRange';
 
-type CleanValue = (val: unknown, isWage?: boolean) => any;
+type CleanValue = (val: unknown, isWage?: boolean) => unknown;
 
 export interface StatDetail {
   isLow?: boolean;
@@ -38,23 +38,55 @@ function isEmpty(rawV: unknown): boolean {
 }
 
 function numOf(rawV: unknown, cleanValue: CleanValue): number {
-  return isEmpty(rawV) ? 0 : (cleanValue(rawV) as number) || 0;
+  return isEmpty(rawV) ? 0 : Number(cleanValue(rawV)) || 0;
 }
 
-/** The attempts behind each rate among the key stats. */
+/** The source behind each rate or distance among the key stats. */
 const RATE_ATTEMPTS: Record<string, readonly string[]> = {
+  'Dist/90': ['Distance', 'Dist', 'Distance Covered'],
   'Hdr %': ['Hdrs A'],
   'OP-Crs C %': ['OP-Crs A'],
   'OP-KP %': ['Pas A', 'K Pas'],
-  'Pres C %': ['Pas A'],
+  'Pas %': ['Pas A', 'Ps A', 'Passes Attempted', 'statistic_passes_attempted'],
+  'Pres C %': ['Pres A'],
   'Save Efficiency': ['Svh', 'Svt', 'Svp'],
+  'ShT %': ['Shots', 'statistic_shots'],
   'Sv %': ['Svh', 'Svt', 'Svp', 'Conc'],
-  'Tck Qual': ['Tck A']
+  'Tck Qual': ['Tck A'],
+  'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
 };
 
 // A rate without attempts is undefined, so its 0 is a gap. Every other 0 is a value.
-function lacksAttempts(k: string, player: Record<string, any>, cleanValue: CleanValue): boolean {
+function lacksAttempts(
+  k: string,
+  player: Record<string, unknown>,
+  cleanValue: CleanValue
+): boolean {
   return RATE_ATTEMPTS[k]?.every((source) => numOf(player[source], cleanValue) === 0) ?? false;
+}
+
+/** True where the row has no value for a stat: scoring and charts leave it out. */
+export function isSkippedStat(
+  k: string,
+  player: Record<string, unknown>,
+  cleanValue: CleanValue
+): boolean {
+  const rawV = player[k];
+  const v = cleanValue(rawV);
+  const isZero = typeof v === 'number' && Math.abs(v) < 0.001;
+  const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
+
+  if (isEmpty(rawV) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k)) return true;
+  if (isZero && lacksAttempts(k, player, cleanValue)) return true;
+  if (!isSkippable) return false;
+  if (isEmpty(rawV)) return true;
+  if (k === 'xGP/90') {
+    return ['Svh', 'Svt', 'Svp'].every((source) => numOf(player[source], cleanValue) === 0);
+  }
+  const { Gls, xG } = player;
+  return (
+    k === 'NP-Gls-NP-xG/90' && isZero && numOf(Gls, cleanValue) === 0 && numOf(xG, cleanValue) === 0
+  );
 }
 
 function detectStatRange(rawV: unknown): boolean {
@@ -87,36 +119,10 @@ export function computeStatScore(
     if (position === 'GK' && k === 'xGP/90') w *= 1.2;
 
     const rawV = player[k];
-    const v = cleanValue(rawV) as null | number;
-    const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
-    const isZeroSkippable = (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k);
+    const cleaned = cleanValue(rawV);
+    const v = typeof cleaned === 'number' ? cleaned : null;
     const fieldEmpty = isEmpty(rawV);
-    const isZeroWithoutAttempts =
-      v !== null && Math.abs(v) < 0.001 && lacksAttempts(k, player, cleanValue);
-
-    let xGP90ShouldSkip = false;
-    if (k === 'xGP/90' && isSkippable) {
-      const totalSaves =
-        numOf(player.Svh, cleanValue) +
-        numOf(player.Svt, cleanValue) +
-        numOf(player.Svp, cleanValue);
-      xGP90ShouldSkip = totalSaves === 0;
-    }
-
-    let npGlsNpxG90ShouldSkip = false;
-    if (k === 'NP-Gls-NP-xG/90' && isSkippable && v !== null && Math.abs(v) < 0.001) {
-      const glsIsEmpty = isEmpty(player.Gls);
-      const xGIsEmpty = isEmpty(player.xG);
-      npGlsNpxG90ShouldSkip =
-        (glsIsEmpty && xGIsEmpty) ||
-        (numOf(player.Gls, cleanValue) === 0 && numOf(player.xG, cleanValue) === 0);
-    }
-
-    const isSkipped =
-      (fieldEmpty && (isSkippable || isZeroSkippable)) ||
-      isZeroWithoutAttempts ||
-      xGP90ShouldSkip ||
-      npGlsNpxG90ShouldSkip;
+    const isSkipped = isSkippedStat(k, player, cleanValue);
 
     const isRange = !fieldEmpty && !isSkipped && detectStatRange(rawV);
     if (isRange) rangeStatCount++;
