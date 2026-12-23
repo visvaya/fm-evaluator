@@ -1,5 +1,9 @@
+import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import { loadLeagueMappings } from '@/computing/ldcMappings';
-import { normalizeLeagueNameForGrouping } from '@/computing/ldcUtils';
+import { canonicalizeNation } from '@/computing/ldcNations';
+import { getPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
+
+import type { LdcPlayerRow } from '@/config/ldcConfig';
 
 export type FilterMode = 'and' | 'or';
 
@@ -97,26 +101,18 @@ export function sortPositionsIntelligently(positions: string[]): string[] {
   });
 }
 
-export function isLdcMatchedLeague(
-  leagueName: string,
-  ldcSettings: null | undefined | { leagues?: { name: string }[] }
-): boolean {
-  const ldcLeagueNames = new Set<string>();
-  ldcSettings?.leagues?.forEach((league) => {
-    ldcLeagueNames.add(league.name);
-    const normalized = normalizeLeagueNameForGrouping(league.name);
-    if (normalized !== league.name) {
-      ldcLeagueNames.add(normalized);
-    }
-  });
-
+/** League filter values that scoring finds in the LDC list for at least one imported player. */
+export function getLdcMatchedDivisions(
+  ldcSettings: null | undefined | { leagues?: { name: string; nation?: string }[] }
+): Set<string> {
+  const index = indexLeagues(ldcSettings?.leagues ?? []);
   const mappings = loadLeagueMappings();
-  const normalizedLeagueName = normalizeLeagueNameForGrouping(leagueName);
 
-  return (
-    ldcLeagueNames.has(leagueName) ||
-    ldcLeagueNames.has(normalizedLeagueName) ||
-    mappings[leagueName] !== undefined ||
-    mappings[normalizedLeagueName] !== undefined
+  return new Set(
+    getPlayerRuntimeRows().flatMap(({ 'Based In': basedIn, Division: division }: LdcPlayerRow) =>
+      division && findPlayerLeague(index, mappings, division, canonicalizeNation(basedIn ?? null))
+        ? [division]
+        : []
+    )
   );
 }
