@@ -1,5 +1,3 @@
-/* eslint-disable fp/no-let, fp/no-mutation -- LDC lookup helpers intentionally read shared caches and legacy singleton settings. */
-
 import { type ClubLeague, type LdcPlayerRow, ldcCache, ldcSettings } from '../config/ldcConfig';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
@@ -27,38 +25,18 @@ export function getLDCForLeagueRaw(leagueName: string, leagueNation = ''): numbe
 
   const mappings = loadLeagueMappings();
   const mappedTarget = getMappingTarget(mappings, leagueName, leagueNation);
-  let searchName = getMappingTargetName(mappedTarget) || leagueName;
-
-  if (!mappedTarget) {
-    const autoMapped = autoMapLeague(leagueName);
-    if (autoMapped) {
-      searchName = autoMapped;
-    }
-  }
-
+  const searchName = mappedTarget
+    ? getMappingTargetName(mappedTarget) || leagueName
+    : autoMapLeague(leagueName) || leagueName;
+  const searchNames = [searchName, normalizeLeagueNameForGrouping(searchName)];
   const targetNation = getMappingTargetNation(mappedTarget) || leagueNation;
-  let multiplier = targetNation
-    ? ldcCache.get(createLeagueIdentityKey(searchName, targetNation))
-    : undefined;
-  if (multiplier !== undefined) return multiplier;
 
-  if (!targetNation) {
-    multiplier = ldcCache.get(searchName);
-    if (multiplier !== undefined) return multiplier;
-  }
-
-  const normalized = normalizeLeagueNameForGrouping(searchName);
-  multiplier = targetNation
-    ? ldcCache.get(createLeagueIdentityKey(normalized, targetNation))
-    : undefined;
-  if (multiplier !== undefined) return multiplier;
-
-  if (!targetNation) {
-    multiplier = ldcCache.get(normalized);
-    if (multiplier !== undefined) return multiplier;
-  }
-
-  return 1;
+  // Without a mapping the league's own name comes before the name of its group.
+  return (
+    (mappedTarget ? searchNames : [leagueName, ...searchNames])
+      .map((name) => ldcCache.get(createLeagueIdentityKey(name, targetNation)))
+      .find((multiplier) => multiplier !== undefined) ?? 1
+  );
 }
 
 export function findClubLeagues(clubName: string, countryCode: null | string = null): ClubLeague[] {

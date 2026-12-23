@@ -605,6 +605,39 @@ describe('ldc', () => {
     });
   });
 
+  describe('leagues whose names group to the same text', () => {
+    beforeEach(() => {
+      ldcSettings.leagues = [
+        makeLeague({ name: 'LigaPro Bet593 Serie A', nation: 'Ekwador', rank: 1 }),
+        makeLeague({ name: 'LigaPro Bet593 Serie B', nation: 'Ekwador', rank: 2 }),
+        makeLeague({ name: 'Divisões Regionais', nation: 'Portugalia', rank: 3 }),
+        makeLeague({ name: 'AF Braga', nation: 'Portugalia', rank: 4 })
+      ];
+      computeLDC();
+    });
+
+    it('gives each listed league its own multiplier', () => {
+      const [serieA, serieB, regional] = ldcSettings.leagues;
+
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie A', 'Ekwador')).toBe(serieA?.multiplier);
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie B', 'Ekwador')).toBe(serieB?.multiplier);
+      expect(getLDCForLeagueRaw('Divisões Regionais', 'Portugalia')).toBe(regional?.multiplier);
+    });
+
+    it('does not guess between several leagues behind one grouped name', () => {
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie C', 'Ekwador')).toBe(1);
+    });
+
+    it('resolves a mapping target or base league by its exact name', () => {
+      expect(
+        resolveMappingTargetLeague(
+          { name: 'LigaPro Bet593 Serie A', nation: 'Ekwador' },
+          ldcSettings.leagues
+        )
+      ).toBe(ldcSettings.leagues[0]);
+    });
+  });
+
   describe('removeLeagueMapping', () => {
     it('should remove mapping and persist', () => {
       ldcMappingState.cache = {

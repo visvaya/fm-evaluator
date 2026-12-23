@@ -178,20 +178,39 @@ export function computeLDC(): void {
     league.multiplier = league.ldcRaw / baseLDC;
   });
 
+  cacheMultipliers(leagues);
+}
+
+/** Exact names win; a grouped name is a key only when it stands for a single league. */
+function cacheMultipliers(leagues: readonly LeagueData[]): void {
   ldcCache.clear();
-  const leagueNameCounts = new Map<string, number>();
+  const identityKeys = new Set(
+    leagues.map((league) => createLeagueIdentityKey(league.name, league.nation))
+  );
+  const byGroupedKey = Map.groupBy(leagues, (league) =>
+    createLeagueIdentityKey(normalizeLeagueNameForGrouping(league.name), league.nation)
+  );
+  const groupedNameCounts = new Map<string, number>();
   leagues.forEach((league) => {
-    const normalized = normalizeLeagueNameForGrouping(league.name);
-    leagueNameCounts.set(normalized, (leagueNameCounts.get(normalized) ?? 0) + 1);
+    const grouped = normalizeLeagueNameForGrouping(league.name);
+    groupedNameCounts.set(grouped, (groupedNameCounts.get(grouped) ?? 0) + 1);
+  });
+
+  const setUnlessExact = (key: string, multiplier: number) => {
+    if (!identityKeys.has(key)) ldcCache.set(key, multiplier);
+  };
+  leagues.forEach((league) => {
+    const grouped = normalizeLeagueNameForGrouping(league.name);
+    if (groupedNameCounts.get(grouped) === 1) {
+      setUnlessExact(league.name, league.multiplier);
+      setUnlessExact(grouped, league.multiplier);
+    }
+  });
+  byGroupedKey.forEach(([league, ...others], key) => {
+    if (league && others.length === 0) setUnlessExact(key, league.multiplier);
   });
   leagues.forEach((league) => {
     ldcCache.set(createLeagueIdentityKey(league.name, league.nation), league.multiplier);
-    const normalized = normalizeLeagueNameForGrouping(league.name);
-    ldcCache.set(createLeagueIdentityKey(normalized, league.nation), league.multiplier);
-    if (leagueNameCounts.get(normalized) === 1) {
-      ldcCache.set(league.name, league.multiplier);
-      ldcCache.set(normalized, league.multiplier);
-    }
   });
 }
 
