@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createFileMetaHelper } from './uploadMeta';
 
@@ -49,5 +49,18 @@ describe('file meta helper content claims', () => {
     });
 
     expect(await verdict).toBe(true);
+  });
+
+  it('still compares with the readable loaded files when one cannot be read', async () => {
+    const helper = createFileMetaHelper();
+    const broken = new File(['<table>broken</table>'], 'broken.html', { type: 'text/html' });
+    vi.spyOn(broken, 'arrayBuffer').mockRejectedValue(new Error('NotReadableError'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const good = new File(['<table>good</table>'], 'good.html', { type: 'text/html' });
+    const copy = new File(['<table>good</table>'], 'copy.html', { type: 'text/html' });
+    const fresh = new File(['<table>fresh</table>'], 'fresh.html', { type: 'text/html' });
+
+    expect(await helper.isDuplicateOrClaim(copy, () => [broken, good])).toBe(true);
+    expect(await helper.isDuplicateOrClaim(fresh, () => [broken, good])).toBe(false);
   });
 });

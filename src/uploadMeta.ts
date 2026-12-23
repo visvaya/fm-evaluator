@@ -26,6 +26,16 @@ export function createFileMetaHelper(): FileMetaHelper {
     return hash;
   };
 
+  // A loaded file that cannot be read stays unknown; the others are still compared.
+  const loadedHashOf = async (file: File) => {
+    try {
+      return await hashOf(file);
+    } catch (error) {
+      console.warn('[FileMeta] A loaded file could not be hashed', error);
+      return null;
+    }
+  };
+
   // Content hashes of files whose import is still running, so a renamed copy selected meanwhile is
   // refused. A claim ends when the import is recorded or when its run releases it.
   const claimedHashes = new Map<File, string>();
@@ -39,7 +49,7 @@ export function createFileMetaHelper(): FileMetaHelper {
     if (!h) return false;
     // Read together: an import that ended meanwhile is in the list, a running one holds its claim.
     const running = [...claimedHashes.values()];
-    const loaded = await Promise.all(loadedFiles().map(hashOf));
+    const loaded = await Promise.all(loadedFiles().map(loadedHashOf));
     if (loaded.includes(h) || running.includes(h) || [...claimedHashes.values()].includes(h)) {
       return true;
     }
