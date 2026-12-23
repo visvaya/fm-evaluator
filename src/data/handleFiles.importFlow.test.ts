@@ -442,7 +442,7 @@ describe('handleFiles import flow', () => {
     );
   });
 
-  it('retries the failed files of the error path with force so a duplicate in the selection passes', async () => {
+  it('retries only the failed files, not a duplicate skipped in the same selection', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const broken = new File(['<table></table>'], 'broken.html', { type: 'text/html' });
@@ -471,6 +471,6 @@ describe('handleFiles import flow', () => {
         const file: unknown = call[3];
         return file instanceof File ? file.name : undefined;
       })
-    ).toEqual(['broken.html', 'duplicate.html', 'broken.html']);
+    ).toEqual(['broken.html', 'broken.html']);
   });
 });

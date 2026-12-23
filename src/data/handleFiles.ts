@@ -184,7 +184,8 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     });
     const newFiles = preflight.newFiles;
     admittedFiles = newFiles;
-    failedFiles.push(...preflight.failedFiles);
+    // Forced retry would append a loaded file again, so duplicates are offered only on their own.
+    if (newFiles.length === 0) failedFiles.push(...preflight.failedFiles);
 
     if (newFiles.length === 0) {
       // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
