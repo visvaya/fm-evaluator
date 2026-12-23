@@ -338,7 +338,7 @@ describe('FormatInspector.analyze', () => {
     };
     const rows = [...Array.from({ length: 12 }, () => toRow(base)), toRow({ ...base, ...late })];
     const registry = { get: (id: string) => schemas[id] };
-    return new FormatInspector().analyze(rows, columnMap, registry, 'file', {});
+    return new FormatInspector().analyze(rows, columnMap, registry, 'file');
   }
 
   it.each([
@@ -358,6 +358,36 @@ describe('FormatInspector.analyze', () => {
   it('takes a comma for decimals when dots group thousands and nothing has decimals', () => {
     const context = analyze({ statistic_mins: '1.950' }, { statistic_xg: '1' });
     expect(context.decimalSeparator).toBe(',');
+  });
+
+  // Many decimals and a single amount with three decimals before its unit.
+  it.each([
+    [',', '7,5', '1,5M \u20AC', '1,125M \u20AC'],
+    [',', '7,5', '1,5M \u20AC', '1,125 mln \u20AC'],
+    ['.', '7.5', '\u00A31.5M', '\u00A31.125M'],
+    ['.', '7.5', '\u00A31.5M', '\u00A31.125 m']
+  ])('keeps "%s" as the decimal separator beside %s, %s and %s', (decimal, xg, wage, odd) => {
+    const context = analyze({ basic_wage: odd }, { basic_wage: wage, statistic_xg: xg });
+    expect(context.decimalSeparator).toBe(decimal);
+    expect(context.thousandSeparator).toBeNull();
+  });
+
+  it.each([
+    ['.', '1.950', '1,125 mln \u20AC'],
+    [',', '1,950', '1.125 m \u20AC']
+  ])('keeps the "%s" grouping of %s when %s points the other way', (thousand, mins, odd) => {
+    const decimal = thousand === '.' ? ',' : '.';
+    const context = analyze(
+      { statistic_mins: mins, basic_wage: odd },
+      { statistic_xg: `0${decimal}35` }
+    );
+    expect(context.thousandSeparator).toBe(thousand);
+    expect(context.decimalSeparator).toBe(decimal);
+  });
+
+  it('detects year first dates', () => {
+    const context = analyze({}, { basic_dob: '2000-06-25' });
+    expect(context.dateFormat.format).toBe('YYYY/MM/DD');
   });
 
   it('does not take a three digit fraction below one as grouping', () => {

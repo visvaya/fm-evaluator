@@ -308,6 +308,12 @@ describe('DateParser', () => {
     expect(result).toBe('1997-03-12');
   });
 
+  it.each(['DD/MM', 'MM/DD', 'AMBIGUOUS'])('reads a year first date under %s', (format) => {
+    const typed = new DateParser();
+    const context = { dateFormat: { format, separator: '-' } };
+    expect(typed.parse('2000-06-25', context)).toBe('2000-06-25');
+  });
+
   it('should accept any of the separators . / - regardless of the detected one', () => {
     const ctx = { dateFormat: { format: 'DD/MM', separator: '/' } };
     expect(parser.parse('30.6.2025', ctx)).toBe('2025-06-30');

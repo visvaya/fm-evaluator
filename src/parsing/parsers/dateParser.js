@@ -66,6 +66,12 @@ function toIsoDate(year, month, day) {
   return `${String(fullYear).padStart(4, '0')}-${mm}-${dd}`;
 }
 
+// A four digit year in front leaves only one reading, whatever format the file or user chose.
+function formatFor(parts, formatContext) {
+  if (parts[0] >= 1000) return 'YYYY/MM/DD';
+  return formatContext.dateFormat ? formatContext.dateFormat.format : 'DD/MM';
+}
+
 export class DateParser {
   /**
    * Auto-detect and parse date format
@@ -103,14 +109,13 @@ export class DateParser {
       return null;
     }
 
-    const dateFormat = formatContext.dateFormat || { format: 'DD/MM', separator: '/' };
     const parts = str.split(DATE_SEPARATORS).map((part) => parseInt(part, 10));
 
     if (parts.length < 3) {
       return null;
     }
 
-    switch (dateFormat.format) {
+    switch (formatFor(parts, formatContext)) {
       case 'DD-MM':
       case 'DD.MM':
       case 'DD/MM': {

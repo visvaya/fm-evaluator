@@ -13,10 +13,12 @@
 import { stripTrailingParenthetical } from './parsers/dateParser.js';
 import { splitFrequency } from './parsers/wageParser.js';
 
+const YEAR_FIRST_DATE = /^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}/;
 const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
 
-// A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125").
-const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d)/;
+// A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125"). A unit
+// right after them ("1,125M") makes them a fraction; "zł" is a currency, not a unit.
+const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d|(?!zł)\p{L})/u;
 // One or two digits after a dot or comma, after any thousand groups ("7.5", "1.234,5").
 const DECIMAL_NUMBER = /^\d+(?:[.,\s]\d{3})*([.,])\d{1,2}(?!\d)/;
 
@@ -25,6 +27,13 @@ function numberText(value) {
   const text = String(value);
   const start = text.search(/\d/);
   return start === -1 ? '' : text.slice(start);
+}
+
+// The date format of a file with no date that starts with a day or a month.
+function formatWithoutDayMonthDates(items) {
+  return items.some((item) => YEAR_FIRST_DATE.test(String(item.value)))
+    ? { confidence: 1, format: 'YYYY/MM/DD', separator: '-' }
+    : { confidence: 0.5, format: 'DD/MM', separator: '/' };
 }
 
 class FormatInspector {
@@ -121,7 +130,7 @@ class FormatInspector {
       .filter((v) => /^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4}$/.test(v));
 
     if (dateValues.length === 0) {
-      return { confidence: 0.5, format: 'DD/MM', separator: '/' };
+      return formatWithoutDayMonthDates(sample);
     }
 
     let ddmmCount = 0;
@@ -158,23 +167,38 @@ class FormatInspector {
   }
 
   /**
+   * Count the numeric cells by the separator the pattern captures
+   * @param items - Numeric cells
+   * @param pattern - Pattern whose first group is a separator
+   * @returns Counts of dot, comma and space
+   */
+  countSeparators(items, pattern) {
+    let dot = 0;
+    let comma = 0;
+    let space = 0;
+
+    for (const item of items) {
+      const separator = pattern.exec(numberText(item.value))?.[1];
+      if (separator === '.') dot++;
+      else if (separator === ',') comma++;
+      else if (separator) space++; // Any space, non-breaking included
+    }
+
+    return { comma, dot, space };
+  }
+
+  /**
    * Detect decimal separator
    * @param items - Numeric cells
    * @param thousandSeparator - Detected thousands separator, which the decimal one cannot equal
    * @returns Decimal separator ('.' or ',')
    */
   detectDecimalSeparator(items, thousandSeparator = null) {
-    let dotCount = 0;
-    let commaCount = 0;
+    if (thousandSeparator === '.') return ',';
+    if (thousandSeparator === ',') return '.';
 
-    for (const item of items) {
-      const separator = DECIMAL_NUMBER.exec(numberText(item.value))?.[1];
-      if (separator === '.') dotCount++;
-      if (separator === ',') commaCount++;
-    }
-
-    if (dotCount === commaCount) return thousandSeparator === '.' ? ',' : '.';
-    return commaCount > dotCount ? ',' : '.';
+    const { comma, dot } = this.countSeparators(items, DECIMAL_NUMBER);
+    return comma > dot ? ',' : '.';
   }
 
   /**
@@ -183,24 +207,19 @@ class FormatInspector {
    * @returns Thousand separator or null
    */
   detectThousandSeparator(items) {
-    let dotCount = 0;
-    let commaCount = 0;
-    let spaceCount = 0;
+    const grouped = this.countSeparators(items, GROUPED_NUMBER);
+    const decimals = this.countSeparators(items, DECIMAL_NUMBER);
+    // A separator seen at least as often before one or two digits marks decimals, not groups
+    const dot = grouped.dot > decimals.dot ? grouped.dot : 0;
+    const comma = grouped.comma > decimals.comma ? grouped.comma : 0;
 
-    for (const item of items) {
-      const separator = GROUPED_NUMBER.exec(numberText(item.value))?.[1];
-      if (separator === '.') dotCount++;
-      else if (separator === ',') commaCount++;
-      else if (separator) spaceCount++; // Any space, non-breaking included
-    }
-
-    if (spaceCount > dotCount && spaceCount > commaCount) {
+    if (grouped.space > dot && grouped.space > comma) {
       return ' ';
     }
-    if (commaCount > dotCount) {
+    if (comma > dot) {
       return ',';
     }
-    if (dotCount > 0) {
+    if (dot > 0) {
       return '.';
     }
 
