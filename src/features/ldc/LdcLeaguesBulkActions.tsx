@@ -1,3 +1,7 @@
+import { pluralPl } from '@/utils/pluralPl';
+const formatSelected = (count: number) =>
+  `${count} ${pluralPl(count, 'zaznaczona', 'zaznaczone', 'zaznaczonych')}`;
+
 interface LdcLeaguesBulkActionsProps {
   onBulkChangeRank: () => void;
   onBulkChangeStars: () => void;
@@ -22,7 +26,7 @@ export function LdcLeaguesBulkActions({
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border px-3 py-2">
       <span id="ldc-selected-leagues-count" className="mr-1 text-xs text-text-muted">
-        {selectedCount} zaznaczonych
+        {formatSelected(selectedCount)}
       </span>
       <button
         id="ldc-bulk-delete"

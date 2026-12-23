@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { cn } from '@/lib/utils';
 import { normalizeDiacritics } from '@/utils/helpers';
+import { pluralPl } from '@/utils/pluralPl';
 
 import type { LdcMappingTarget } from '@/config/ldcConfig';
 
@@ -54,7 +55,7 @@ export function LdcMappingTargetPicker({
   const selectedTarget = options.find((option) => option.key === selectedTargetKey) ?? null;
   const title =
     type === 'bulk'
-      ? `Zmień ligę LDC dla ${sources.length} mapowań`
+      ? `Zmień ligę LDC dla ${sources.length} ${pluralPl(sources.length, 'mapowania', 'mapowań', 'mapowań')}`
       : `Zmień ligę LDC dla "${sources[0]}"`;
 
   return (

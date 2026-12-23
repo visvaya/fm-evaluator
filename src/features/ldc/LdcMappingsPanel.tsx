@@ -15,6 +15,7 @@ import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { showConfirmModal } from '@/ui/ldcModalHelpers';
 import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
 import { normalizeDiacritics } from '@/utils/helpers';
+import { pluralPl } from '@/utils/pluralPl';
 
 import { LdcMappingColumnFilterPopover, LdcMappingFilterTrigger } from './LdcMappingFilters';
 import {
@@ -33,6 +34,11 @@ import { useLdcStore } from './useLdcStore';
 
 import type { MappingFilterPopoverState } from './LdcMappingFilters';
 import type { MappingColumn, MappingColumnFilters, MappingRecord } from './ldcMappingsModel';
+
+const formatSelected = (count: number) =>
+  `${count} ${pluralPl(count, 'zaznaczone', 'zaznaczone', 'zaznaczonych')}`;
+const formatMappings = (count: number) =>
+  `${count} ${pluralPl(count, 'mapowanie', 'mapowania', 'mapowań')}`;
 
 interface LdcMappingsModalProps {
   isOpen: boolean;
@@ -275,10 +281,12 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface/20 px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-3 text-xs text-text-muted">
               <span className="font-medium text-text-secondary">
-                {draftMappings.length} mapowań
+                {formatMappings(draftMappings.length)}
               </span>
               {selectedSources.length > 0 ? (
-                <span className="text-text-secondary">{selectedSources.length} zaznaczonych</span>
+                <span className="text-text-secondary">
+                  {formatSelected(selectedSources.length)}
+                </span>
               ) : null}
             </div>
             {selectedSources.length > 0 ? (

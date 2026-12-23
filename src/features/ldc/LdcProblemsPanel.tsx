@@ -1,6 +1,8 @@
 import { ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { pluralPl } from '@/utils/pluralPl';
+
 import type { LdcIssue, LdcIssueGroup } from './ldcIssues';
 
 interface LdcProblemsPanelProps {
@@ -13,11 +15,7 @@ interface LdcProblemsPanelProps {
 }
 
 function formatProblemsCount(totalIssues: number) {
-  if (totalIssues === 1) {
-    return '1 problem';
-  }
-
-  return `${totalIssues} problemów`;
+  return `${totalIssues} ${pluralPl(totalIssues, 'problem', 'problemy', 'problemów')}`;
 }
 
 function getIssueActionLabel(issue: LdcIssue) {

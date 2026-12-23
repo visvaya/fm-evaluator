@@ -6,6 +6,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_LDC_SETTINGS, ldcSettings } from '@/config/ldcConfig';
 import { calculateLDC } from '@/ui/ldcModal';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
+import { pluralPl } from '@/utils/pluralPl';
 
 import { buildLdcIssueGroups } from './ldcIssues';
 import { createLeagueId } from './ldcLeagueIds';
@@ -448,7 +449,7 @@ export function LdcLeaguesSection() {
     };
 
     showConfirmModal(
-      `Usuń ${selectedLeagueIds.length} lig`,
+      `Usuń ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligę', 'ligi', 'lig')}`,
       'Ta operacja usunie wszystkie zaznaczone ligi z konfiguracji LDC.',
       () => {
         commitLeagueMutation(deleteSelectedLeagues);
@@ -464,7 +465,7 @@ export function LdcLeaguesSection() {
     }
 
     const response = window.prompt(
-      `Podaj nową wartość gwiazdek dla ${selectedLeagueIds.length} lig:`,
+      `Podaj nową wartość gwiazdek dla ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligi', 'lig', 'lig')}:`,
       ''
     );
     if (response === null) {
@@ -496,7 +497,10 @@ export function LdcLeaguesSection() {
       return;
     }
 
-    const response = window.prompt(`Podaj nowy rank dla ${selectedLeagueIds.length} lig:`, '');
+    const response = window.prompt(
+      `Podaj nowy rank dla ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligi', 'lig', 'lig')}:`,
+      ''
+    );
     if (response === null) {
       return;
     }

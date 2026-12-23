@@ -2,6 +2,7 @@
 
 import { createLeagueIdentityKey, parseLeagueIdentityKey } from '@/computing/ldcMappings';
 import { COUNTRY_CODE_MAP } from '@/config/constants';
+import { pluralPl } from '@/utils/pluralPl';
 
 export interface LdcLeagueMatch {
   name: string;
@@ -540,7 +541,7 @@ export function buildMissingLeagueRecheckSummary(
 
   if (previousMissing.length === nextMissing.length && added.length === 0 && removed.length === 0) {
     return {
-      message: `Brak zmian - nadal ${nextMissing.length} brakujących lig`,
+      message: `Brak zmian - nadal ${nextMissing.length} ${pluralPl(nextMissing.length, 'brakująca liga', 'brakujące ligi', 'brakujących lig')}`,
       tone: 'neutral'
     };
   }

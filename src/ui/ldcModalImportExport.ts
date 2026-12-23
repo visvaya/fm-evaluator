@@ -2,6 +2,7 @@
 
 import { formatLdcValidationError, parseLdcSettingsPayload } from '@/features/ldc/ldcValidation';
 import { t } from '@/i18n';
+import { pluralPl } from '@/utils/pluralPl';
 
 import {
   loadDefaultLDCData,
@@ -106,7 +107,7 @@ export async function importLdcMappingsFileAction(
     if (conflicts.length > 0) {
       showConfirmModal(
         'Konflikt mapowań',
-        `Znaleziono ${conflicts.length} konfliktujących mapowań. Czy chcesz je nadpisać?`,
+        `Znaleziono ${conflicts.length} ${pluralPl(conflicts.length, 'konfliktujące mapowanie', 'konfliktujące mapowania', 'konfliktujących mapowań')}. Czy chcesz je nadpisać?`,
         () => {
           const result = mergeMappingsImpl(newMappings, true);
           saveLeagueMappings(result.mappings);

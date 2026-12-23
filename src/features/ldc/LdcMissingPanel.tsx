@@ -20,6 +20,12 @@ import {
   mapMissingLeagues
 } from '@/ui/ldcMissing';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
+import { pluralPl } from '@/utils/pluralPl';
+
+const formatSelected = (count: number) =>
+  `${count} ${pluralPl(count, 'zaznaczona', 'zaznaczone', 'zaznaczonych')}`;
+const formatLeagues = (count: number) => `${count} ${pluralPl(count, 'liga', 'ligi', 'lig')}`;
+const formatCountries = (count: number) => `${count} ${pluralPl(count, 'kraj', 'kraje', 'krajów')}`;
 
 function getToneClasses(tone: 'neutral' | 'positive' | 'warning') {
   if (tone === 'positive') {
@@ -310,7 +316,9 @@ function CountryGroupSection({
                 <span className="text-sm font-semibold text-text-primary">
                   {countryGroup.country}
                 </span>
-                <span className="text-xs text-text-muted">{countryGroup.leagues.length} lig</span>
+                <span className="text-xs text-text-muted">
+                  {formatLeagues(countryGroup.leagues.length)}
+                </span>
               </button>
             </div>
             <div className="flex gap-1">
@@ -319,7 +327,7 @@ function CountryGroupSection({
                 onClick={() =>
                   onOpenMatchDialog(
                     countryGroup.leagues,
-                    `Wybierz ligę z LDC dla ${countryGroup.leagues.length} lig z ${countryGroup.country}`,
+                    `Wybierz ligę z LDC dla ${countryGroup.leagues.length} ${pluralPl(countryGroup.leagues.length, 'ligi', 'lig', 'lig')} z ${countryGroup.country}`,
                     countryGroup.country
                   )
                 }
@@ -368,7 +376,7 @@ function CountryGroupSection({
                 onOpenGroupMatch={(leagues, country) =>
                   onOpenMatchDialog(
                     leagues,
-                    `Wybierz ligę z LDC dla ${leagues.length} lig z ${country}`,
+                    `Wybierz ligę z LDC dla ${leagues.length} ${pluralPl(leagues.length, 'ligi', 'lig', 'lig')} z ${country}`,
                     country
                   )
                 }
@@ -502,7 +510,9 @@ function SubGroupSection({
                 <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
               )}
               <span className="text-sm font-bold">{subGroup.displayName}</span>
-              <span className="text-xs text-text-muted">{subGroup.leagues.length} lig</span>
+              <span className="text-xs text-text-muted">
+                {formatLeagues(subGroup.leagues.length)}
+              </span>
             </button>
           </div>
           <div className="flex gap-1">
@@ -654,7 +664,7 @@ export function LdcMissingPanel() {
             className={cn('text-xs text-text-secondary', selectedCount > 0 ? '' : 'hidden')}
             id="ldc-selected-count"
           >
-            {selectedCount} zaznaczonych
+            {formatSelected(selectedCount)}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -710,7 +720,7 @@ export function LdcMissingPanel() {
               }
 
               showConfirmModal(
-                `Dodaj ${missingLeagues.length} sugerowanych lig`,
+                `Dodaj ${missingLeagues.length} ${pluralPl(missingLeagues.length, 'sugerowaną ligę', 'sugerowane ligi', 'sugerowanych lig')}`,
                 'Czy chcesz dodać ligi z domyślnymi gwiazdkami i rankiem, czy dostosować ręcznie?',
                 () => {
                   missingLeagues.forEach((league) => {
@@ -771,8 +781,8 @@ export function LdcMissingPanel() {
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <SummaryChip label={`${missingLeagues.length} lig`} />
-        <SummaryChip label={`${groups.length} ${groups.length === 1 ? 'kraj' : 'kraje'}`} />
+        <SummaryChip label={formatLeagues(missingLeagues.length)} />
+        <SummaryChip label={formatCountries(groups.length)} />
         <SummaryChip label={`${autoMatchedCount} z dopasowaniem`} />
         <SummaryChip label={`${manualDecisionCount} do decyzji`} />
       </div>

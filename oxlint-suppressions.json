@@ -1936,7 +1936,7 @@
   },
   "src/features/ldc/LdcLeaguesBulkActions.tsx": {
     "i18next/no-literal-string": {
-      "count": 6
+      "count": 5
     }
   },
   "src/features/ldc/LdcLeaguesSection.tsx": {
@@ -1993,7 +1993,7 @@
   },
   "src/features/ldc/LdcMappingsPanel.tsx": {
     "i18next/no-literal-string": {
-      "count": 19
+      "count": 17
     },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
@@ -2032,7 +2032,7 @@
       "count": 1
     },
     "i18next/no-literal-string": {
-      "count": 38
+      "count": 35
     },
     "jsx-a11y/label-has-associated-control": {
       "count": 1

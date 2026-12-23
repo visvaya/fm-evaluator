@@ -296,7 +296,7 @@ describe('missingLeaguesModel', () => {
     ];
 
     expect(buildMissingLeagueRecheckSummary(previous, previous)).toMatchObject({
-      message: 'Brak zmian - nadal 2 brakujących lig',
+      message: 'Brak zmian - nadal 2 brakujące ligi',
       tone: 'neutral'
     });
     expect(buildMissingLeagueRecheckSummary(previous, previous.slice(0, 1))).toMatchObject({

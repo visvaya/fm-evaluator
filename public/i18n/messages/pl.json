@@ -160,7 +160,7 @@
     "last_page": "Ostatnia strona",
     "ldc_apply_invalid_base_msg": "Liga bazowa \"{baseLeague}\" nie wskazuje jednoznacznie istniejącej ligi. Multipliery nie będą znormalizowane względem oczekiwanej ligi bazowej. Czy mimo to zastosować?",
     "ldc_apply_invalid_base_title": "Nieprawidłowa liga bazowa",
-    "ldc_apply_missing_leagues_msg": "{count} lig z danych zawodników nie ma dopasowania w LDC. Dla tych zawodników zostanie użyty neutralny mnożnik 1,000. Czy mimo to zastosować zmiany?",
+    "ldc_apply_missing_leagues_msg": "Liczba lig z danych zawodników bez dopasowania w LDC: {count}. Dla tych zawodników zostanie użyty neutralny mnożnik 1,000. Czy mimo to zastosować zmiany?",
     "ldc_apply_missing_leagues_title": "Nierozpoznane ligi",
     "ldc_apply_no_division_msg": "Zaimportowane dane nie zawierają użytecznej kolumny Division. LDC nie zmieni żadnych statystyk - wszyscy zawodnicy otrzymają neutralny mnożnik 1,000. Czy mimo to zastosować?",
     "ldc_apply_no_division_title": "Brak danych ligowych",
