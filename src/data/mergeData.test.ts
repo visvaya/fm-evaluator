@@ -1,7 +1,20 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
 import { createCleanValue } from './cleanValue';
 import { mergeProcessorData } from './mergeData';
+
+import type { ColumnSchema } from './mergeStatRows';
+
+import '@/schema/schemaRegistry.js';
+
+declare global {
+  interface Window {
+    SchemaRegistry: new () => ColumnSchema;
+  }
+}
+
+const schemaRegistry = new window.SchemaRegistry();
 
 const plainNumber = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;
@@ -17,6 +30,7 @@ const mergeAttributeRows = (attributes: Record<string, unknown>[]): unknown[] =>
       fileStack: [],
       parseFeet: () => ({ left: 3, right: 4 }),
       parsePositions: (position) => [position].filter(Boolean),
+      schemaRegistry,
       stats: []
     },
     true
@@ -32,7 +46,7 @@ describe('mergeProcessorData money range bounds', () => {
   };
 
   it('drops the bounds of a range when the value comes from another export', () => {
-    const [merged] = mergeAttributeRows([single, ranged]);
+    const [merged] = mergeAttributeRows([ranged, single]);
     expect(merged).toMatchObject({ basic_transfer_value: 1600 });
     expect(merged).not.toHaveProperty('basic_transfer_value_low');
     expect(merged).not.toHaveProperty('basic_transfer_value_high');
@@ -46,6 +60,7 @@ describe('mergeProcessorData money range bounds', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [{ ...ranged, Mins: '900' }]
       },
       true
@@ -57,7 +72,7 @@ describe('mergeProcessorData money range bounds', () => {
   });
 
   it('drops the bounds when a single value equals the midpoint of a later range', () => {
-    const [merged] = mergeAttributeRows([{ UID: '7', basic_transfer_value: 22_000 }, ranged]);
+    const [merged] = mergeAttributeRows([ranged, { UID: '7', basic_transfer_value: 22_000 }]);
     expect(merged).not.toHaveProperty('basic_transfer_value_low');
   });
 
@@ -69,7 +84,7 @@ describe('mergeProcessorData money range bounds', () => {
     basic_transfer_value_low: value - 1000
   });
 
-  it('drops the bounds of a value averaged over several statistics rows', () => {
+  it('takes money and its bounds from the newest of several statistics rows', () => {
     const [merged] = mergeProcessorData(
       {
         attributes: [],
@@ -77,11 +92,15 @@ describe('mergeProcessorData money range bounds', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [statRow(10_000), statRow(20_000), statRow(30_000)]
       },
       true
     ) as unknown[];
-    expect(merged).not.toHaveProperty('basic_transfer_value_low');
+    expect(merged).toMatchObject({
+      basic_transfer_value: 30_000,
+      basic_transfer_value_low: 29_000
+    });
   });
 
   it('drops statistics bounds when a normal merge takes the attribute value', () => {
@@ -92,6 +111,7 @@ describe('mergeProcessorData money range bounds', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [ranged]
       },
       false
@@ -101,7 +121,7 @@ describe('mergeProcessorData money range bounds', () => {
   });
 
   it('keeps the bounds of the export the value comes from', () => {
-    const [merged] = mergeAttributeRows([ranged, single]);
+    const [merged] = mergeAttributeRows([single, ranged]);
     expect(merged).toMatchObject(ranged);
   });
 });
@@ -121,6 +141,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           {
             UID: '7',
@@ -170,6 +191,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           { UID: '9', Ast: '2', Mins: '90' },
           { UID: '9', Ast: '3', Mins: '90' }
@@ -193,6 +215,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           { 'OP-KP %': '10', 'OP-KP': '10', 'Pas A': '20', UID: '11' },
           { 'OP-KP %': '10', 'OP-KP': '10', 'Pas A': '20', UID: '11' }
@@ -217,6 +240,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           // First file lacks 'Itc' entirely - it only shows up in file two.
           { UID: '17', Mins: '90', Gls: '1' },
@@ -246,6 +270,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           { UID: '23', Division: 'Premier League', Mins: '90', 'Based In': 'ENG' },
           { UID: '23', Division: 'Premier League', Mins: '90', 'Based In': 'ENG' }
@@ -271,6 +296,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           { UID: '25', Mins: '90', 'Sv %': '' },
           { UID: '25', Mins: '90', 'Sv %': '80' },
@@ -306,6 +332,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [{ UID: '29', Mins: '90' }]
       },
       true
@@ -327,6 +354,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [{ UID: '27', Mins: '90' }]
       },
       true
@@ -350,6 +378,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [{ UID: '19', Mins: '90' }]
       },
       true
@@ -376,6 +405,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           // 'Sv %' only present in the second row. Previously totalMins
           // (180) was used as the denominator for both rows, treating the
@@ -403,6 +433,7 @@ describe('mergeProcessorData', () => {
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
         parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
         stats: [
           { Mins: '90', 'Poss Won/90': '4.00', UID: '13' },
           { Mins: '90', 'Poss Won/90': '6.00', UID: '13' }
@@ -414,5 +445,261 @@ describe('mergeProcessorData', () => {
     // No raw "Poss Won" source exists, so this falls to the generic
     // minutes-weighted-average path: (4*90 + 6*90) / 180 = 5.00.
     expect(merged[0]['Poss Won/90']).toBe('5.00');
+  });
+});
+
+const combine = (
+  stats: Record<string, unknown>[],
+  attributes: Record<string, unknown>[] = [],
+  fileStack: Parameters<typeof mergeProcessorData>[0]['fileStack'] = []
+) =>
+  mergeProcessorData(
+    {
+      attributes,
+      cleanValue: createCleanValue(new Map()),
+      fileStack,
+      parseFeet: () => ({ left: 3, right: 4 }),
+      parsePositions: (position) => [position].filter(Boolean),
+      schemaRegistry,
+      stats
+    },
+    true
+  )[0] as unknown;
+
+describe('mergeProcessorData combine mode by column kind', () => {
+  it('copies text, dates and ids that contain digits', () => {
+    const row = {
+      UID: '1',
+      Mins: 900,
+      Club: 'Schalke 04',
+      basic_club: 'Schalke 04',
+      Klub: 'Schalke 04',
+      basic_dob: '2000-05-13',
+      Division: '2. Bundesliga',
+      basic_uid: '1'
+    };
+    expect(combine([row])).toMatchObject(row);
+  });
+
+  it('sums every raw count under its schema id, English name and file header', () => {
+    const row = {
+      UID: '1',
+      Mins: 900,
+      'Pas A': 1000,
+      statistic_passes_attempted: 1000,
+      Podania: 1000,
+      Drb: 30,
+      'Av Rat': 7
+    };
+    const merged = combine(
+      [row, { ...row, 'Av Rat': 8 }],
+      [],
+      [{ columnMap: { 0: 'statistic_passes_attempted' }, headers: ['Podania'] }]
+    );
+    expect(merged).toMatchObject({
+      Drb: 60,
+      Mins: 1800,
+      Podania: 2000,
+      'Pas A': 2000,
+      statistic_passes_attempted: 2000,
+      'Av Rat': '7.50'
+    });
+  });
+
+  it('lets statistics rows own the statistic columns of a full export', () => {
+    const older = { UID: '1', Mins: 900, Apps: 10, 'Av Rat': 6, Fin: 10 };
+    const newer = { UID: '1', Mins: 900, Apps: 12, 'Av Rat': 8, Fin: 15 };
+    expect(combine([older, newer], [older, newer])).toMatchObject({
+      Apps: 22,
+      'Av Rat': '7.00',
+      Fin: 15
+    });
+  });
+
+  it('recomputes a percentage even when the attribute rows carry it too', () => {
+    const row = { UID: '1', 'Tck R': 10, 'Tck C': 5, 'Tck A': 10 };
+    expect(combine([row, row], [row, row])).toMatchObject({ 'Tck R': '50.0' });
+  });
+
+  it('counts a "-" cell as zero over the minutes of its file', () => {
+    const played = { UID: '1', Mins: 900, Gls: 9, 'Gls/90': 0.9, 'Pas A': 100, 'Ps C': 80 };
+    const blank = { UID: '1', Mins: 900, Gls: '-', 'Gls/90': '-', 'Pas A': '-', 'Ps C': '-' };
+    const merged = combine([
+      { ...played, 'Pas %': 80 },
+      { ...blank, 'Pas %': '-' }
+    ]);
+
+    expect(merged).toMatchObject({ Gls: 9, 'Gls/90': '0.45', 'Pas %': '80.0' });
+    expect(merged).not.toHaveProperty('statMinutes');
+  });
+
+  it('takes attribute rows from the newest file that has a value', () => {
+    const older = { UID: '1', Fin: 10, Club: 'Legia', Fir: 12 };
+    const newer = { UID: '1', Fin: 15, Club: 'Lech', Fir: '-' };
+
+    expect(combine([], [older, newer])).toMatchObject({ Fin: 15, Club: 'Lech', Fir: 12 });
+  });
+
+  it('keeps the shown text only with the value it belongs to', () => {
+    const ranged = { UID: '1', Mins: 900, attribute_pace: 13, attribute_pace_display: '12-14' };
+    const known = { UID: '1', Mins: 900, attribute_pace: 15 };
+    const negative = { statistic_xgp: -1, statistic_xgp_display: '-1.0' };
+
+    expect(combine([], [ranged, known])).not.toHaveProperty('attribute_pace_display');
+    expect(combine([], [known, ranged])).toMatchObject({ attribute_pace_display: '12-14' });
+    expect(combine([ranged, known])).not.toHaveProperty('attribute_pace_display');
+    expect(
+      combine([
+        { ...known, ...negative },
+        { ...known, ...negative }
+      ])
+    ).not.toHaveProperty('statistic_xgp_display');
+  });
+
+  it('takes money and attributes of statistics rows from the newest file', () => {
+    const merged = combine([
+      { UID: '1', Mins: 900, Fin: 10, basic_wage: 100 },
+      { UID: '1', Mins: 900, Fin: 14, basic_wage: 300 }
+    ]);
+
+    expect(merged).toMatchObject({ Fin: 14, basic_wage: 300 });
+  });
+
+  it('keeps a statistic that only the attribute rows carry', () => {
+    expect(combine([], [{ UID: '1', Mins: 900 }])).toMatchObject({ Mins: 900 });
+  });
+
+  it('divides a rate only by the minutes of the rows that carry its total', () => {
+    const merged = combine([
+      { UID: '1', Mins: 900, xG: 9, 'xG/90': 0.9, 'Pas A': 100, 'Ps C': 80, 'Pas %': 80 },
+      { UID: '1', Mins: 900, 'Pas A': 300 }
+    ]);
+    expect(merged).toMatchObject({
+      'Pas %': '80.0',
+      'xG/90': '0.90',
+      statMinutes: { 'Ps C': 900, xG: 900 }
+    });
+  });
+});
+
+const replaceMode = (
+  files: { columnMap: Record<number, string>; row: Record<string, unknown>; type?: string }[]
+) =>
+  mergeProcessorData(
+    {
+      attributes: [],
+      cleanValue: createCleanValue(new Map()),
+      // The stack is newest first.
+      fileStack: files.map(({ columnMap, row, type = 'both' }) => ({
+        columnMap,
+        parsedData: [{ UID: '1', ...row }],
+        type
+      })),
+      parseFeet: () => ({ left: 3, right: 4 }),
+      parsePositions: (position) => [position].filter(Boolean),
+      schemaRegistry,
+      stats: []
+    },
+    false
+  )[0] as unknown;
+
+describe('mergeProcessorData replace mode shown text', () => {
+  const ranged = { attribute_pace: 13, attribute_pace_display: '12-14' };
+
+  it('drops the range text a basic-only file replaces', () => {
+    const merged = replaceMode([
+      { columnMap: { 0: 'basic_club' }, row: { attribute_pace: 15 } },
+      { columnMap: { 0: 'attribute_pace' }, row: ranged }
+    ]);
+
+    expect(merged).toMatchObject({ attribute_pace: 15 });
+    expect(merged).not.toHaveProperty('attribute_pace_display');
+  });
+});
+
+describe('mergeProcessorData with a statistics file above an attribute file', () => {
+  const older = {
+    UID: '1',
+    Mins: 500,
+    Club: 'Legia',
+    basic_transfer_value: 1000,
+    basic_transfer_value_display: '500-1500',
+    basic_transfer_value_high: 1500,
+    basic_transfer_value_low: 500
+  };
+  const newer = { UID: '1', Mins: 900, Club: 'Lech', basic_transfer_value: 2000 };
+  const mergeBoth = (mergeMode: boolean) =>
+    mergeProcessorData(
+      {
+        attributes: [older],
+        cleanValue: createCleanValue(new Map()),
+        // The stack is newest first.
+        fileStack: [
+          { parsedData: [newer], type: 'stats' },
+          { parsedData: [older], type: 'attr' }
+        ],
+        parseFeet: () => ({ left: 3, right: 4 }),
+        parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
+        stats: [newer]
+      },
+      mergeMode
+    )[0] as unknown;
+
+  it.each([
+    ['replace', false],
+    ['combine', true]
+  ])('takes shared columns from the higher file in %s mode', (_mode, mergeMode) => {
+    const merged = mergeBoth(mergeMode);
+
+    expect(merged).toMatchObject({ Mins: 900, Club: 'Lech', basic_transfer_value: 2000 });
+    expect(merged).not.toHaveProperty('basic_transfer_value_low');
+  });
+});
+
+describe('mergeProcessorData companions and blank statistics', () => {
+  it('drops the text of a lower row when the higher one brings the value alone', () => {
+    const merged = replaceMode([
+      { columnMap: { 0: 'attribute_pace' }, row: { attribute_pace: 15 }, type: 'attr' },
+      {
+        columnMap: { 0: 'attribute_pace' },
+        row: { attribute_pace: 13, attribute_pace_display: '12-14' },
+        type: 'stats'
+      }
+    ]);
+
+    expect(merged).toMatchObject({ attribute_pace: 15 });
+    expect(merged).not.toHaveProperty('attribute_pace_display');
+  });
+
+  it('drops the text of a basic-only row once a higher data file replaces the value', () => {
+    const merged = replaceMode([
+      { columnMap: { 0: 'attribute_pace' }, row: { attribute_pace: 15 }, type: 'stats' },
+      {
+        columnMap: { 0: 'basic_club' },
+        row: { attribute_pace: 13, attribute_pace_display: '12-14' }
+      }
+    ]);
+
+    expect(merged).toMatchObject({ attribute_pace: 15 });
+    expect(merged).not.toHaveProperty('attribute_pace_display');
+  });
+
+  it('keeps the range text of a single statistics file in combine mode', () => {
+    const row = {
+      UID: '1',
+      Mins: 900,
+      basic_asking_price: 2000,
+      basic_asking_price_display: '1K - 3K'
+    };
+
+    expect(combine([row])).toMatchObject(row);
+  });
+
+  it('does not leave older goals next to newer minutes of attribute rows', () => {
+    const older = { UID: '1', Mins: 900, Gls: 5 };
+    const newer = { UID: '1', Mins: 1800, Gls: '-' };
+
+    expect(combine([], [older, newer])).toMatchObject({ Mins: 1800, Gls: '-' });
   });
 });

@@ -1330,7 +1330,7 @@
       "count": 1
     },
     "no-restricted-globals": {
-      "count": 11
+      "count": 10
     },
     "no-restricted-properties": {
       "count": 1
@@ -1338,17 +1338,14 @@
     "no-underscore-dangle": {
       "count": 5
     },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
-      "count": 27
+      "count": 26
     },
     "typescript/no-unsafe-argument": {
-      "count": 14
+      "count": 10
     },
     "typescript/no-unsafe-assignment": {
-      "count": 29
+      "count": 28
     },
     "typescript/no-unsafe-call": {
       "count": 5
@@ -1382,13 +1379,13 @@
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 102
+      "count": 98
     },
     "typescript/no-unsafe-call": {
       "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 7
     },
     "typescript/no-unsafe-return": {
       "count": 2
@@ -1471,12 +1468,6 @@
     }
   },
   "src/data/detectFileType.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
       "count": 2
     },
@@ -1487,7 +1478,7 @@
       "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 7
+      "count": 6
     }
   },
   "src/data/getNumericValue.test.ts": {
@@ -1636,26 +1627,20 @@
     "complexity": {
       "count": 1
     },
-    "max-depth": {
-      "count": 14
-    },
     "typescript/no-explicit-any": {
       "count": 14
     },
     "typescript/no-unsafe-argument": {
-      "count": 12
+      "count": 11
     },
     "typescript/no-unsafe-assignment": {
-      "count": 23
+      "count": 17
     },
     "typescript/no-unsafe-member-access": {
-      "count": 65
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
+      "count": 45
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 7
+      "count": 2
     }
   },
   "src/data/normalizeHeader.test.ts": {
@@ -3552,7 +3537,7 @@
       "count": 5
     },
     "typescript/no-unsafe-argument": {
-      "count": 12
+      "count": 11
     },
     "typescript/no-unsafe-assignment": {
       "count": 2

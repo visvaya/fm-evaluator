@@ -84,3 +84,22 @@ describe('deriveProcessorStats', () => {
     expect(player['Team Poss']).toBe('60%');
   });
 });
+
+describe('deriveProcessorStats on a merged player', () => {
+  it('divides a total by the minutes of the files that carry it', () => {
+    const player: Record<string, unknown> = {
+      Mins: '1800',
+      statistic_passes_attempted: 900,
+      statMinutes: { statistic_passes_attempted: 900 }
+    };
+
+    deriveProcessorStats({
+      cleanValue,
+      defaultPossession: 50,
+      getTeamPossession: () => null,
+      player
+    });
+
+    expect(player).toMatchObject({ 'Pas A/90': '90.00', statistic_passes_attempted: 900 });
+  });
+});

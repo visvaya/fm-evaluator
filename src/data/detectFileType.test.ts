@@ -22,22 +22,22 @@ const ATTR_REGISTRY = makeRegistry(
 describe('detectFileType', () => {
   // ── empty / null input ────────────────────────────────────────────────────
 
-  it('returns unknown for null columnMap', () => {
+  it('keeps both kinds for null columnMap', () => {
     const result = detectFileType(null as any, ATTR_REGISTRY);
-    expect(result.type).toBe('unknown');
+    expect(result.type).toBe('both');
     expect(result.totalCount).toBe(0);
   });
 
-  it('returns unknown for empty columnMap', () => {
+  it('keeps both kinds for empty columnMap', () => {
     const result = detectFileType({}, ATTR_REGISTRY);
-    expect(result.type).toBe('unknown');
+    expect(result.type).toBe('both');
   });
 
   // ── basic-only ────────────────────────────────────────────────────────────
 
-  it('returns unknown when only basic columns are mapped', () => {
+  it('keeps both kinds when only basic columns are mapped', () => {
     const result = detectFileType({ 0: 'basic_name' }, ATTR_REGISTRY);
-    expect(result.type).toBe('unknown');
+    expect(result.type).toBe('both');
   });
 
   // ── attribute-only ────────────────────────────────────────────────────────
@@ -130,6 +130,21 @@ describe('detectFileType', () => {
   it('ignores unknown schema ids (not in registry)', () => {
     const result = detectFileType({ 0: 'unknown_column' }, ATTR_REGISTRY);
     expect(result.totalCount).toBe(0);
-    expect(result.type).toBe('unknown');
+    expect(result.type).toBe('both');
+  });
+
+  it('leaves basic columns out of the shares', () => {
+    const ids = ['b0', 'b1', 'b2', 'b3', 'a0', 's0', 'unmapped'];
+    const types = Object.fromEntries(
+      ids.map((id) => [
+        id,
+        id.startsWith('b')
+          ? { category: 'basic', type: 'string' }
+          : { category: 'player', type: id.startsWith('a') ? 'attribute' : 'statistic' }
+      ])
+    );
+    const columns = Object.fromEntries(ids.slice(0, -1).map((id, index) => [index, id]));
+
+    expect(detectFileType(columns, makeRegistry(ids, types)).type).toBe('both');
   });
 });

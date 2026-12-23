@@ -9,6 +9,7 @@ interface FileStackItem {
 interface FileStackProcessor {
   attributes: unknown[];
   fileStack: FileStackItem[];
+  forgetBulkFormatSettings?: () => void;
   parseHTML: (
     html: string,
     forceType?: null | string,
@@ -73,32 +74,55 @@ export function reorderFileStackItems(
   processor.fileStack = nextFileStack;
 }
 
-export async function reparseFileStackItem(
+/**
+ * Parses the file at `index` again and swaps the result into its place. A failed or cancelled
+ * parse leaves the stack as it was.
+ */
+export async function replaceFileStackItem(
   processor: FileStackProcessor,
-  fileMeta: FileStackItem,
+  index: number,
   columnMap?: Record<number, string>
 ) {
-  if (!fileMeta.html) {
+  const previousStack = [...processor.fileStack];
+  const fileMeta = previousStack[index];
+  if (!fileMeta?.html) {
     throw new Error('No file data to parse');
   }
 
-  await processor.parseHTML(
-    fileMeta.html,
-    normalizeParseType(fileMeta.type),
-    false,
-    fileMeta.file ?? null,
-    columnMap ?? null
-  );
+  try {
+    await processor.parseHTML(
+      fileMeta.html,
+      normalizeParseType(fileMeta.type),
+      false,
+      fileMeta.file ?? null,
+      columnMap ?? null
+    );
+  } catch (error) {
+    // "Cancel all" in the format dialog empties the stack before it throws.
+    processor.fileStack = previousStack;
+    throw error;
+  } finally {
+    // "Apply to all" chosen here must not reach the next remap or import.
+    processor.forgetBulkFormatSettings?.();
+  }
+
+  // parseHTML puts the new entry first.
+  const [parsed] = processor.fileStack;
+  if (parsed) {
+    processor.fileStack = previousStack.with(index, parsed);
+  }
+  rebuildFileStackCollections(processor);
 }
 
 export async function rebuildFileStackCollectionsWithFallback(
   processor: FileStackProcessor,
-  onMissingParsedData?: (fileMeta: FileStackItem) => Promise<void> | void
+  onMissingParsedData?: (index: number, fileMeta: FileStackItem) => Promise<void> | void
 ) {
   rebuildFileStackCollections(processor);
 
-  for (const meta of processor.fileStack.toReversed()) {
+  // Reparsing replaces an entry in place, so the indexes stay valid.
+  for (const [index, meta] of [...processor.fileStack.entries()].toReversed()) {
     if (meta?.parsedData) continue;
-    await onMissingParsedData?.(meta);
+    await onMissingParsedData?.(index, meta);
   }
 }

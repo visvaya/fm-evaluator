@@ -63,7 +63,7 @@ const {
   processImportedFilesBatchMock,
   processorMock,
   renderActiveFileStackStateMock,
-  reorderFileStackItemsMock,
+  fileStackReorderMock,
   runAnalysisMock,
   scheduleTableRenderMock
 } = vi.hoisted(() => {
@@ -92,13 +92,14 @@ const {
     }),
     processorMock: {
       attributes: [],
-      detectedFileLanguages: [],
+      detectedFileLanguages: [] as string[],
+      forgetBulkFormatSettings: vi.fn(),
       fileStack: [] as Record<string, unknown>[],
       parseHTML: vi.fn().mockResolvedValue({}),
       stats: []
     },
     renderActiveFileStackStateMock: vi.fn(),
-    reorderFileStackItemsMock: vi.fn(),
+    fileStackReorderMock: vi.fn(),
     runAnalysisMock: vi.fn(),
     scheduleTableRenderMock: vi.fn()
   };
@@ -138,8 +139,8 @@ vi.mock('../ui/fileStackCards', () => ({
   renderFileStackCards: vi.fn(() => '<div class="file-card"></div>')
 }));
 
-vi.mock('../ui/fileStackState', () => ({
-  reorderFileStackItems: reorderFileStackItemsMock
+vi.mock('../ui/fileStack', () => ({
+  fileStack: { reorder: fileStackReorderMock }
 }));
 
 vi.mock('../ui/fileStackUi', () => ({
@@ -238,7 +239,28 @@ describe('handleFiles pagination bridge', () => {
       'file-stack-modal',
       expect.any(Function)
     );
-    expect(reorderFileStackItemsMock).toHaveBeenCalledWith(processorMock, 0, 1);
+    expect(fileStackReorderMock).toHaveBeenCalledWith(0, 1);
+  });
+
+  it('keeps "apply to all" and the detected languages for one batch only', async () => {
+    processorMock.detectedFileLanguages = ['en', 'en'];
+    const calls: unknown[] = [];
+    processorMock.forgetBulkFormatSettings.mockImplementation(() => calls.push('forget'));
+    processImportedFilesBatchMock.mockImplementationOnce(() => {
+      calls.push([...processorMock.detectedFileLanguages]);
+      return Promise.resolve({
+        cancelled: false,
+        errors: [],
+        failedFiles: [],
+        nonRetryableErrors: [],
+        processedCount: 1
+      });
+    });
+    const { handleFiles } = await import('./handleFiles');
+
+    await handleFiles([new File(['<table></table>'], 'one.html')]);
+
+    expect(calls).toEqual(['forget', [], 'forget']);
   });
 
   it('audits the cut cells of the files imported in this run only', async () => {

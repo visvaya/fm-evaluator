@@ -24,6 +24,8 @@ import {
   updatePossessionMapFromText
 } from './possessionUtils';
 
+import type { ColumnSchema } from './mergeStatRows';
+
 const getSettings = () => useSettingsStore.getState().settings;
 
 export class DataProcessor {
@@ -40,7 +42,7 @@ export class DataProcessor {
   languageConfigLoader: any;
 
   mergedData: any[];
-  schemaRegistry: any;
+  schemaRegistry!: ColumnSchema;
   smartHeaderMapper: any;
   statDistributionCache: Map<any, any>;
   stats: any[];
@@ -247,6 +249,7 @@ export class DataProcessor {
         fileStack: this.fileStack,
         parseFeet: (player) => this.parseFeet(player),
         parsePositions: (position) => this.parsePositions(position),
+        schemaRegistry: this.schemaRegistry,
         stats: this.stats
       },
       mergeMode
@@ -266,6 +269,12 @@ export class DataProcessor {
   parseFeet(player) {
     return parseFeet(player);
   }
+  /** "Apply to all" holds until the import batch that set it ends. */
+  forgetBulkFormatSettings() {
+    this.bulkFormatSettings = null;
+    sessionStorage.removeItem('bulkFormatSettings');
+  }
+
   async parseHTML(
     html,
     forceType = null,
@@ -321,27 +330,15 @@ export class DataProcessor {
     const type = result.detectedType || forceType || 'both';
     // Don't convert 'complete' to 'both' - complete files should stay complete
 
-    // Store data based on type
-    if (type === 'both' || type === 'complete') {
-      if (append) {
-        this.attributes.push(...result.data);
-        this.stats.push(...result.data);
-      } else {
-        this.attributes = result.data;
-        this.stats = result.data;
-      }
-    } else if (type === 'attr') {
-      if (append) {
-        this.attributes.push(...result.data);
-      } else {
-        this.attributes = result.data;
-      }
-    } else {
-      if (append) {
-        this.stats.push(...result.data);
-      } else {
-        this.stats = result.data;
-      }
+    // Store data based on type. The collections are replaced, never pushed into: a file typed
+    // 'both' puts the same array in several places, including its file-stack entry.
+    const parsed: unknown[] = result.data;
+    const withRows = (rows: unknown[]) => (append ? [...rows, ...parsed] : parsed);
+    if (type !== 'stats') {
+      this.attributes = withRows(this.attributes);
+    }
+    if (type !== 'attr') {
+      this.stats = withRows(this.stats);
     }
 
     // Create file metadata
@@ -351,6 +348,7 @@ export class DataProcessor {
       detectedLanguage: detectedLanguage,
       file: file,
       formatContext: result.formatContext,
+      headers,
       html: html,
       missingOptional: result.missingOptional || [],
       missingRequired: result.missingRequired || [],
@@ -363,18 +361,11 @@ export class DataProcessor {
 
     this.fileStack.unshift(fileMetadata);
 
-    // Clear bulk settings after processing all files
-    if (sessionStorage.getItem('bulkFormatSettings')) {
-      sessionStorage.removeItem('bulkFormatSettings');
-      this.bulkFormatSettings = null;
-    }
-
     const typeLabels = {
       attr: 'Atrybuty',
       both: 'Niekompletny',
       complete: 'Kompletny',
-      stats: 'Statystyki',
-      unknown: 'Nieznany'
+      stats: 'Statystyki'
     };
     return {
       missingOptional: result.missingOptional || [],

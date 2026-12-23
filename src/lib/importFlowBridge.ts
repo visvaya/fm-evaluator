@@ -8,6 +8,7 @@ import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '@/lib/playerRuntim
 import { markFiltersDirty, store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
 
+import type { MergeMode } from '@/config/engines';
 import type { Player } from '@/ui/types';
 
 const UI_MESSAGE_FALLBACKS = {
@@ -115,6 +116,14 @@ function finalizeImportedData() {
 
 export function continueImportFlowProcessing(): void {
   finalizeImportedData();
+}
+
+export function changeMergeMode(mergeMode: MergeMode): void {
+  useTableStore.getState().setMergeMode(mergeMode);
+  // Loaded files are merged again at once; with none there is nothing to report.
+  if (processor.fileStack.length > 0) {
+    finalizeImportedData();
+  }
 }
 
 export function registerImportFlowBridge() {
