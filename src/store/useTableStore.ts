@@ -231,11 +231,11 @@ export const useTableStore = create<TableState>((set) => ({
       } else {
         nextFilters[id] = nextValues;
       }
-      legacyTableStore.activeFilters = nextFilters;
-      markFiltersDirty();
+      commitLegacyFilterState(nextFilters);
       return {
         activeFilters: nextFilters,
-        compatRevision: state.compatRevision + 1
+        compatRevision: state.compatRevision + 1,
+        currentPage: 1
       };
     })
 }));

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { store as legacyTableStore } from './tableStore';
 import { useTableStore } from './useTableStore';
@@ -140,6 +140,17 @@ describe('useTableStore', () => {
       club: ['Lech'],
       name: 'richardson'
     });
+  });
+
+  it('persists a ticked list filter and returns to the first page', () => {
+    const persist = vi.fn();
+    Object.assign(window, { persistUIState: persist });
+    useTableStore.setState({ currentPage: 3 });
+
+    useTableStore.getState().toggleColumnFilterValue('club', 'Legia');
+
+    expect(persist).toHaveBeenCalledOnce();
+    expect(useTableStore.getState().currentPage).toBe(1);
   });
 
   it('mirrors position filter mode to the legacy store', () => {
