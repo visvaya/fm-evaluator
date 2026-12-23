@@ -9,7 +9,7 @@ import { LdcMissingDialogs } from '@/features/ldc/LdcMissingDialogs';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
 import { useLdcStore } from '@/features/ldc/useLdcStore';
 
-import { addLeagueWithValues, mapMissingLeagues } from './ldcMissing';
+import { addLeagues, addLeagueWithValues, mapMissingLeagues } from './ldcMissing';
 
 const candidate = (name: string) => ({
   countryCode: 'POL',
@@ -22,6 +22,18 @@ const candidate = (name: string) => ({
   suggestedRank: 2,
   suggestedStars: 2
 });
+
+const existingLeague = (name: string, rank: number) => ({
+  inputScore: 0,
+  ldcRaw: 0,
+  multiplier: 1,
+  name,
+  nation: 'Anglia',
+  rank,
+  stars: 3
+});
+const addedLeague = (name: string, rank: number) => ({ name, nation: 'Polska', rank, stars: 3 });
+const leagueOrder = () => ldcSettings.leagues.map((league) => `${league.rank} ${league.name}`);
 
 const undoAndRedo = () => {
   useLdcStore.getState().undo();
@@ -59,6 +71,46 @@ describe('ldcMissing draft history', () => {
     expect(Object.values(loadLeagueMappings())).toContainEqual({
       name: 'Ekstraklasa',
       nation: 'Polska'
+    });
+  });
+
+  describe('position of added leagues', () => {
+    beforeEach(() => {
+      ldcSettings.leagues = [
+        existingLeague('A', 1),
+        existingLeague('B', 2),
+        existingLeague('C', 3)
+      ];
+    });
+
+    it('puts an added league at the rank it was given', () => {
+      addLeagueWithValues('New', 'Polska', 3, 2);
+
+      expect(leagueOrder()).toEqual(['1 A', '2 New', '3 B', '4 C']);
+    });
+
+    it('gives each of several added leagues its rank, whatever their order', () => {
+      addLeagues([addedLeague('Fourth', 4), addedLeague('First', 1)]);
+
+      expect(leagueOrder()).toEqual(['1 First', '2 A', '3 B', '4 Fourth', '5 C']);
+    });
+
+    it('keeps leagues sharing a rank next to each other in the given order', () => {
+      addLeagues([addedLeague('X', 2), addedLeague('Y', 2)]);
+
+      expect(leagueOrder()).toEqual(['1 A', '2 X', '3 Y', '4 B', '5 C']);
+    });
+
+    it('puts ranks above the league count last, lowest rank first', () => {
+      addLeagues([addedLeague('Far', 90), addedLeague('Near', 40)]);
+
+      expect(leagueOrder()).toEqual(['1 A', '2 B', '3 C', '4 Near', '5 Far']);
+    });
+
+    it('treats a rank below one as the first place', () => {
+      addLeagueWithValues('New', 'Polska', 3, -5);
+
+      expect(leagueOrder()).toEqual(['1 New', '2 A', '3 B', '4 C']);
     });
   });
 

@@ -185,8 +185,8 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
             Użyj tych samych wartości dla wszystkich
           </label>
           <p className="mt-2 text-xs text-text-muted">
-            Po włączeniu wszystkie dodawane ligi dostaną ten sam rank i, w modelu koszykowym, tę
-            samą liczbę gwiazdek.
+            Wpisane tu wartości dotyczą wszystkich dodawanych lig: od podanego ranku zajmą kolejne
+            miejsca, a w modelu koszykowym dostaną tę samą liczbę gwiazdek.
           </p>
           <div className="mt-2 flex gap-2">
             {ldcSettings.model === 'basket' ? (
