@@ -110,6 +110,19 @@ describe('calculateScoresData', () => {
     vi.clearAllMocks();
   });
 
+  it('leaves the user threshold empty when it computes the adaptive one', () => {
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+
+    calculateScoresData(
+      makeParams({ isFirstCalculation: true, mergedData: [makePlayer('a', 500)] })
+    );
+
+    const { adaptiveMinMins, minMins } = useSettingsStore.getState().settings;
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+    expect(adaptiveMinMins).toBe(150);
+    expect(minMins).toBeNull();
+  });
+
   it('drops distributions cached by an earlier run', () => {
     const statDistributionCache = new Map([['GK', {}]]);
     const filterDistributionCache = new Map([['GK', {}]]);
