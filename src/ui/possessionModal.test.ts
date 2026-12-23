@@ -6,6 +6,10 @@ vi.mock('@/features/legacyRuntime/legacyActionAttributes', () => ({
   legacyResultActionAttrs: () => ''
 }));
 
+vi.mock('../storage/db', () => ({
+  saveSettings: vi.fn(() => Promise.resolve())
+}));
+
 vi.mock('../lib/legacyActionBridge', () => ({
   rerunCurrentAnalysis: vi.fn()
 }));
@@ -45,9 +49,13 @@ vi.mock('../ocr/ocrWorkerPool', () => ({
 }));
 
 import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
+import { useSettingsStore } from '@/store/useSettingsStore';
 import { useTableStore } from '@/store/useTableStore';
 
+import { saveSettings } from '../storage/db';
+
 import { renderPossessionClubList } from './possessionClubList';
+import { bindPossessionModalListeners } from './possessionModal';
 
 describe('possessionModal', () => {
   beforeEach(() => {
@@ -66,6 +74,16 @@ describe('possessionModal', () => {
       analysisReady: false,
       data: []
     });
+  });
+
+  it('saves the default possession to the settings record on Save', () => {
+    document.body.innerHTML = `<div id="possession-modal"></div><button id="possession-save"></button>`;
+    useSettingsStore.getState().applySettings({ defaultPossession: 62 });
+    bindPossessionModalListeners();
+
+    document.querySelector<HTMLButtonElement>('#possession-save')?.click();
+
+    expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ defaultPossession: 62 }));
   });
 
   it('renders clubs from shared runtime rows before analysis', () => {

@@ -13,6 +13,7 @@ import {
   setOcrAreas,
   setPendingFiles
 } from '../ocr/ocrSettings';
+import { saveSettings } from '../storage/db';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import {
@@ -231,6 +232,10 @@ export function bindPossessionModalListeners(): void {
 
   document.querySelector('#possession-save')?.addEventListener('click', () => {
     persistUIState();
+    // The default possession lives in the settings record, not in the UI state.
+    void saveSettings(useSettingsStore.getState().settings).catch((error: unknown) =>
+      console.warn('[Possession] Failed to save settings', error)
+    );
     initialPossessionSnapshot = getPossessionSnapshot();
     document.querySelector('#possession-modal')?.classList.add('hidden');
     if (hasAnalyzedPlayerRows()) {
