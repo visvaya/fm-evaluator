@@ -236,4 +236,17 @@ describe('useLdcStore', () => {
     expect(useLdcStore.getState().settings.alphaBasket).toBe(1.7);
     expect(ldcSettings.alphaBasket).toBe(1.7);
   });
+  it('gives ids to leagues that legacy code adds without one', async () => {
+    ldcSettings.leagues = [
+      makeLeague({ id: 'ldc-league-1', name: 'A' }),
+      makeLeague({ name: 'B' }),
+      makeLeague({ name: 'C' })
+    ];
+
+    await useLdcStore.getState().syncFromLegacy();
+
+    const ids = ldcSettings.leagues.map((league) => league.id);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(3);
+  });
 });

@@ -324,11 +324,11 @@ describe('LdcModalCompat', () => {
     expect(ldcSettings.leagues.at(-1)?.stars).toBe(4);
     expect(container.querySelectorAll('#ldc-leagues-tbody tr')).toHaveLength(3);
     const addedInput = container.querySelector<HTMLInputElement>(
-      'input[data-field="name"][data-row-id^="ldc-ui-"]'
+      'input[data-field="name"][data-row-id^="ldc-league-"]'
     );
     expect(addedInput).not.toBeNull();
     const addedStarsInput = container.querySelector<HTMLInputElement>(
-      'input[data-field="stars"][data-row-id^="ldc-ui-"]'
+      'input[data-field="stars"][data-row-id^="ldc-league-"]'
     );
     expect(addedStarsInput?.defaultValue).toBe('4');
   });

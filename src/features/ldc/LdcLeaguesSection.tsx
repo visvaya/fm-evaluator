@@ -8,6 +8,7 @@ import { calculateLDC } from '@/ui/ldcModal';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
 
 import { buildLdcIssueGroups } from './ldcIssues';
+import { createLeagueId } from './ldcLeagueIds';
 import { LdcLeaguesBulkActions } from './LdcLeaguesBulkActions';
 import { LdcLeaguesTable } from './LdcLeaguesTable';
 import { LdcLeaguesToolbar } from './LdcLeaguesToolbar';
@@ -27,16 +28,7 @@ import type { LdcIssue } from './ldcIssues';
 
 const VIRTUALIZATION_THRESHOLD = 120;
 const ROW_ESTIMATE = 44;
-const clientLeagueIdState = {
-  next: 1
-};
 type LeagueEditableField = 'name' | 'nation' | 'rank' | 'stars';
-
-function createClientLeagueId() {
-  const nextId = `ldc-ui-${clientLeagueIdState.next}`;
-  clientLeagueIdState.next += 1;
-  return nextId;
-}
 
 function getLastLeagueStarsValue() {
   const lastLeague = ldcSettings.leagues.at(-1);
@@ -411,7 +403,7 @@ export function LdcLeaguesSection() {
         ).find((candidate) => !existingNames.has(candidate)) ??
         `${baseName} ${existingNames.size + 1}`)
       : baseName;
-    const nextLeagueId = createClientLeagueId();
+    const nextLeagueId = createLeagueId();
 
     setSearchTerm('');
     setLeagueFilter('all');

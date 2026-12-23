@@ -17,6 +17,7 @@ import { convertLeaguesForModel } from '@/computing/ldcModelConversion';
 import { checkOrderConsistency, findLeaguesWithSameLDC } from '@/computing/ldcUtils';
 import { DEFAULT_LDC_SETTINGS, ldcSettings } from '@/config/ldcConfig';
 
+import { createLeagueId } from './ldcLeagueIds';
 import {
   buildPersistedLdcSettingsPayload,
   loadPersistedLdcSettings,
@@ -100,16 +101,6 @@ function cloneSettings(settings: LDCSettings): LDCSettings {
     ...settings,
     leagues: clone(settings.leagues)
   };
-}
-
-const leagueIdState = {
-  next: 1
-};
-
-function createLeagueId() {
-  const leagueId = `ldc-league-${leagueIdState.next}`;
-  leagueIdState.next += 1;
-  return leagueId;
 }
 
 function normalizeLeagues(leagues: LeagueData[]) {
@@ -478,6 +469,8 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
   },
   settings: cloneSettings(DEFAULT_LDC_SETTINGS),
   syncFromLegacy: async ({ persist, pushHistory: shouldPushHistory = true } = {}) => {
+    // Loaders and legacy actions add leagues without ids; rows are edited by id.
+    ldcSettings.leagues = normalizeLeagues(ldcSettings.leagues);
     const settings = readLegacySettings();
     const mappings = clone(loadLeagueMappings());
     const computed = {
