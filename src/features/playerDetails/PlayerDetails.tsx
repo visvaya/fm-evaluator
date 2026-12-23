@@ -25,6 +25,9 @@ export const PlayerDetails = () => {
   }
 
   const model = getPlayerDetailsModel(player);
+  // The best-role view describes each player by their own role: compare within that role.
+  const comparisonRole =
+    (currentPosition === 'BEST' && player.bestRole?.role?.split('/')[0]) || currentPosition;
 
   const handleClose = () => {
     setSelectedPlayerId(null);
@@ -70,7 +73,7 @@ export const PlayerDetails = () => {
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <RoleRequirementsSection
               comparisonRuntime={comparisonRuntime}
-              currentPosition={currentPosition}
+              currentPosition={comparisonRole}
               model={model}
               player={player}
             />
@@ -80,13 +83,13 @@ export const PlayerDetails = () => {
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <AttributeAnalysisSection
               comparisonRuntime={comparisonRuntime}
-              currentPosition={currentPosition}
+              currentPosition={comparisonRole}
               model={model}
               player={player}
             />
             <StatisticsAnalysisSection
               comparisonRuntime={comparisonRuntime}
-              currentPosition={currentPosition}
+              currentPosition={comparisonRole}
               model={model}
               player={player}
             />

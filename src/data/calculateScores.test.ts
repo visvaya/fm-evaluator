@@ -3,6 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../config/settingsModel';
 import { useSettingsStore } from '../store/useSettingsStore';
 
+interface MockEntryParams {
+  attrScore: number;
+  isLow: boolean;
+  name: string;
+  statScore: number;
+  totalStatWeight: number;
+}
+
 // ── Mock heavy dependencies ───────────────────────────────────────────────────
 
 vi.mock('../computing/ldc', () => ({
@@ -28,8 +36,7 @@ vi.mock('../config/settings', () => ({
 }));
 
 vi.mock('./bestRoleSelection', () => ({
-  buildPlayerBestRoleDetails: vi.fn(() => ({})),
-  inferMostCommonPrimaryRole: vi.fn(() => 'GK'),
+  buildPlayerBestRoleDetails: vi.fn(() => new Map()),
   normalizeRoleScoresMap: vi.fn()
 }));
 
@@ -62,13 +69,14 @@ vi.mock('./roleDistributions', () => ({
 }));
 
 vi.mock('./scorePostProcessing', () => ({
-  buildCalculatedScoreEntry: vi.fn((params) => ({
+  buildCalculatedScoreEntry: vi.fn((params: MockEntryParams) => ({
     name: params.name,
     attrScore: params.attrScore,
     statScore: params.statScore,
     isLow: params.isLow,
     hasManyMissing: false,
     dataCategory: 'Pełne dane',
+    hasStat: params.totalStatWeight > 0,
     totalScore: params.attrScore + params.statScore
   })),
   applyBestRoleViewScores: vi.fn(),
@@ -79,8 +87,10 @@ vi.mock('./scorePostProcessing', () => ({
 
 import { applyLDCToStats, restoreOriginalStats } from '../computing/ldc';
 
+import { buildPlayerBestRoleDetails, type BestRoleDetails } from './bestRoleSelection';
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
 import { calculateScoresData } from './calculateScores';
+import { computeStatScore } from './computeStatScore';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -100,7 +110,28 @@ function makeParams(overrides: Partial<Parameters<typeof calculateScoresData>[0]
 }
 
 function makePlayer(name: string, mins = 500) {
-  return { Name: name, Mins: mins };
+  return { Name: name, Mins: mins, Position: 'GK' };
+}
+
+function bestRole(role: string): BestRoleDetails {
+  const score = 10;
+  return {
+    attrRole: role,
+    attrScore: score,
+    primaryRoleScore: {
+      attrScore: score,
+      hasAttr: true,
+      hasStat: true,
+      role,
+      statScore: score,
+      totalScore: score
+    },
+    role,
+    statRole: role,
+    statScore: score,
+    totalRole: role,
+    totalScore: score
+  };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -108,6 +139,78 @@ function makePlayer(name: string, mins = 500) {
 describe('calculateScoresData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('advises no purchase or scouting when nobody has a stat score', () => {
+    const noStats = {
+      missingStatCount: 1,
+      rangeStatCount: 0,
+      sD: [],
+      sScore: 0,
+      totalStatWeight: 0
+    };
+    vi.mocked(computeStatScore).mockReturnValueOnce(noStats).mockReturnValueOnce(noStats);
+
+    const { calculatedScores } = calculateScoresData(
+      makeParams({ mergedData: [makePlayer('a'), makePlayer('b')] })
+    );
+
+    expect(calculatedScores).toMatchObject([{ suggestion: 'Śledź' }, { suggestion: 'Śledź' }]);
+  });
+
+  it('ranks only goalkeepers for the goalkeeper role', () => {
+    const { calculatedScores } = calculateScoresData(
+      makeParams({
+        mergedData: [makePlayer('keeper'), { ...makePlayer('striker'), Position: 'ST' }]
+      })
+    );
+
+    expect(calculatedScores).toMatchObject([{ name: 'keeper' }]);
+  });
+
+  it('describes each player by their own best role in the best-role view', () => {
+    vi.mocked(buildPlayerBestRoleDetails).mockReturnValueOnce(
+      new Map([
+        ['1', bestRole('DC')],
+        ['2', bestRole('GK/MC')]
+      ])
+    );
+
+    calculateScoresData(
+      makeParams({
+        position: 'BEST',
+        mergedData: [
+          { ...makePlayer('a'), UID: '1' },
+          { ...makePlayer('b'), UID: '2' }
+        ]
+      })
+    );
+
+    const roles = vi.mocked(computeStatScore).mock.calls.map((call) => call[2].position);
+    expect(roles).toEqual(['DC', 'GK']);
+  });
+
+  it('leaves the user threshold empty when it computes the adaptive one', () => {
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+
+    calculateScoresData(
+      makeParams({ isFirstCalculation: true, mergedData: [makePlayer('a', 500)] })
+    );
+
+    const { adaptiveMinMins, minMins } = useSettingsStore.getState().settings;
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+    expect(adaptiveMinMins).toBe(150);
+    expect(minMins).toBeNull();
+  });
+
+  it('drops distributions cached by an earlier run', () => {
+    const statDistributionCache = new Map([['GK', {}]]);
+    const filterDistributionCache = new Map([['GK', {}]]);
+
+    calculateScoresData(makeParams({ filterDistributionCache, statDistributionCache }));
+
+    expect(statDistributionCache.size).toBe(0);
+    expect(filterDistributionCache.size).toBe(0);
   });
 
   // ── guard: empty position ─────────────────────────────────────────────────

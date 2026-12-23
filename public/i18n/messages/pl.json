@@ -69,7 +69,7 @@
     "analysis_failed": "Analiza nie powiodła się.",
     "analysis_in_progress": "Analizowanie roli {position} silnikiem {engine}...",
     "analysis_rendered_rows": "Wyświetlono {count} wierszy zawodników.",
-    "analysis_zero_rows_fallback": "Wczytano {count} wierszy zawodników. Automatyczna analiza dla roli {position} zwróciła 0 wyników, więc pokazano zaimportowaną tabelę.",
+    "analysis_zero_rows_fallback": "Wczytano {count} wierszy zawodników. Analiza dla roli {position} zwróciła 0 wyników, więc pokazano zaimportowaną tabelę.",
     "analyze": "Analizuj",
     "app_name": "FM Evaluator",
     "attribute_analysis": "Analiza atrybutów",

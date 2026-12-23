@@ -1,6 +1,9 @@
 /* eslint-disable sonarjs/cognitive-complexity, sonarjs/no-duplicated-branches */
 import { POSITION_FILTERS } from '../config/scoreConfig';
 
+import { isSkippedStat } from './computeStatScore';
+import { isInRoleGroup } from './roleGroup';
+
 interface EnsureRoleDistributionsArgs {
   cleanValue: (value: unknown) => any;
   filterDistributionCache?: Map<any, any>;
@@ -8,6 +11,8 @@ interface EnsureRoleDistributionsArgs {
   mergedData: any[];
   role: string;
   statDistributionCache: Map<any, any>;
+  /** Players with fewer minutes do not shape the distributions; null keeps everyone. */
+  threshold: null | number;
 }
 
 export function ensureRoleDistributions({
@@ -16,19 +21,26 @@ export function ensureRoleDistributions({
   keyStats,
   mergedData,
   role,
-  statDistributionCache
+  statDistributionCache,
+  threshold
 }: EnsureRoleDistributionsArgs) {
-  const filteredData =
-    role === 'GK'
-      ? mergedData.filter((player) => player.Position === 'GK')
-      : mergedData.filter((player) => player.Position !== 'GK');
+  // Built only on a cache miss: this runs for every player and role.
+  let cachedPool: Record<string, unknown>[] | undefined;
+  const pool = () =>
+    (cachedPool ??= mergedData.filter(
+      (player: Record<string, unknown> & { Mins?: unknown }): player is Record<string, unknown> =>
+        isInRoleGroup(player, role) &&
+        (threshold === null || (cleanValue(player.Mins) ?? 0) >= threshold)
+    ));
 
+  // A row that scoring skips for a stat does not shape its distribution either.
   let statDist = statDistributionCache.get(role);
   if (!statDist) {
     statDist = {};
     keyStats.forEach((key) => {
       const vals = [];
-      for (const filteredDatum of filteredData) {
+      for (const filteredDatum of pool()) {
+        if (isSkippedStat(key, filteredDatum, cleanValue)) continue;
         const v = cleanValue(filteredDatum[key]);
         if (v !== null && !isNaN(v)) {
           vals.push(v);
@@ -74,7 +86,8 @@ export function ensureRoleDistributions({
     const filters = POSITION_FILTERS[role] || {};
     for (const [filterKey] of Object.entries(filters)) {
       const vals = [];
-      for (const filteredDatum of filteredData) {
+      for (const filteredDatum of pool()) {
+        if (isSkippedStat(filterKey, filteredDatum, cleanValue)) continue;
         const v = cleanValue(filteredDatum[filterKey]);
         if (v !== null && !isNaN(v)) {
           vals.push(v);
@@ -89,5 +102,5 @@ export function ensureRoleDistributions({
     filterDistributionCache.set(role, filterDist);
   }
 
-  return { filteredData, filterDist, statDist };
+  return { filterDist, statDist };
 }

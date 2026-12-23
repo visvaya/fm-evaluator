@@ -1122,7 +1122,7 @@
   },
   "src/data/bestRoleSelection.ts": {
     "typescript/no-explicit-any": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
@@ -1198,11 +1198,8 @@
     }
   },
   "src/data/calculateScores.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
     "typescript/no-unsafe-member-access": {
-      "count": 11
+      "count": 5
     }
   },
   "src/data/calculateScores.ts": {
@@ -1213,13 +1210,13 @@
       "count": 13
     },
     "typescript/no-unsafe-argument": {
-      "count": 9
+      "count": 8
     },
     "typescript/no-unsafe-assignment": {
-      "count": 19
+      "count": 17
     },
     "typescript/no-unsafe-member-access": {
-      "count": 57
+      "count": 56
     },
     "typescript/no-unsafe-return": {
       "count": 1
@@ -1234,17 +1231,11 @@
     }
   },
   "src/data/calculateScoresForAllRoles.ts": {
-    "complexity": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
       "count": 5
     },
     "typescript/no-unsafe-assignment": {
-      "count": 8
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 4
     }
   },
   "src/data/computeAttributeScore.test.ts": {
@@ -1272,18 +1263,9 @@
     },
     "typescript/no-explicit-any": {
       "count": 1
-    },
-    "vitest/no-conditional-expect": {
-      "count": 3
     }
   },
   "src/data/computeStatScore.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "sonarjs/no-duplicated-branches": {
-      "count": 2
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -1291,13 +1273,10 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 22
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 1
     }
   },
   "src/data/computeStructureHash.test.ts": {
@@ -1379,7 +1358,7 @@
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 98
+      "count": 97
     },
     "typescript/no-unsafe-call": {
       "count": 3
@@ -1777,7 +1756,7 @@
       "count": 23
     },
     "typescript/no-unsafe-member-access": {
-      "count": 11
+      "count": 7
     }
   },
   "src/data/scorePostProcessing.test.ts": {
@@ -1799,7 +1778,7 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-call": {
       "count": 1
@@ -2361,9 +2340,6 @@
     }
   },
   "src/hooks/useDataBoundary.ts": {
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -2550,18 +2526,6 @@
     }
   },
   "src/lib/importFlowBridge.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 17
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -2630,11 +2594,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3
-    }
-  },
-  "src/lib/playerRowsRuntime.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
     }
   },
   "src/lib/playerRuntimeCache.ts": {
@@ -3992,7 +3951,7 @@
   },
   "src/ui/possessionClubList.ts": {
     "typescript/no-unsafe-assignment": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-call": {
       "count": 7
@@ -4061,16 +4020,13 @@
   },
   "src/ui/possessionModal.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
+      "count": 4
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 4
     }
   },
   "src/ui/possessionModal.ts": {

@@ -768,6 +768,22 @@ describe('table.ts', () => {
       expect(html).toContain('Deep-Lying Playmaker');
     });
 
+    it.each(['statScore', 'attrScore'])('labels %s with the role it was scored for', (id) => {
+      const html = buildRowHtml({
+        columns: [makeColumn({ id, name: id })],
+        isBestModeActive: true,
+        pinnedColumns: [],
+        player: makePlayer({
+          bestRole: { attrRole: 'DM', role: 'DC/MC', statRole: 'DM' },
+          [id]: 12.5
+        }),
+        rowIndex: 0
+      });
+
+      expect(html).toContain('DC');
+      expect(html).not.toContain('DM');
+    });
+
     it('should render totalScore as bar in non-BEST mode', () => {
       const html = buildRowHtml({
         columns: [makeColumn({ id: 'totalScore', name: 'Total' })],

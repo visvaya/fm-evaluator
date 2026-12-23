@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { defaultSettings } from '../config/settingsModel';
+import { useSettingsStore } from '../store/useSettingsStore';
+
 import { deriveProcessorStats } from './deriveStats';
 
 function cleanValue(value: unknown) {
@@ -13,6 +16,15 @@ function cleanValue(value: unknown) {
 
   const parsed = Number(value);
   return Number.isNaN(parsed) ? value : parsed;
+}
+
+function derive(player: Record<string, unknown>) {
+  deriveProcessorStats({
+    cleanValue,
+    defaultPossession: 50,
+    getTeamPossession: () => null,
+    player
+  });
 }
 
 describe('deriveProcessorStats', () => {
@@ -82,6 +94,75 @@ describe('deriveProcessorStats', () => {
     expect(player['PAdj Blk']).toBe('1.88');
     expect(player['PAdj Pres A']).toBe('12.50');
     expect(player['Team Poss']).toBe('60%');
+  });
+
+  it('computes Save Efficiency from the save types, not from the save percentage', () => {
+    const player: Record<string, unknown> = {
+      Mins: '90',
+      Conc: '1',
+      Svh: '1',
+      Svt: '1',
+      Svp: '2',
+      statistic_goals_conceded: '1',
+      statistic_saves_held: '1',
+      statistic_saves_tipped: '1',
+      statistic_saves_parried: '2'
+    };
+
+    deriveProcessorStats({
+      cleanValue,
+      defaultPossession: 50,
+      getTeamPossession: () => null,
+      player
+    });
+
+    expect(player['Sv %']).toBe('80.0');
+    expect(player['Save Efficiency']).toBe('1.75');
+  });
+
+  it('recomputes its own fields when the penalty xG factor changes', () => {
+    const player: Record<string, unknown> = {
+      Mins: '90',
+      xG: '1.50',
+      Pens: '1',
+      Gls: '2',
+      Shots: '4'
+    };
+    derive(player);
+    expect(player['NP-xG/90']).toBe('0.74');
+
+    useSettingsStore.getState().applySettings({ penaltyXGFactor: 1 });
+    derive(player);
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+
+    expect(player['NP-xG/90']).toBe('0.50');
+    expect(player['NP-Gls-NP-xG/90']).toBe('1.50');
+    expect(player['Non-pen xGC']).toBe('0.50');
+    expect(player['Non-pen xGC/90']).toBe('0.50');
+  });
+
+  it('keeps imported values of derivable fields', () => {
+    const player: Record<string, unknown> = { Mins: '90', xG: '1.50', 'NP-xG/90': '0.11' };
+    derive(player);
+    derive(player);
+
+    expect(player['NP-xG/90']).toBe('0.11');
+  });
+
+  it('adjusts derived per-90 values for possession on the first run', () => {
+    const player: Record<string, unknown> = { Mins: '180', 'Pres A': '20' };
+
+    derive(player);
+
+    expect(player['PAdj Pres A']).toBe('10.00');
+  });
+
+  it('leaves the duel win rate empty below the minimum attempts', () => {
+    const player: Record<string, unknown> = { Mins: '180', 'Hdrs A': '3', 'Tck A': '4' };
+
+    derive(player);
+
+    expect(player['Duels Win %']).toBeUndefined();
   });
 });
 
