@@ -110,7 +110,8 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
     keyStats,
     mergedData,
     role: actualPosition,
-    statDistributionCache
+    statDistributionCache,
+    threshold
   });
   const coeffs = ATTRIBUTE_COEFFS[engine][actualPosition] || {};
   const reqAttrKeys = Object.keys(coeffs);

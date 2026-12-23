@@ -1777,7 +1777,7 @@
       "count": 23
     },
     "typescript/no-unsafe-member-access": {
-      "count": 11
+      "count": 9
     }
   },
   "src/data/scorePostProcessing.test.ts": {

@@ -8,6 +8,8 @@ interface EnsureRoleDistributionsArgs {
   mergedData: any[];
   role: string;
   statDistributionCache: Map<any, any>;
+  /** Players with fewer minutes do not shape the distributions; null keeps everyone. */
+  threshold: null | number;
 }
 
 export function ensureRoleDistributions({
@@ -16,19 +18,24 @@ export function ensureRoleDistributions({
   keyStats,
   mergedData,
   role,
-  statDistributionCache
+  statDistributionCache,
+  threshold
 }: EnsureRoleDistributionsArgs) {
-  const filteredData =
-    role === 'GK'
-      ? mergedData.filter((player) => player.Position === 'GK')
-      : mergedData.filter((player) => player.Position !== 'GK');
+  // Built only on a cache miss: this runs for every player and role.
+  let cachedPool: Record<string, unknown>[] | undefined;
+  const pool = () =>
+    (cachedPool ??= mergedData.filter(
+      (player): player is Record<string, unknown> =>
+        (player.Position === 'GK') === (role === 'GK') &&
+        (threshold === null || (cleanValue(player.Mins) ?? 0) >= threshold)
+    ));
 
   let statDist = statDistributionCache.get(role);
   if (!statDist) {
     statDist = {};
     keyStats.forEach((key) => {
       const vals = [];
-      for (const filteredDatum of filteredData) {
+      for (const filteredDatum of pool()) {
         const v = cleanValue(filteredDatum[key]);
         if (v !== null && !isNaN(v)) {
           vals.push(v);
@@ -74,7 +81,7 @@ export function ensureRoleDistributions({
     const filters = POSITION_FILTERS[role] || {};
     for (const [filterKey] of Object.entries(filters)) {
       const vals = [];
-      for (const filteredDatum of filteredData) {
+      for (const filteredDatum of pool()) {
         const v = cleanValue(filteredDatum[filterKey]);
         if (v !== null && !isNaN(v)) {
           vals.push(v);
@@ -89,5 +96,5 @@ export function ensureRoleDistributions({
     filterDistributionCache.set(role, filterDist);
   }
 
-  return { filteredData, filterDist, statDist };
+  return { filterDist, statDist };
 }

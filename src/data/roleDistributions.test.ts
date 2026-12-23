@@ -49,7 +49,8 @@ describe('ensureRoleDistributions', () => {
       keyStats: ['NP-xG/90', 'Pas %'],
       mergedData,
       role: 'STC',
-      statDistributionCache
+      statDistributionCache,
+      threshold: null
     });
 
     expect(result.statDist['NP-xG/90']).toEqual(
@@ -79,10 +80,30 @@ describe('ensureRoleDistributions', () => {
       keyStats: ['NP-xG/90'],
       mergedData: [{ Position: 'STC', 'NP-xG/90': '0.20' }],
       role: 'STC',
-      statDistributionCache
+      statDistributionCache,
+      threshold: null
     });
 
     expect(result.statDist).toBe(statDist);
     expect(result.filterDist).toBe(filterDist);
+  });
+
+  it('leaves players below the minutes threshold out of the distributions', () => {
+    const result = ensureRoleDistributions({
+      cleanValue,
+      filterDistributionCache: new Map(),
+      keyStats: ['Shot/90'],
+      mergedData: [
+        { Position: 'STC', Mins: 900, 'Shot/90': 1 },
+        { Position: 'STC', Mins: 900, 'Shot/90': 2 },
+        { Position: 'STC', Mins: 10, 'Shot/90': 30 }
+      ],
+      role: 'STC',
+      statDistributionCache: new Map(),
+      threshold: 450
+    });
+
+    expect(result.statDist).toMatchObject({ 'Shot/90': { median: 2 } });
+    expect(result.filterDist).toMatchObject({ 'Shot/90': { values: [1, 2] } });
   });
 });

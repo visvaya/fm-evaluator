@@ -64,7 +64,8 @@ export function calculateScoresForAllRolesData({
           keyStats,
           mergedData,
           role,
-          statDistributionCache
+          statDistributionCache,
+          threshold
         });
 
         keyStats.forEach((k, idx) => {
