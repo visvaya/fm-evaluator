@@ -237,9 +237,34 @@ describe('handleFiles import flow', () => {
     });
   });
 
-  it('starts a second selection only after the running one ends and refuses a loaded name', async () => {
+  it('refuses a file whose import of the same name is still running', async () => {
     const first = new File(['<table></table>'], 'players.html', { type: 'text/html' });
     const again = new File(['<table></table>'], 'players.html', { type: 'text/html' });
+    const firstParse = Promise.withResolvers<unknown>();
+    processorMock.parseHTML = vi
+      .fn()
+      .mockImplementationOnce(() => firstParse.promise)
+      .mockResolvedValue({ type: 'attr' });
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    const firstRun = handleFiles([first]);
+    await vi.waitFor(() => {
+      expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    });
+    await handleFiles([again]);
+
+    expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
+      kind: 'error'
+    });
+    firstParse.resolve({ type: 'attr' });
+    await firstRun;
+  });
+
+  it('parses a second selection only after the running one, appending to it', async () => {
+    const first = new File(['<table></table>'], 'players.html', { type: 'text/html' });
     const other = new File(['<table></table>'], 'other.html', { type: 'text/html' });
     const firstParse = Promise.withResolvers<unknown>();
     processorMock.parseHTML = vi
@@ -250,26 +275,20 @@ describe('handleFiles import flow', () => {
         return { type: 'attr' };
       });
     (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
-    const { handleFiles, useTableStore } = await loadImportFlow();
+    const { handleFiles } = await loadImportFlow();
 
     const firstRun = handleFiles([first]);
-    const secondRun = handleFiles([again, other]);
+    const secondRun = handleFiles([other]);
     await vi.waitFor(() => {
       expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
     });
     firstParse.resolve(undefined);
     await Promise.all([firstRun, secondRun]);
 
-    expect(processorMock.parseHTML.mock.calls.map((call) => call[3] as unknown)).toEqual([
-      first,
-      other
+    expect(processorMock.parseHTML.mock.calls.map((call) => call[2] as unknown)).toEqual([
+      false,
+      true
     ]);
-    // The second run sees the first file as loaded, so it appends instead of replacing it.
-    expect(processorMock.parseHTML.mock.calls[1]?.[2]).toBe(true);
-    expect(useTableStore.getState().importStatus).toMatchObject({
-      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
-      kind: 'success'
-    });
   });
 
   it('imports every picked file when the caller clears its live list', async () => {

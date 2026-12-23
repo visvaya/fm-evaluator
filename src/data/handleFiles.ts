@@ -45,37 +45,43 @@ function auditCutCells(importedNames: ReadonlySet<string>): void {
 const FILE_SIZE_LIMIT_MIB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
 
 let failedFiles: File[] = [];
-// Runs are serialized: two overlapping imports would each decide from a stack the other is about to
-// change (a second one would replace the first one's players).
-let importQueue: Promise<unknown> = Promise.resolve();
+// Names of files whose import is still running (for example waiting for a format choice). A second
+// selection of the same file counts as a duplicate until the first import ends.
+const fileNamesInImport = new Set<string>();
+// Parsing is serialized: two overlapping batches would each decide from a stack the other is about to
+// change, and the second would replace the first one's players. Refusals are still reported at once.
+let parseQueue: Promise<unknown> = Promise.resolve();
 
-/** Checks a name against loaded files and this run's earlier ones and claims it when it is free. */
+/** Checks a name against loaded and running imports and claims it for this run when it is free. */
 function isNameDuplicateOrClaim(
   name: string,
   loadedNames: ReadonlySet<string | undefined>,
-  claimedNames: Set<string>
+  claimedNames: string[]
 ): boolean {
-  if (loadedNames.has(name) || claimedNames.has(name)) return true;
-  claimedNames.add(name);
+  if (loadedNames.has(name) || fileNamesInImport.has(name)) return true;
+  fileNamesInImport.add(name);
+  claimedNames.push(name);
   return false;
 }
 
+/** Frees a name this run claimed for a file it then refused, so another file of that name can pass. */
+function releaseNameClaim(name: string, claimedNames: string[]): void {
+  const index = claimedNames.indexOf(name);
+  if (index === -1) return;
+  claimedNames.splice(index, 1);
+  fileNamesInImport.delete(name);
+}
+
 export function retryFailedFiles() {
-  if (failedFiles.length === 0) return;
+  if (!failedFiles || failedFiles.length === 0) return;
   void handleFiles(failedFiles, true);
 }
 
-export function handleFiles(files: FileList | File[] | null, force = false): Promise<void> {
-  // Copied now: the caller may reset the input that owns a live FileList before this run starts.
+export async function handleFiles(files: FileList | File[] | null, force = false) {
+  // Copied now: the caller may reset the input that owns a live FileList while this run is waiting.
   const selected = [...(files ?? [])];
-  const run = importQueue.then(() => importFiles(selected, force));
-  importQueue = run.catch(() => undefined);
-  return run;
-}
-
-async function importFiles(files: File[], force: boolean): Promise<void> {
-  if (files.length === 0) return;
-  addAudit('files_processing_started', { count: files.length }, 'info');
+  if (selected.length === 0) return;
+  addAudit('files_processing_started', { count: selected.length }, 'info');
 
   const loadingOverlay = document.querySelector('#loading-overlay');
   let processedCount = 0;
@@ -83,7 +89,7 @@ async function importFiles(files: File[], force: boolean): Promise<void> {
   const refusalMessages: string[] = [];
   let retryableErrors: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
-  const claimedFileNames = new Set<string>();
+  const claimedFileNames: string[] = [];
   const metaHelper =
     (window as unknown as { fileMetaHelper?: FileMetaHelper }).fileMetaHelper ?? null;
   let admittedFiles: File[] = [];
@@ -121,7 +127,7 @@ async function importFiles(files: File[], force: boolean): Promise<void> {
     // Check for duplicate files (name + content hash when available)
     const existingFileNames = getExistingFileStackNames(processor);
     const preflight = await prepareImportedFiles({
-      files,
+      files: selected,
       force,
       isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicateOrClaim(file) : undefined,
       isKnownDuplicateName: (file) =>
@@ -157,8 +163,7 @@ async function importFiles(files: File[], force: boolean): Promise<void> {
           'duplicate-name': 'file_duplicate_name'
         } as const;
 
-        // A content duplicate frees its name, so another file of that name can pass.
-        if (reason === 'duplicate-hash') claimedFileNames.delete(file.name);
+        if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
         refusalMessages.push(duplicateMessages[reason]);
         updateUIState('error', true, refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
@@ -194,27 +199,30 @@ async function importFiles(files: File[], force: boolean): Promise<void> {
       updateUIState('status', true, statusMsg);
     };
 
-    // "Apply to all" and the detected languages belong to this batch only.
-    processor.forgetBulkFormatSettings();
-    processor.detectedFileLanguages = [];
-
-    // Store files for potential retry
-    // failedFiles = []; // Initialized at start
-    const batchResult = await processImportedFilesBatch({
-      files: newFiles,
-      onParseError: (file, error) => {
-        console.error('[handleFiles] Error processing file:', file.name, error);
-        addAudit('file_parse_error', { error: String(error), name: file.name }, 'error');
-      },
-      onReadError: (file) => {
-        console.error(`[handleFiles] FileReader error for ${file.name}`);
-        addAudit('file_read_error', { name: file.name }, 'error');
-      },
-      onStatus: updateStatus,
-      parseHTML: processor.parseHTML.bind(processor),
-      shouldAppendAtIndex: (index) => shouldAppendToFileStack(processor, index)
+    const batch = parseQueue.then(async () => {
+      // "Apply to all" and the detected languages belong to this batch only.
+      processor.forgetBulkFormatSettings();
+      processor.detectedFileLanguages = [];
+      const result = await processImportedFilesBatch({
+        files: newFiles,
+        onParseError: (file, error) => {
+          console.error('[handleFiles] Error processing file:', file.name, error);
+          addAudit('file_parse_error', { error: String(error), name: file.name }, 'error');
+        },
+        onReadError: (file) => {
+          console.error(`[handleFiles] FileReader error for ${file.name}`);
+          addAudit('file_read_error', { name: file.name }, 'error');
+        },
+        onStatus: updateStatus,
+        parseHTML: processor.parseHTML.bind(processor),
+        shouldAppendAtIndex: (index) => shouldAppendToFileStack(processor, index)
+      });
+      processor.forgetBulkFormatSettings();
+      // Read before the next batch resets the list.
+      return { ...result, detectedFileLang: getDominantDetectedLanguage(processor) };
     });
-    processor.forgetBulkFormatSettings();
+    parseQueue = batch.catch(() => undefined);
+    const batchResult = await batch;
     processedCount = batchResult.processedCount;
     errors.push(...batchResult.errors);
     refusalMessages.push(...batchResult.nonRetryableErrors);
@@ -260,7 +268,7 @@ async function importFiles(files: File[], force: boolean): Promise<void> {
     noticesAdded = true;
 
     // Check if file languages differ from interface language
-    const detectedFileLang = getDominantDetectedLanguage(processor);
+    const { detectedFileLang } = batchResult;
     if (detectedFileLang) {
       const languageDecision = resolvePostImportLanguageDecision({
         currentLanguage: getCurrentLanguage(),
@@ -296,6 +304,7 @@ async function importFiles(files: File[], force: boolean): Promise<void> {
       `Błąd: ${error.message || 'Nieoczekiwany błąd podczas przetwarzania plików'}`
     );
   } finally {
+    claimedFileNames.forEach((name) => fileNamesInImport.delete(name));
     admittedFiles.forEach((file) => metaHelper?.releaseClaim(file));
     // Always hide loading overlay, even if there was an error
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';
