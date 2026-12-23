@@ -60,19 +60,17 @@
    "confidence": 0.8,
    "currencySymbol": null,
    "dateFormat": {
-    "confidence": 0.5,
+    "confidence": 0.7,
     "format": "DD/MM",
-    "separator": "/"
+    "separator": "."
    },
    "decimalSeparator": ".",
-   "distanceUnits": {
-    "<Set>": []
-   },
    "fileId": "sample-attributes-en.html_1767225600000",
-   "thousandSeparator": null,
-   "unknownUnits": [],
+   "thousandSeparator": ",",
    "wageFrequencies": {
-    "<Set>": []
+    "<Set>": [
+     "weekly"
+    ]
    }
   },
   "parsedData": [
@@ -727,12 +725,8 @@
     "separator": "/"
    },
    "decimalSeparator": ".",
-   "distanceUnits": {
-    "<Set>": []
-   },
    "fileId": "sample-stats-en.html_1767225600000",
    "thousandSeparator": ",",
-   "unknownUnits": [],
    "wageFrequencies": {
     "<Set>": []
    }

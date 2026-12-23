@@ -135,19 +135,13 @@
    "confidence": 0.9,
    "currencySymbol": null,
    "dateFormat": {
-    "confidence": 0.5,
+    "confidence": 0.6842105263157895,
     "format": "DD/MM",
-    "separator": "/"
+    "separator": "."
    },
    "decimalSeparator": ".",
-   "distanceUnits": {
-    "<Set>": [
-     "km"
-    ]
-   },
    "fileId": "fm-export-pl.html_1767225600000",
    "thousandSeparator": ",",
-   "unknownUnits": [],
    "wageFrequencies": {
     "<Set>": []
    }

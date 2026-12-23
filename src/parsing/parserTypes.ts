@@ -19,10 +19,8 @@ export interface FormatContext {
   currencySymbol: null | string;
   dateFormat: { confidence: number; format: string; separator: string };
   decimalSeparator: string;
-  distanceUnits: Set<string>;
   fileId: string;
   thousandSeparator: null | string;
-  unknownUnits: { count: number; example: string; unit: string }[];
   wageFrequencies: Set<string>;
 }
 
@@ -36,9 +34,7 @@ export interface LanguageConfig {
  * as it crosses postMessage: structured cloning drops the class methods.
  */
 export interface NormalizationConfig {
-  targetDistanceUnit?: 'km' | 'm' | 'mi' | 'yd';
   targetWageFrequency?: 'monthly' | 'weekly' | 'yearly';
-  unknownUnitMultipliers?: Record<string, number>;
 }
 
 export interface ParseResult {
@@ -55,7 +51,6 @@ export interface SchemaInfo {
     | 'date'
     | 'enum'
     | 'integer'
-    | 'physical'
     | 'statistic'
     | 'string'
     | 'string_pass_through';

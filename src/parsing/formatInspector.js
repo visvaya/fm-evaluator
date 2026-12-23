@@ -7,11 +7,34 @@
  * Attributes.html (PL format, commas) and Stats.html (EN format, dots) -
  * each must have its own context.
  *
- * Smart Sampling Strategy:
- * KEY PRINCIPLE: NOT "first 20 rows" (may be all zeros for goalkeepers in xG).
- * Instead use "Scan Until N Valid Values" skipping empty values.
+ * Separators, date order and wage periods are read from every row: the evidence for them may
+ * first appear far down the file. Only confidence and the currency symbol use a small sample.
  */
 import { stripTrailingParenthetical } from './parsers/dateParser.js';
+import { splitFrequency } from './parsers/wageParser.js';
+
+const YEAR_FIRST_DATE = /^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}/;
+const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
+
+// A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125"). A unit
+// right after them ("1,125M") makes them a fraction; "zł" is a currency, not a unit.
+const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d|(?!zł)\p{L})/u;
+// One or two digits after a dot or comma, after any thousand groups ("7.5", "1.234,5").
+const DECIMAL_NUMBER = /^\d+(?:[.,\s]\d{3})*([.,])\d{1,2}(?!\d)/;
+
+// The text from its first digit on, without a leading currency symbol or sign.
+function numberText(value) {
+  const text = String(value);
+  const start = text.search(/\d/);
+  return start === -1 ? '' : text.slice(start);
+}
+
+// The date format of a file with no date that starts with a day or a month.
+function formatWithoutDayMonthDates(items) {
+  return items.some((item) => YEAR_FIRST_DATE.test(String(item.value)))
+    ? { confidence: 1, format: 'YYYY/MM/DD', separator: '-' }
+    : { confidence: 0.5, format: 'DD/MM', separator: '/' };
+}
 
 class FormatInspector {
   constructor() {
@@ -27,23 +50,22 @@ class FormatInspector {
    * @param columnMap - Map of column index to schema ID
    * @param schemaRegistry - Schema registry instance
    * @param fileId - Unique file identifier
-   * @param languageConfig - Language configuration
    * @returns FormatContext object
    */
-  analyze(fileData, columnMap, schemaRegistry, fileId, languageConfig = {}) {
-    // Smart Sampling: scan until N valid values
+  analyze(fileData, columnMap, schemaRegistry, fileId) {
     const sample = this.smartSample(fileData, columnMap, schemaRegistry);
+    const cells = (matches) => this.columnCells(fileData, columnMap, schemaRegistry, matches);
+    const numbers = cells((schema) => NUMERIC_TYPES.has(schema.type));
+    const thousandSeparator = this.detectThousandSeparator(numbers);
 
     const formatContext = {
       confidence: this.calculateConfidence(sample),
       currencySymbol: this.detectCurrency(sample),
-      dateFormat: this.detectDateFormat(sample),
-      decimalSeparator: this.detectDecimalSeparator(sample),
-      distanceUnits: this.detectDistanceUnits(sample),
+      dateFormat: this.detectDateFormat(cells((schema) => schema.type === 'date')),
+      decimalSeparator: this.detectDecimalSeparator(numbers, thousandSeparator),
       fileId: fileId, // Per-file identifier
-      thousandSeparator: this.detectThousandSeparator(sample),
-      unknownUnits: this.scanForUnknownUnits(sample, languageConfig),
-      wageFrequencies: this.detectWageFrequencies(sample)
+      thousandSeparator,
+      wageFrequencies: this.detectWageFrequencies(cells((schema) => schema.supportsFrequency))
     };
 
     return formatContext;
@@ -108,12 +130,11 @@ class FormatInspector {
       .filter((v) => /^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4}$/.test(v));
 
     if (dateValues.length === 0) {
-      return { confidence: 0.5, format: 'DD/MM', separator: '/' };
+      return formatWithoutDayMonthDates(sample);
     }
 
     let ddmmCount = 0;
     let mmddCount = 0;
-    let ambiguousCount = 0;
     let separator = '/';
 
     for (const value of dateValues) {
@@ -131,105 +152,74 @@ class FormatInspector {
           ddmmCount++; // Definitely DD/MM
         } else if (second > 12) {
           mmddCount++; // Definitely MM/DD
-        } else {
-          ambiguousCount++; // Both <= 12, ambiguous
         }
       }
     }
 
-    if (ddmmCount > mmddCount && ddmmCount > ambiguousCount) {
+    // Values with both parts up to 12 say nothing about the order, however many there are
+    if (ddmmCount > mmddCount) {
       return { confidence: ddmmCount / dateValues.length, format: 'DD/MM', separator };
-    } else if (mmddCount > ddmmCount && mmddCount > ambiguousCount) {
-      return { confidence: mmddCount / dateValues.length, format: 'MM/DD', separator };
-    } else {
-      return { confidence: 0.5, format: 'AMBIGUOUS', separator };
     }
+    if (mmddCount > ddmmCount) {
+      return { confidence: mmddCount / dateValues.length, format: 'MM/DD', separator };
+    }
+    return { confidence: 0.5, format: 'AMBIGUOUS', separator };
+  }
+
+  /**
+   * Count the numeric cells by the separator the pattern captures
+   * @param items - Numeric cells
+   * @param pattern - Pattern whose first group is a separator
+   * @returns Counts of dot, comma and space
+   */
+  countSeparators(items, pattern) {
+    let dot = 0;
+    let comma = 0;
+    let space = 0;
+
+    for (const item of items) {
+      const separator = pattern.exec(numberText(item.value))?.[1];
+      if (separator === '.') dot++;
+      else if (separator === ',') comma++;
+      else if (separator) space++; // Any space, non-breaking included
+    }
+
+    return { comma, dot, space };
   }
 
   /**
    * Detect decimal separator
-   * @param sample - Sample data
+   * @param items - Numeric cells
+   * @param thousandSeparator - Detected thousands separator, which the decimal one cannot equal
    * @returns Decimal separator ('.' or ',')
    */
-  detectDecimalSeparator(sample) {
-    let dotCount = 0;
-    let commaCount = 0;
+  detectDecimalSeparator(items, thousandSeparator = null) {
+    if (thousandSeparator === '.') return ',';
+    if (thousandSeparator === ',') return '.';
 
-    for (const item of sample) {
-      const str = String(item.value);
-      // Look for patterns like 12.5 or 12,5 (not 1.000 or 1,000 which are thousands)
-      if (/^\d+\.\d{1,2}$/.test(str)) {
-        dotCount++;
-      } else if (/^\d+,\d{1,2}$/.test(str)) {
-        commaCount++;
-      }
-    }
-
-    return commaCount > dotCount ? ',' : '.';
-  }
-
-  /**
-   * Detect distance units in sample
-   * @param sample - Sample data
-   * @returns Set of detected units
-   */
-  detectDistanceUnits(sample) {
-    const units = new Set();
-
-    for (const item of sample) {
-      const str = String(item.value).toLowerCase();
-      if (/\b(km|kilometer|kilometr|kilomètre)\b/i.test(str)) {
-        units.add('km');
-      }
-      if (/\b(m\b|meter|metr|mètre)\b/i.test(str) && !/\b(km|mi|yd)\b/i.test(str)) {
-        units.add('m');
-      }
-      if (/\b(mi|mile|mila|mille)\b/i.test(str)) {
-        units.add('mi');
-      }
-      if (/\b(yd|yard|jard)\b/i.test(str)) {
-        units.add('yd');
-      }
-    }
-
-    return units;
+    const { comma, dot } = this.countSeparators(items, DECIMAL_NUMBER);
+    return comma > dot ? ',' : '.';
   }
 
   /**
    * Detect thousand separator
-   * @param sample - Sample data
+   * @param items - Numeric cells
    * @returns Thousand separator or null
    */
-  detectThousandSeparator(sample) {
-    let dotCount = 0;
-    let commaCount = 0;
-    let spaceCount = 0;
-    let nonBreakingSpaceCount = 0;
+  detectThousandSeparator(items) {
+    const grouped = this.countSeparators(items, GROUPED_NUMBER);
+    const decimals = this.countSeparators(items, DECIMAL_NUMBER);
+    // A separator seen at least as often before one or two digits marks decimals, not groups
+    const dot = grouped.dot > decimals.dot ? grouped.dot : 0;
+    const comma = grouped.comma > decimals.comma ? grouped.comma : 0;
 
-    for (const item of sample) {
-      const str = String(item.value);
-      // Look for patterns like 1.000 or 1,000 or 1 000
-      if (/^\d{1,3}\.\d{3}/.test(str)) {
-        dotCount++;
-      } else if (/^\d{1,3},\d{3}/.test(str)) {
-        commaCount++;
-      } else if (/^\d{1,3}\s\d{3}/.test(str)) {
-        spaceCount++;
-      } else if (/^\d{1,3}\u00A0\d{3}/.test(str)) {
-        nonBreakingSpaceCount++;
-      }
-    }
-
-    if (nonBreakingSpaceCount > 0) {
-      return '\u00A0'; // Non-breaking space
-    }
-    if (spaceCount > dotCount && spaceCount > commaCount) {
+    if (grouped.space > dot && grouped.space > comma) {
       return ' ';
     }
-    if (commaCount > dotCount) {
+    if (comma > dot) {
       return ',';
     }
-    if (dotCount > 0) {
+    if (dot > 0) {
       return '.';
     }
 
@@ -237,24 +227,16 @@ class FormatInspector {
   }
 
   /**
-   * Detect wage frequencies in sample
-   * @param sample - Sample data
+   * Detect wage frequencies
+   * @param items - Wage cells
    * @returns Set of detected frequencies
    */
-  detectWageFrequencies(sample) {
+  detectWageFrequencies(items) {
     const frequencies = new Set();
 
-    for (const item of sample) {
-      const str = String(item.value).toLowerCase();
-      if (/\b(p\/w|p\/tyg|tyg\.|weekly|semanal|semaine|woche)\b/i.test(str)) {
-        frequencies.add('weekly');
-      }
-      if (/\b(p\/m|p\/mies|mies\.|monthly|mensual|mensuel|monat)\b/i.test(str)) {
-        frequencies.add('monthly');
-      }
-      if (/\b(p\/a|p\/rok|rok\.|yearly|anual|annuel|jahr)\b/i.test(str)) {
-        frequencies.add('yearly');
-      }
+    for (const item of items) {
+      const { frequency } = splitFrequency(item.value);
+      if (frequency) frequencies.add(frequency);
     }
 
     return frequencies;
@@ -314,58 +296,22 @@ class FormatInspector {
   }
 
   /**
-   * Scan for unknown units
-   * @param sample - Sample data
-   * @param languageConfig - Language configuration
-   * @returns Array of unknown unit objects
+   * Every cell of the columns whose schema matches
+   * @param fileData - Array of data rows
+   * @param columnMap - Map of column index to schema ID
+   * @param schemaRegistry - Schema registry instance
+   * @param matches - Predicate on the column schema
+   * @returns Cells as sample items
    */
-  scanForUnknownUnits(sample, languageConfig) {
-    const knownUnits = new Set();
-    const multipliers = languageConfig.multipliers || {};
+  columnCells(fileData, columnMap, schemaRegistry, matches) {
+    const columns = Object.entries(columnMap)
+      .filter(([, schemaId]) => {
+        const schema = schemaRegistry.get(schemaId);
+        return schema && matches(schema);
+      })
+      .map(([colIndex]) => colIndex);
 
-    // Add known multipliers
-    for (const key of Object.keys(multipliers)) {
-      knownUnits.add(key.toLowerCase());
-    }
-
-    // Add known distance units
-    knownUnits.add('km');
-    knownUnits.add('m');
-    knownUnits.add('mi');
-    knownUnits.add('yd');
-
-    // Add known frequency units
-    knownUnits.add('p/w');
-    knownUnits.add('p/m');
-    knownUnits.add('p/a');
-    knownUnits.add('weekly');
-    knownUnits.add('monthly');
-    knownUnits.add('yearly');
-
-    const unknownUnits = new Map();
-
-    for (const item of sample) {
-      const str = String(item.value);
-      // Extract potential unit tokens (short, < 5 chars, alphanumeric)
-      const tokens = str.match(/\b[a-z]{1,4}\b/gi);
-
-      if (tokens) {
-        for (const token of tokens) {
-          const lowerToken = token.toLowerCase();
-          if (!knownUnits.has(lowerToken) && !unknownUnits.has(lowerToken)) {
-            unknownUnits.set(lowerToken, {
-              count: 1,
-              example: str,
-              unit: lowerToken
-            });
-          } else if (unknownUnits.has(lowerToken)) {
-            unknownUnits.get(lowerToken).count++;
-          }
-        }
-      }
-    }
-
-    return [...unknownUnits.values()];
+    return fileData.flatMap((row) => columns.map((colIndex) => ({ value: row[colIndex] ?? '' })));
   }
 
   /**

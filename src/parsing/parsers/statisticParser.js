@@ -25,16 +25,16 @@ export class StatisticParser {
       str = str.slice(1, -1);
     }
 
+    // Thousands go first: a grouping dot would cut off a decimal comma that had become a dot
+    const thousandSep = formatContext.thousandSeparator;
+    if (thousandSep) {
+      str = str.replaceAll(thousandSep, '');
+    }
+
     // Normalize decimal separator
     const decimalSep = formatContext.decimalSeparator || '.';
     if (decimalSep === ',') {
       str = str.replace(',', '.');
-    }
-
-    // Remove thousand separators
-    const thousandSep = formatContext.thousandSeparator;
-    if (thousandSep) {
-      str = str.replaceAll(thousandSep, '');
     }
 
     // Remove non-breaking spaces

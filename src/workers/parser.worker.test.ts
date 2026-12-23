@@ -1,6 +1,6 @@
 /**
- * Pins `integer` and `physical` parsing on both parser paths. No golden fixture
- * reaches these types, so the goldens would not notice a change. The worker
+ * Pins `integer` parsing on both parser paths. No golden fixture
+ * reaches this type, so the goldens would not notice a change. The worker
  * runs in the default node environment with comlink's `expose` captured.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -23,7 +23,6 @@ beforeAll(async () => {
 });
 
 const INTEGER: SchemaInfo = { id: 'basic_age', type: 'integer' };
-const PHYSICAL: SchemaInfo = { id: 'physical_test', type: 'physical' };
 
 const integerCases: [string, Record<string, unknown>, null | number][] = [
   ['25', {}, 25],
@@ -37,19 +36,10 @@ const integerCases: [string, Record<string, unknown>, null | number][] = [
   ['abc', {}, null]
 ];
 
-const physicalCases: [string, Record<string, unknown>, null | number][] = [
-  ['185 cm', {}, 185],
-  ['75,5 kg', { decimalSeparator: ',' }, 75.5],
-  ['75.5 kg', {}, 75.5],
-  // Aggressive cleaning keeps digits only: feet and inches collapse into one number.
-  ['6\'1"', {}, 61],
-  ['-', {}, null],
-  ['N/A', {}, null]
-];
-
 function parseWithWorker(value: string, schema: SchemaInfo, ctx: Record<string, unknown>) {
   if (!workerApi) throw new Error('parser.worker.ts did not expose its API');
-  return workerApi.parse(value, schema, ctx).value;
+  return workerApi.parseBatch({ formatContext: ctx, schemaInfo: schema, values: [value] })
+    .results[0]?.value;
 }
 
 describe.each([
@@ -61,10 +51,6 @@ describe.each([
 ])('%s', (_name, parse) => {
   it.each(integerCases)('integer %j with %j -> %j', (value, ctx, expected) => {
     expect(parse(value, INTEGER, ctx)).toBe(expected);
-  });
-
-  it.each(physicalCases)('physical %j with %j -> %j', (value, ctx, expected) => {
-    expect(parse(value, PHYSICAL, ctx)).toBe(expected);
   });
 });
 
@@ -87,9 +73,7 @@ describe('worker parseBatch in the node environment', () => {
 
   it('rebuilds the plain normalisation config and normalises wages to yearly', () => {
     const plain = {
-      targetDistanceUnit: 'km',
-      targetWageFrequency: 'yearly',
-      unknownUnitMultipliers: {}
+      targetWageFrequency: 'yearly'
     };
     expect(batch(['£1,700 p/a', '£100 p/w'], WAGE, { normalizationConfig: plain })).toEqual([
       { value: 1700 },
@@ -99,8 +83,20 @@ describe('worker parseBatch in the node environment', () => {
 
   it('treats a missing or null config as no normalisation', () => {
     expect(batch(['£100 p/w'], WAGE)).toEqual([{ value: 100 }]);
-    if (!workerApi) throw new Error('parser.worker.ts did not expose its API');
-    expect(workerApi.parse('£100 p/w', WAGE, {}, null).value).toBe(100);
+    expect(batch(['£100 p/w'], WAGE, { normalizationConfig: null })).toEqual([{ value: 100 }]);
+  });
+
+  it('answers the ping that the bridge waits for', () => {
+    expect(workerApi?.ping()).toBe('pong');
+  });
+
+  it('reports a cell it cannot parse without losing the rest of the batch', () => {
+    // A number where the export text is expected makes the currency parser throw.
+    const VALUE: SchemaInfo = { id: 'basic_transfer_value', type: 'currency' };
+    const [bad, good] = batch([], VALUE, { values: [5, '\u00A3100'] });
+    expect(bad?.value).toBeNull();
+    expect(bad?.error).toContain('TypeError');
+    expect(good).toEqual({ value: 100 });
   });
 
   it('translates enums through the language config', () => {

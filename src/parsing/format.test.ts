@@ -8,7 +8,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import './parsers/attributeParser.js';
 import './parsers/currencyParser.js';
 import './parsers/dateParser.js';
-import './parsers/distanceParser.js';
 import './parsers/statisticParser.js';
 import './parsers/wageParser.js';
 
@@ -23,29 +22,26 @@ beforeAll(async () => {
 import { NormalizationConfig } from './normalizationConfig.js';
 import './formatInspector.js';
 
+import type { FormatContext } from './parserTypes';
+
 // ============================================================================
 // NormalizationConfig
 // ============================================================================
 
 describe('NormalizationConfig', () => {
   describe('constructor defaults', () => {
-    it('should default to yearly wage and km distance', () => {
+    it('should default to yearly wage', () => {
       const config = new NormalizationConfig();
       expect(config.targetWageFrequency).toBe('yearly');
-      expect(config.targetDistanceUnit).toBe('km');
     });
   });
 
   describe('fromSettings', () => {
     it('should override defaults from settings', () => {
       const config = NormalizationConfig.fromSettings({
-        targetDistanceUnit: 'mi',
-        targetWageFrequency: 'monthly',
-        unknownUnitMultipliers: { foo: 2 }
+        targetWageFrequency: 'monthly'
       });
       expect(config.targetWageFrequency).toBe('monthly');
-      expect(config.targetDistanceUnit).toBe('mi');
-      expect(config.unknownUnitMultipliers.foo).toBe(2);
     });
 
     it('should use defaults when settings is empty', () => {
@@ -88,47 +84,6 @@ describe('NormalizationConfig', () => {
     it('should handle unknown frequency (default to yearly)', () => {
       const config = new NormalizationConfig();
       expect(config.getWageMultiplier('biweekly')).toBe(1);
-    });
-  });
-
-  describe('getDistanceMultiplier', () => {
-    it('should return 1 for km→km', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('km')).toBe(1);
-    });
-
-    it('should convert mi→km (~1.609)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('mi')).toBeCloseTo(1.60934, 3);
-    });
-
-    it('should convert m→km (0.001)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('m')).toBeCloseTo(0.001, 5);
-    });
-
-    it('should convert yd→km (~0.0009144)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getDistanceMultiplier('yd')).toBeCloseTo(0.0009144, 5);
-    });
-
-    it('should convert km→mi when target is mi', () => {
-      const config = NormalizationConfig.fromSettings({ targetDistanceUnit: 'mi' });
-      expect(config.getDistanceMultiplier('km')).toBeCloseTo(1 / 1.60934, 3);
-    });
-  });
-
-  describe('getUnknownUnitMultiplier', () => {
-    it('should return null for undefined unit', () => {
-      const config = new NormalizationConfig();
-      expect(config.getUnknownUnitMultiplier('foo')).toBeNull();
-    });
-
-    it('should return multiplier for configured unit', () => {
-      const config = NormalizationConfig.fromSettings({
-        unknownUnitMultipliers: { foo: 3.5 }
-      });
-      expect(config.getUnknownUnitMultiplier('foo')).toBe(3.5);
     });
   });
 });
@@ -322,18 +277,6 @@ describe('FormatInspector', () => {
     });
   });
 
-  describe('detectDistanceUnits', () => {
-    it('should detect km', () => {
-      const sample = [{ value: '342.5 km' }];
-      expect(inspector.detectDistanceUnits(sample).has('km')).toBe(true);
-    });
-
-    it('should detect mi', () => {
-      const sample = [{ value: '100 mi' }];
-      expect(inspector.detectDistanceUnits(sample).has('mi')).toBe(true);
-    });
-  });
-
   describe('calculateConfidence', () => {
     it('should return 0 for empty sample', () => {
       expect(inspector.calculateConfidence([])).toBe(0);
@@ -356,5 +299,115 @@ describe('FormatInspector', () => {
       const big = Array.from({ length: 50 }, () => ({ value: '€7.18' }));
       expect(inspector.calculateConfidence(big)).toBeLessThanOrEqual(1);
     });
+  });
+});
+
+// ============================================================================
+// FormatInspector - whole file
+// ============================================================================
+
+type InspectorCtor = new () => {
+  analyze: (...args: unknown[]) => FormatContext;
+};
+
+// The module registers the class on window, which is the global object under jsdom.
+declare const FormatInspector: InspectorCtor;
+
+describe('FormatInspector.analyze', () => {
+  const schemas: Record<string, { supportsFrequency?: boolean; type: string }> = {
+    attribute_pace: { type: 'attribute' },
+    basic_dob: { type: 'date' },
+    basic_wage: { supportsFrequency: true, type: 'currency' },
+    statistic_mins: { type: 'statistic' },
+    statistic_xg: { type: 'statistic' }
+  };
+  const columns = Object.keys(schemas);
+  const columnMap = Object.fromEntries(columns.map((id, index) => [index, id]));
+
+  const toRow = (values: Record<string, string>) => columns.map((id) => values[id]);
+
+  // The first rows hold no grouped number, date evidence or wage period.
+  function analyze(late: Record<string, string>, early: Record<string, string> = {}) {
+    const base = {
+      attribute_pace: '12',
+      basic_dob: '1/2/2000',
+      basic_wage: '900 \u20AC p/a',
+      statistic_mins: '900',
+      statistic_xg: '0.35',
+      ...early
+    };
+    const rows = [...Array.from({ length: 12 }, () => toRow(base)), toRow({ ...base, ...late })];
+    const registry = { get: (id: string) => schemas[id] };
+    return new FormatInspector().analyze(rows, columnMap, registry, 'file');
+  }
+
+  it.each([
+    [',', '.', '1,950', '0.35'],
+    ['.', ',', '1.950', '0,35'],
+    [' ', ',', '1 950', '0,35']
+  ])('finds the thousands separator "%s" after the first rows', (thousand, decimal, mins, xg) => {
+    const context = analyze({ statistic_mins: mins }, { statistic_xg: xg });
+    expect(context.thousandSeparator).toBe(thousand);
+    expect(context.decimalSeparator).toBe(decimal);
+  });
+
+  it('reads grouped amounts behind a currency sign', () => {
+    expect(analyze({ basic_wage: '\u20AC1,900 p/a' }).thousandSeparator).toBe(',');
+  });
+
+  it('takes a comma for decimals when dots group thousands and nothing has decimals', () => {
+    const context = analyze({ statistic_mins: '1.950' }, { statistic_xg: '1' });
+    expect(context.decimalSeparator).toBe(',');
+  });
+
+  // Many decimals and a single amount with three decimals before its unit.
+  it.each([
+    [',', '7,5', '1,5M \u20AC', '1,125M \u20AC'],
+    [',', '7,5', '1,5M \u20AC', '1,125 mln \u20AC'],
+    ['.', '7.5', '\u00A31.5M', '\u00A31.125M'],
+    ['.', '7.5', '\u00A31.5M', '\u00A31.125 m']
+  ])('keeps "%s" as the decimal separator beside %s, %s and %s', (decimal, xg, wage, odd) => {
+    const context = analyze({ basic_wage: odd }, { basic_wage: wage, statistic_xg: xg });
+    expect(context.decimalSeparator).toBe(decimal);
+    expect(context.thousandSeparator).toBeNull();
+  });
+
+  it.each([
+    ['.', '1.950', '1,125 mln \u20AC'],
+    [',', '1,950', '1.125 m \u20AC']
+  ])('keeps the "%s" grouping of %s when %s points the other way', (thousand, mins, odd) => {
+    const decimal = thousand === '.' ? ',' : '.';
+    const context = analyze(
+      { statistic_mins: mins, basic_wage: odd },
+      { statistic_xg: `0${decimal}35` }
+    );
+    expect(context.thousandSeparator).toBe(thousand);
+    expect(context.decimalSeparator).toBe(decimal);
+  });
+
+  it('detects year first dates', () => {
+    const context = analyze({}, { basic_dob: '2000-06-25' });
+    expect(context.dateFormat.format).toBe('YYYY/MM/DD');
+  });
+
+  it('does not take a three digit fraction below one as grouping', () => {
+    expect(analyze({ statistic_xg: '0.125' }).thousandSeparator).toBeNull();
+  });
+
+  it.each([
+    ['MM/DD', '6/25/2000'],
+    ['DD/MM', '25/6/2000']
+  ])('detects the %s date order from any row', (format, date) => {
+    expect(analyze({ basic_dob: date }).dateFormat.format).toBe(format);
+  });
+
+  it('asks nothing about the letters of a wage period', () => {
+    const context = analyze({}, { basic_wage: '1,700 \u20AC p/a' });
+    expect(context).not.toHaveProperty('unknownUnits');
+  });
+
+  it('finds a second wage period after the first rows', () => {
+    const context = analyze({ basic_wage: '900 z\u0142 tyg.' });
+    expect(context.wageFrequencies).toEqual(new Set(['weekly', 'yearly']));
   });
 });

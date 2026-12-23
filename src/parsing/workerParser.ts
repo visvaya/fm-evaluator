@@ -14,132 +14,45 @@ import type {
   SchemaInfo
 } from './parserTypes';
 
-export type ParseMode = 'auto' | 'main-thread' | 'worker';
+const BATCH_SIZE = 500;
 
-interface WorkerParserOptions {
-  batchSize?: number;
-  mode?: ParseMode;
-  onModeChange?: (mode: ParseMode, reason: string) => void;
-}
-
-let currentMode: ParseMode = 'auto';
 let legacyParser: null | UniversalParser = null;
 let workerAvailable: boolean | null = null;
-
-export function getParseMode(): ParseMode {
-  return currentMode;
-}
-
-export async function getParserStatus(): Promise<{
-  mode: ParseMode;
-  workerAvailable: boolean;
-}> {
-  return {
-    mode: currentMode,
-    workerAvailable: await checkWorkerAvailable()
-  };
-}
 
 export async function parseBatch(
   values: string[],
   schemaInfo: SchemaInfo,
   formatContext: Partial<FormatContext> = {},
   normalizationConfig: NormalizationConfig | null = null,
-  languageConfig: LanguageConfig = {},
-  options: WorkerParserOptions = {}
+  languageConfig: LanguageConfig = {}
 ): Promise<unknown[]> {
-  const mode = options.mode ?? currentMode;
-  const batchSize = options.batchSize ?? 500;
+  if (await checkWorkerAvailable()) {
+    try {
+      const bridge = getParserBridge();
+      const results: unknown[] = [];
 
-  if (mode === 'main-thread') {
-    return values.map((v) =>
-      parseMainThread(v, schemaInfo, formatContext, normalizationConfig, languageConfig)
-    );
-  }
+      for (let i = 0; i < values.length; i += BATCH_SIZE) {
+        const request: BatchParseRequest = {
+          formatContext,
+          languageConfig,
+          normalizationConfig: normalizationConfig ?? undefined,
+          schemaInfo,
+          values: values.slice(i, i + BATCH_SIZE)
+        };
 
-  if (mode === 'worker' || mode === 'auto') {
-    const useWorker = await checkWorkerAvailable();
-
-    if (useWorker) {
-      try {
-        const bridge = getParserBridge();
-        const results: unknown[] = [];
-
-        for (let i = 0; i < values.length; i += batchSize) {
-          const chunk = values.slice(i, i + batchSize);
-          const request: BatchParseRequest = {
-            formatContext,
-            languageConfig,
-            normalizationConfig: normalizationConfig ?? undefined,
-            schemaInfo,
-            values: chunk
-          };
-
-          const batchResult = await bridge.parseBatch(request);
-          results.push(...batchResult.results.map((r) => r.value));
-        }
-
-        return results;
-      } catch (error) {
-        console.warn('[WorkerParser] Worker batch failed, falling back to main thread:', error);
-        options.onModeChange?.('main-thread', 'worker_batch_error');
+        const batchResult = await bridge.parseBatch(request);
+        results.push(...batchResult.results.map((r) => r.value));
       }
+
+      return results;
+    } catch (error) {
+      console.warn('[WorkerParser] Worker batch failed, falling back to main thread:', error);
     }
   }
 
   return values.map((v) =>
     parseMainThread(v, schemaInfo, formatContext, normalizationConfig, languageConfig)
   );
-}
-
-export async function parseValue(
-  value: string,
-  schemaInfo: SchemaInfo,
-  formatContext: Partial<FormatContext> = {},
-  normalizationConfig: NormalizationConfig | null = null,
-  languageConfig: LanguageConfig = {},
-  options: WorkerParserOptions = {}
-): Promise<unknown> {
-  const mode = options.mode ?? currentMode;
-
-  if (mode === 'main-thread') {
-    return parseMainThread(value, schemaInfo, formatContext, normalizationConfig, languageConfig);
-  }
-
-  if (mode === 'worker' || mode === 'auto') {
-    const useWorker = await checkWorkerAvailable();
-
-    if (useWorker) {
-      try {
-        const bridge = getParserBridge();
-        const result = await bridge.parse(
-          value,
-          schemaInfo,
-          formatContext,
-          normalizationConfig,
-          languageConfig
-        );
-        return result.value;
-      } catch (error) {
-        console.warn('[WorkerParser] Worker failed, falling back to main thread:', error);
-        options.onModeChange?.('main-thread', 'worker_error');
-        return parseMainThread(
-          value,
-          schemaInfo,
-          formatContext,
-          normalizationConfig,
-          languageConfig
-        );
-      }
-    }
-  }
-
-  return parseMainThread(value, schemaInfo, formatContext, normalizationConfig, languageConfig);
-}
-
-export function setParseMode(mode: ParseMode): void {
-  currentMode = mode;
-  console.log(`[WorkerParser] Mode set to: ${mode}`);
 }
 
 async function checkWorkerAvailable(): Promise<boolean> {
@@ -177,13 +90,5 @@ function parseMainThread(
   );
 }
 
-(window as any).workerParser = {
-  getParseMode,
-  getParserStatus,
-  parseBatch,
-  parseValue,
-  setParseMode
-};
-
-// Legacy compatibility (DataProcessor expects uppercase)
-(window as any).WorkerParser = (window as any).workerParser;
+// The legacy import code reads the parser from window
+(window as any).WorkerParser = { parseBatch };

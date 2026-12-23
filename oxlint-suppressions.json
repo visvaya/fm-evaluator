@@ -1594,7 +1594,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-argument": {
       "count": 3
@@ -1603,10 +1603,10 @@
       "count": 5
     },
     "typescript/no-unsafe-member-access": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 4
+      "count": 3
     }
   },
   "src/data/importRuntime.test.ts": {
@@ -1717,7 +1717,7 @@
       "count": 1
     },
     "no-console": {
-      "count": 40
+      "count": 39
     },
     "no-restricted-globals": {
       "count": 15
@@ -1753,7 +1753,7 @@
       "count": 13
     },
     "typescript/no-unsafe-member-access": {
-      "count": 57
+      "count": 55
     },
     "typescript/no-unsafe-return": {
       "count": 2
@@ -2987,10 +2987,10 @@
       "count": 11
     },
     "typescript/no-unsafe-call": {
-      "count": 58
+      "count": 54
     },
     "typescript/no-unsafe-member-access": {
-      "count": 65
+      "count": 61
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -3006,20 +3006,11 @@
     "max-depth": {
       "count": 3
     },
-    "max-params": {
-      "count": 1
-    },
     "no-restricted-globals": {
       "count": 2
     },
-    "regexp/no-unused-capturing-group": {
-      "count": 8
-    },
-    "regexp/no-useless-assertions": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/parsing/normalizationConfig.js": {
@@ -3060,32 +3051,18 @@
       "count": 1
     }
   },
-  "src/parsing/parsers/distanceParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    },
-    "regexp/no-unused-capturing-group": {
-      "count": 5
-    },
-    "regexp/no-useless-assertions": {
-      "count": 1
-    }
-  },
   "src/parsing/parsers/parsers.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-assignment": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-call": {
-      "count": 105
+      "count": 90
     },
     "typescript/no-unsafe-member-access": {
-      "count": 105
+      "count": 90
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -3114,28 +3091,22 @@
   },
   "src/parsing/workerParser.ts": {
     "max-params": {
-      "count": 3
+      "count": 2
     },
     "no-await-in-loop": {
       "count": 1
     },
-    "no-console": {
+    "no-restricted-globals": {
       "count": 1
     },
-    "no-restricted-globals": {
-      "count": 3
-    },
     "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 1
     }
   },
   "src/processing/schemas.test.ts": {
@@ -4544,9 +4515,6 @@
     "max-classes-per-file": {
       "count": 1
     },
-    "max-params": {
-      "count": 1
-    },
     "no-console": {
       "count": 1
     },
@@ -4567,7 +4535,7 @@
   },
   "src/workers/parser.worker.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "vite.config.ts": {

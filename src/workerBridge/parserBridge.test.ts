@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface MockParserApi {
-  parse: ReturnType<typeof vi.fn>;
   parseBatch: ReturnType<typeof vi.fn>;
   ping: ReturnType<typeof vi.fn>;
 }
+
+const REQUEST = {
+  formatContext: {},
+  schemaInfo: { id: 'name', type: 'string' as const },
+  values: ['x']
+};
 
 const wrapMock = vi.fn();
 const exposeMock = vi.fn();
@@ -56,7 +61,6 @@ class FakeWorker {
 
 function createMockApi(): MockParserApi {
   return {
-    parse: vi.fn(),
     parseBatch: vi.fn(),
     ping: vi.fn()
   };
@@ -129,39 +133,6 @@ describe('workerBridge/parserBridge', () => {
     expect(mockApi.ping).toHaveBeenCalledOnce();
   });
 
-  it('delegates parse calls to the worker API and returns the result', async () => {
-    mockApi.ping.mockResolvedValue('pong');
-    mockApi.parse.mockResolvedValue({ value: 42 });
-
-    const { createParserBridge } = await loadParserBridgeModule();
-    const onStateChange = vi.fn();
-    const bridge = createParserBridge({ onStateChange });
-
-    const schemaInfo = { id: 'goals', type: 'integer' as const };
-    const formatContext = { decimalSeparator: ',' };
-    const normalizationConfig = { targetWageFrequency: 'weekly' as const };
-    const languageConfig = { multipliers: { K: 1000 } };
-
-    const result = await bridge.parse(
-      '42',
-      schemaInfo,
-      formatContext,
-      normalizationConfig,
-      languageConfig
-    );
-
-    expect(result).toEqual({ value: 42 });
-    expect(mockApi.parse).toHaveBeenCalledWith(
-      '42',
-      schemaInfo,
-      formatContext,
-      normalizationConfig,
-      languageConfig
-    );
-    expect(onStateChange).toHaveBeenNthCalledWith(1, 'busy');
-    expect(onStateChange).toHaveBeenNthCalledWith(2, 'idle');
-  });
-
   it('delegates parseBatch requests to the worker API', async () => {
     mockApi.ping.mockResolvedValue('pong');
     mockApi.parseBatch.mockResolvedValue({
@@ -170,7 +141,8 @@ describe('workerBridge/parserBridge', () => {
     });
 
     const { createParserBridge } = await loadParserBridgeModule();
-    const bridge = createParserBridge();
+    const onStateChange = vi.fn();
+    const bridge = createParserBridge({ onStateChange });
     const request = {
       formatContext: {},
       schemaInfo: { id: 'age', type: 'integer' as const },
@@ -184,34 +156,33 @@ describe('workerBridge/parserBridge', () => {
       results: [{ value: 1 }, { value: 2 }]
     });
     expect(mockApi.parseBatch).toHaveBeenCalledWith(request);
-    expect(bridge.getState()).toBe('idle');
+    expect(onStateChange).toHaveBeenNthCalledWith(1, 'busy');
+    expect(onStateChange).toHaveBeenNthCalledWith(2, 'idle');
   });
 
-  it('marks the bridge as error when parse rejects', async () => {
+  it('marks the bridge as error when a batch rejects', async () => {
     mockApi.ping.mockResolvedValue('pong');
-    mockApi.parse.mockRejectedValue(new Error('worker crashed'));
+    mockApi.parseBatch.mockRejectedValue(new Error('worker crashed'));
 
     const { createParserBridge } = await loadParserBridgeModule();
     const onStateChange = vi.fn();
     const bridge = createParserBridge({ onStateChange });
 
-    await expect(bridge.parse('x', { id: 'name', type: 'string' })).rejects.toThrow(
-      'worker crashed'
-    );
+    await expect(bridge.parseBatch(REQUEST)).rejects.toThrow('worker crashed');
 
     expect(bridge.getState()).toBe('error');
     expect(onStateChange).toHaveBeenLastCalledWith('error');
   });
 
-  it('times out parse calls and switches state to error', async () => {
+  it('times out batch calls and switches state to error', async () => {
     vi.useFakeTimers();
     mockApi.ping.mockResolvedValue('pong');
-    mockApi.parse.mockReturnValue(createPendingPromise());
+    mockApi.parseBatch.mockReturnValue(createPendingPromise());
 
     const { createParserBridge } = await loadParserBridgeModule();
     const bridge = createParserBridge({ timeout: 25 });
 
-    const parseResult = captureRejection(bridge.parse('x', { id: 'name', type: 'string' }));
+    const parseResult = captureRejection(bridge.parseBatch(REQUEST));
     await vi.advanceTimersByTimeAsync(25);
     const { error } = await parseResult;
     expect(error).toBeInstanceOf(Error);
