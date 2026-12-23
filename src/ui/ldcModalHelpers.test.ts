@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { showAlertModal, showConfirmModal } from './ldcModalHelpers';
 
@@ -20,5 +20,14 @@ describe('ldcModalHelpers', () => {
     expect(dialog?.querySelector('[data-injected]')).toBeNull();
     expect(dialog?.querySelector('h3')?.textContent).toBe(`Usuń "${HOSTILE}"`);
     expect(dialog?.querySelector('p')?.textContent?.trim()).toBe(HOSTILE);
+  });
+  it('dismisses a confirmation on Escape', () => {
+    const onCancel = vi.fn();
+    showConfirmModal('Title', 'Message', vi.fn(), onCancel);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 });

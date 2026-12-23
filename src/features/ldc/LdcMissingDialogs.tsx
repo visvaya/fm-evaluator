@@ -7,6 +7,7 @@ import {
   type LdcMissingBulkAddDialogPayload,
   type LdcMissingMatchDialogPayload
 } from '@/features/ldc/useLdcMissingStore';
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { addLeagueWithValues, mapMissingLeagues } from '@/ui/ldcMissing';
 
 function buildSelectableLeagues() {
@@ -32,6 +33,7 @@ function getDefaultBasketStars() {
 
 function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
+  const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const { league } = payload;
   const [name, setName] = useState(league.name);
   const [nameError, setNameError] = useState<null | string>(null);
@@ -43,7 +45,11 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl">
+      <div
+        aria-label={`Dodaj ligę: ${league.name}`}
+        ref={dialogRef}
+        className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl"
+      >
         <h3 className="mb-4 text-lg font-semibold text-text-primary">Dodaj ligę: {league.name}</h3>
         <p className="mb-4 text-sm text-text-muted">
           Dodaj nową ligę do LDC, jeśli nie chcesz tworzyć mapowania do już istniejącej ligi.
@@ -143,6 +149,7 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
 
 function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
+  const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const [linkValues, setLinkValues] = useState(true);
   const [linkedRank, setLinkedRank] = useState('');
   const [linkedStars, setLinkedStars] = useState('');
@@ -165,7 +172,11 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-      <div className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-2xl border border-border bg-background p-4 shadow-2xl">
+      <div
+        aria-label={payload.title}
+        ref={dialogRef}
+        className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-2xl border border-border bg-background p-4 shadow-2xl"
+      >
         <h3 className="mb-3 text-lg font-semibold text-text-primary">{payload.title}</h3>
         <div className="mb-3 rounded-xl border border-border bg-surface/35 p-3">
           <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
@@ -297,6 +308,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
 
 function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
+  const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const selectableLeagues = useMemo(() => buildSelectableLeagues(), []);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLeagueKey, setSelectedLeagueKey] = useState<null | string>(null);
@@ -312,7 +324,11 @@ function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-2xl rounded-2xl border border-border bg-background p-4 shadow-2xl">
+      <div
+        aria-label={payload.title}
+        ref={dialogRef}
+        className="w-full max-w-2xl rounded-2xl border border-border bg-background p-4 shadow-2xl"
+      >
         <h3 className="mb-3 text-lg font-semibold text-text-primary">{payload.title}</h3>
         <p className="mb-3 text-sm text-text-muted">
           Wybierz istniejącą ligę z LDC. Ta operacja utworzy mapowanie dla wskazanych brakujących

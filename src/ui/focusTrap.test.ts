@@ -201,4 +201,26 @@ describe('focusTrap', () => {
       trap.deactivate();
     });
   });
+  describe('stacked traps', () => {
+    it('lets only the last activated trap handle Escape', () => {
+      const lower = document.createElement('div');
+      const upper = document.createElement('div');
+      document.body.append(lower, upper);
+      const onLower = vi.fn();
+      const onUpper = vi.fn();
+      const lowerTrap = createFocusTrap(lower, { onEscape: onLower });
+      const upperTrap = createFocusTrap(upper, { onEscape: onUpper });
+      lowerTrap.activate();
+      upperTrap.activate();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(onUpper).toHaveBeenCalledOnce();
+      expect(onLower).not.toHaveBeenCalled();
+
+      upperTrap.deactivate();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(onLower).toHaveBeenCalledOnce();
+      lowerTrap.deactivate();
+    });
+  });
 });

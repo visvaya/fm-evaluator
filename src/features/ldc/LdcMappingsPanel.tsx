@@ -9,6 +9,7 @@ import {
   saveLeagueMappings
 } from '@/computing/ldcMappings';
 import { type LdcMappingTarget } from '@/config/ldcConfig';
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { cn } from '@/lib/utils';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { showConfirmModal } from '@/ui/ldcModalHelpers';
@@ -219,6 +220,8 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
     onRequestClose();
   };
 
+  const [, dialogRef] = useDialogFocusTrap(requestClose, isOpen);
+
   if (!isOpen) {
     return null;
   }
@@ -234,10 +237,14 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
       }}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-background/70 p-4"
     >
-      <div className="relative flex max-h-[80vh] w-full max-w-6xl flex-col rounded-2xl border border-border bg-background shadow-2xl">
+      <div
+        aria-labelledby="ldc-mappings-title"
+        ref={dialogRef}
+        className="relative flex max-h-[80vh] w-full max-w-6xl flex-col rounded-2xl border border-border bg-background shadow-2xl"
+      >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <h3 className="text-base font-semibold text-text-primary">
+            <h3 className="text-base font-semibold text-text-primary" id="ldc-mappings-title">
               Zarządzanie mapowaniami lig
             </h3>
             <p className="mt-1 text-xs text-text-muted">

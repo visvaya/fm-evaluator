@@ -4,8 +4,10 @@ import { onBackdropClick } from '@/utils/backdrop';
 // Extracted from main.js L9067-9120
 import { escapeHtmlAttribute } from '../utils/escapeHtmlAttribute';
 
+import { createFocusTrap } from './focusTrap';
+
 export function showAlertModal(title: string, message: string, onClose?: () => void): void {
-  const modal = showModal(
+  const { close, element } = showModal(
     title,
     `
                 <p class="text-sm leading-6 text-text-secondary">${escapeHtmlAttribute(message)}</p>
@@ -21,9 +23,9 @@ export function showAlertModal(title: string, message: string, onClose?: () => v
             `
   );
 
-  document.querySelector('#modal-ok-btn').addEventListener('click', () => {
-    modal.remove();
-    if (onClose) onClose();
+  element.querySelector('#modal-ok-btn')?.addEventListener('click', () => {
+    close();
+    onClose?.();
   });
 }
 
@@ -58,31 +60,21 @@ export function showChoiceModal(
             `
     )
     .join('');
-  const modal = showModal(
+  const { close, element } = showModal(
     title,
     `
                 <p class="text-sm leading-6 text-text-secondary">${escapeHtmlAttribute(message)}</p>
             `,
-    buttons
+    buttons,
+    onDismiss
   );
-  let isSettled = false;
-  const settle = (onSelect?: () => void) => {
-    if (isSettled) {
-      return;
-    }
-
-    isSettled = true;
-    modal.remove();
-    onSelect?.();
-  };
 
   choices.forEach((choice) => {
-    modal.querySelector(`#${choice.id}`)?.addEventListener('click', () => {
-      settle(choice.onSelect);
+    element.querySelector(`#${choice.id}`)?.addEventListener('click', () => {
+      close();
+      choice.onSelect?.();
     });
   });
-
-  onBackdropClick(modal, () => settle(onDismiss));
 }
 
 export function showConfirmModal(
@@ -115,9 +107,14 @@ export function showConfirmModalAsync(title: string, message: string): Promise<b
 
 /**
  * Creates a lightweight confirm/alert modal aligned with the current React UI shell.
- * Clicking outside the panel closes (removes) the modal.
+ * Clicking outside the panel or pressing Escape closes the modal and calls `onDismiss`.
  */
-export function showModal(title: string, content: string, buttons: string): HTMLDivElement {
+export function showModal(
+  title: string,
+  content: string,
+  buttons: string,
+  onDismiss?: () => void
+): { close: () => void; element: HTMLDivElement } {
   const modal = document.createElement('div');
   modal.className = 'fixed inset-0 z-[160] flex items-center justify-center bg-background/70 px-4';
   modal.innerHTML = `
@@ -139,8 +136,18 @@ export function showModal(title: string, content: string, buttons: string): HTML
 
   document.body.append(modal);
 
-  // Close on outside click
-  onBackdropClick(modal, () => modal.remove());
+  const panel = modal.querySelector<HTMLElement>('[role="dialog"]') ?? modal;
+  const trap = createFocusTrap(panel, { onEscape: () => dismiss() });
+  const close = () => {
+    trap.deactivate();
+    modal.remove();
+  };
+  const dismiss = () => {
+    close();
+    onDismiss?.();
+  };
+  trap.activate();
+  onBackdropClick(modal, dismiss);
 
-  return modal;
+  return { close, element: modal };
 }

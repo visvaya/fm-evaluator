@@ -64,8 +64,11 @@ export function createFocusTrap(container: HTMLElement, options: FocusTrapOption
     previouslyFocused: null
   };
 
+  // Dialogs stack: only the one opened last reacts.
+  const isCovered = () => [...activeTraps.keys()].at(-1) !== container;
+
   function handleKeyDown(event: KeyboardEvent): void {
-    if (state.paused) return;
+    if (state.paused || isCovered()) return;
 
     // Handle Escape key
     if (event.key === 'Escape' && mergedOptions.escapeDeactivates) {
@@ -108,7 +111,7 @@ export function createFocusTrap(container: HTMLElement, options: FocusTrapOption
   }
 
   function handleFocusIn(event: FocusEvent): void {
-    if (state.paused) return;
+    if (state.paused || isCovered()) return;
 
     const target = event.target as HTMLElement;
 

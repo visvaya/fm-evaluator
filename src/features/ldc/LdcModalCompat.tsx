@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { ldcSettings } from '@/config/ldcConfig';
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
@@ -229,6 +230,22 @@ export function LdcModalCompat() {
       void syncFromLegacy();
     }
   };
+  // Escape closes what lies on top: a menu first, then the whole session like "Anuluj".
+  const handleEscape = () => {
+    if (isImportMenuOpen) {
+      setIsImportMenuOpen(false);
+      return;
+    }
+
+    if (isBaseLeagueDropdownOpen) {
+      setIsBaseLeagueDropdownOpen(false);
+      return;
+    }
+
+    handleCancel();
+  };
+  const [dialog, setDialog] = useDialogFocusTrap(handleEscape, isLdcOpen);
+
   const baseLeagueMatches = useMemo(() => {
     const query = baseLeagueQuery.trim().toLowerCase();
     if (!query) {
@@ -360,6 +377,7 @@ export function LdcModalCompat() {
   return (
     <div
       id="ldc-modal"
+      ref={setDialog}
       role="dialog"
       aria-modal="true"
       aria-hidden={!isLdcOpen}
@@ -718,7 +736,7 @@ export function LdcModalCompat() {
                 </button>
               ))}
             </div>,
-            document.body
+            dialog
           )
         : null}
       {isImportMenuOpen && importMenuStyle
@@ -798,7 +816,7 @@ export function LdcModalCompat() {
                 </span>
               </button>
             </div>,
-            document.body
+            dialog
           )
         : null}
     </div>

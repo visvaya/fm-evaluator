@@ -10,6 +10,12 @@ import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { LdcModalCompat } from './LdcModalCompat';
 import { useLdcStore } from './useLdcStore';
 
+const pressEscape = () => {
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  });
+};
+
 describe('LdcModalCompat', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -651,5 +657,18 @@ describe('LdcModalCompat', () => {
     });
 
     expect(useWorkspaceStore.getState().isLdcOpen).toBe(true);
+  });
+  it('cancels on Escape, after first closing the dialog opened above it', () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    act(() => container.querySelector<HTMLButtonElement>('#ldc-manage-mappings-btn')?.click());
+
+    pressEscape();
+    expect(container.querySelector('#ldc-mappings-modal')).toBeNull();
+    expect(useWorkspaceStore.getState().isLdcOpen).toBe(true);
+
+    pressEscape();
+    expect(useWorkspaceStore.getState().isLdcOpen).toBe(false);
   });
 });
