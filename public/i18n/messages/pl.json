@@ -218,7 +218,7 @@
     "merge_mode_combine": "Łączenie",
     "merge_mode_combine_desc": "Dane z wielu plików są łączone dla tego samego zawodnika. Atrybuty pochodzą z najnowszego pliku (najwyższego na liście), statystyki całkowite są sumowane.",
     "merge_mode_error": "W trybie łączenia plików musisz wybrać przynajmniej jeden plik.",
-    "merge_mode_overwrite": "Nadpisywanie (domyślny)",
+    "merge_mode_overwrite": "Nadpisywanie",
     "merge_mode_overwrite_desc": "Plik wyżej na liście nadpisuje pliki poniżej. Nowe pliki trafiają na górę.",
     "merge_mode_replace": "Zastąp bieżące dane",
     "min_minutes": "Min. minuty",
