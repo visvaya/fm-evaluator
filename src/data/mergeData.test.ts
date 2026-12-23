@@ -84,7 +84,7 @@ describe('mergeProcessorData money range bounds', () => {
     basic_transfer_value_low: value - 1000
   });
 
-  it('takes a money value and its bounds from the first statistics row that has them', () => {
+  it('drops the bounds of a value averaged over several statistics rows', () => {
     const [merged] = mergeProcessorData(
       {
         attributes: [],
@@ -97,10 +97,7 @@ describe('mergeProcessorData money range bounds', () => {
       },
       true
     ) as unknown[];
-    expect(merged).toMatchObject({
-      basic_transfer_value: 10_000,
-      basic_transfer_value_low: 9000
-    });
+    expect(merged).not.toHaveProperty('basic_transfer_value_low');
   });
 
   it('drops statistics bounds when a normal merge takes the attribute value', () => {
@@ -519,6 +516,27 @@ describe('mergeProcessorData combine mode by column kind', () => {
   it('recomputes a percentage even when the attribute rows carry it too', () => {
     const row = { UID: '1', 'Tck R': 10, 'Tck C': 5, 'Tck A': 10 };
     expect(combine([row, row], [row, row])).toMatchObject({ 'Tck R': '50.0' });
+  });
+
+  it('counts a "-" cell as zero over the minutes of its file', () => {
+    const played = { UID: '1', Mins: 900, Gls: 9, 'Gls/90': 0.9, 'Pas A': 100, 'Ps C': 80 };
+    const blank = { UID: '1', Mins: 900, Gls: '-', 'Gls/90': '-', 'Pas A': '-', 'Ps C': '-' };
+    const merged = combine([
+      { ...played, 'Pas %': 80 },
+      { ...blank, 'Pas %': '-' }
+    ]);
+
+    expect(merged).toMatchObject({ Gls: 9, 'Gls/90': '0.45', 'Pas %': '80.0' });
+    expect(merged).not.toHaveProperty('statMinutes');
+  });
+
+  it('averages money and attribute columns of statistics rows', () => {
+    const merged = combine([
+      { UID: '1', Mins: 900, Fin: 10, basic_wage: 100 },
+      { UID: '1', Mins: 900, Fin: 14, basic_wage: 300 }
+    ]);
+
+    expect(merged).toMatchObject({ Fin: '12.00', basic_wage: '200.00' });
   });
 
   it('keeps a statistic that only the attribute rows carry', () => {

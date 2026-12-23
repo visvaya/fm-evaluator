@@ -33,8 +33,10 @@ describe('fileStackState', () => {
   });
 
   it('puts a reparsed file in the place of the old entry and keeps the other files', async () => {
+    const forgetBulkFormatSettings = vi.fn();
     const processor = {
       attributes: [] as unknown[],
+      forgetBulkFormatSettings,
       fileStack: stackOfTwo(),
       parseHTML: vi.fn(() => {
         processor.fileStack.unshift({
@@ -55,11 +57,13 @@ describe('fileStackState', () => {
     });
     expect(processor.fileStack.map((meta) => meta.parsedData)).toEqual([['a'], ['b2']]);
     expect(processor.stats).toEqual(['b2', 'a']);
+    expect(forgetBulkFormatSettings).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the whole stack when the reparse fails', async () => {
     const processor = {
       attributes: [] as unknown[],
+      forgetBulkFormatSettings: vi.fn(),
       fileStack: stackOfTwo(),
       parseHTML: vi.fn(() => {
         processor.fileStack.splice(0);

@@ -3,13 +3,23 @@
 import { getFeetStars } from '@/utils/helpers';
 
 import { readImportedCellText } from './importedCellText';
-import { createColumnKind, mergeStatRows, type ColumnSchema } from './mergeStatRows';
+import {
+  createColumnKind,
+  isStatisticKind,
+  mergeStatRows,
+  type ColumnSchema
+} from './mergeStatRows';
+
+interface MergeRow {
+  [key: string]: unknown;
+  UID?: unknown;
+}
 
 interface FileMeta {
   columnMap?: Record<number, null | string>;
   headers?: readonly string[];
   html?: string;
-  parsedData?: any[];
+  parsedData?: MergeRow[];
   type?: string;
 }
 
@@ -22,6 +32,15 @@ interface MergeDataDependencies {
   parsePositions: (position: string) => any;
   schemaRegistry: ColumnSchema;
   stats: any[];
+}
+
+// The production cleanValue (src/data/cleanValue.ts) returns the original
+// string for text it cannot parse (e.g. "Premier League"), not null - so
+// `value !== null && !Number.isNaN(value)` is true for arbitrary strings too
+// (Number.isNaN only ever returns true for the literal NaN value). Every
+// numeric check below must go through this instead.
+function toFiniteNumber(value: unknown): null | number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 // A row "has" a key meaningfully only if cleanValue doesn't consider it a
@@ -38,9 +57,16 @@ function hasMeaningfulValue(row: any, key: string, cleanValue: (value: any) => a
 
 const MONEY_RANGE_FIELDS = ['basic_transfer_value', 'basic_wage'] as const;
 
+const moneyNumber = (value: unknown): null | number =>
+  typeof value === 'string' && value.trim() !== ''
+    ? toFiniteNumber(Number(value))
+    : toFiniteNumber(value);
+
 // Each field is merged on its own, so the bounds of a money range could come from another export
 // than the value. Take them only from the row that supplied the value, picked as the merge picks
-// it: the first attribute row with a value, otherwise the first statistics row with one.
+// it: the first attribute row with a value, otherwise the only statistics row with one. A value
+// averaged over several statistics rows has no single source and loses its bounds. Values are
+// compared as numbers, because merge mode writes a statistics-only value as text.
 function keepRangeBoundsOfValue(
   merged: Record<string, unknown>,
   attrRows: readonly Record<string, unknown>[],
@@ -49,8 +75,11 @@ function keepRangeBoundsOfValue(
 ): void {
   for (const field of MONEY_RANGE_FIELDS) {
     const hasValue = (row: Record<string, unknown>) => hasMeaningfulValue(row, field, cleanValue);
-    const supplier = attrRows.find(hasValue) ?? statRows.find(hasValue);
-    const source = supplier && supplier[field] === merged[field] ? supplier : null;
+    const statSources = statRows.filter(hasValue);
+    const supplier = attrRows.find(hasValue) ?? (statSources.length === 1 ? statSources[0] : null);
+    const value = moneyNumber(merged[field]);
+    const source =
+      supplier && value !== null && moneyNumber(supplier[field]) === value ? supplier : null;
     for (const bound of ['low', 'high'] as const) {
       const key = `${field}_${bound}`;
       const sourceBound = source?.[key];
@@ -61,6 +90,30 @@ function keepRangeBoundsOfValue(
       }
     }
   }
+}
+
+/** A file without one attribute or statistic column, such as a list of names and clubs. */
+function hasOnlyBasicColumns({ columnMap }: FileMeta, schema: ColumnSchema): boolean {
+  const ids = Object.values(columnMap ?? {}).filter((schemaId) => schemaId !== null);
+  return (
+    ids.length > 0 &&
+    ids.every((schemaId) => !['attribute', 'statistic'].includes(schema.get(schemaId)?.type ?? ''))
+  );
+}
+
+// Lays the filled cells of a basic-only row over a data row. A replaced money value takes its
+// bounds along.
+function overlayRow(
+  target: Record<string, unknown>,
+  row: Record<string, unknown>,
+  cleanValue: MergeDataDependencies['cleanValue']
+): Record<string, unknown> {
+  const filled = Object.entries(row).filter(([key]) => hasMeaningfulValue(row, key, cleanValue));
+  const staleBounds = new Set(filled.flatMap(([key]) => [`${key}_low`, `${key}_high`]));
+  return Object.fromEntries([
+    ...Object.entries(target).filter(([key]) => !staleBounds.has(key)),
+    ...filled
+  ]);
 }
 
 export function mergeProcessorData(
@@ -118,7 +171,7 @@ export function mergeProcessorData(
         const allAttrKeys = new Set<string>(attrList.flatMap((row) => Object.keys(row)));
         for (const key of allAttrKeys) {
           // Statistics rows own the statistic columns they carry.
-          if (key === 'UID' || (statKeys.has(key) && kindOf(key) !== 'copy')) {
+          if (key === 'UID' || (statKeys.has(key) && isStatisticKind(kindOf(key)))) {
             continue;
           }
           // Prefer the first row with a genuinely non-empty value for this
@@ -137,8 +190,8 @@ export function mergeProcessorData(
       if (statList.length > 0) {
         const { statMinutes, values } = mergeStatRows(statList, cleanValue, kindOf);
         for (const [key, value] of Object.entries(values)) {
-          // Attribute rows keep priority for the copied columns.
-          if (kindOf(key) !== 'copy' || !(key in merged)) {
+          // Attribute rows keep priority for the columns statistics rows do not own.
+          if (isStatisticKind(kindOf(key)) || !(key in merged)) {
             merged[key] = value;
           }
         }
@@ -173,19 +226,34 @@ export function mergeProcessorData(
 
   const attrMap = new Map();
   const statMap = new Map();
+  // Rows of basic-only files for players no data file has (so far).
+  const basicMap = new Map<unknown, Record<string, unknown>>();
+
+  const addRow = (fileMeta: FileMeta, row: MergeRow, basicOnly: boolean) => {
+    if (basicOnly) {
+      const dataMaps: Map<unknown, MergeRow>[] = [attrMap, statMap].filter((map) =>
+        map.has(row.UID)
+      );
+      for (const map of dataMaps.length > 0 ? dataMaps : [basicMap]) {
+        map.set(row.UID, overlayRow(map.get(row.UID) ?? {}, row, cleanValue));
+      }
+      return;
+    }
+    if (fileMeta.type === 'attr' || fileMeta.type === 'both' || fileMeta.type === 'complete') {
+      attrMap.set(row.UID, row);
+    }
+    if (fileMeta.type === 'stats' || fileMeta.type === 'both' || fileMeta.type === 'complete') {
+      statMap.set(row.UID, row);
+    }
+  };
 
   // The stack is newest first; read it oldest first so the newest upload wins.
   for (const fileMeta of fileStack.toReversed()) {
+    const basicOnly = hasOnlyBasicColumns(fileMeta, schemaRegistry);
     if (fileMeta.parsedData && fileMeta.parsedData.length > 0) {
       for (const row of fileMeta.parsedData) {
-        if (!row.UID) {
-          continue;
-        }
-        if (fileMeta.type === 'attr' || fileMeta.type === 'both' || fileMeta.type === 'complete') {
-          attrMap.set(row.UID, row);
-        }
-        if (fileMeta.type === 'stats' || fileMeta.type === 'both' || fileMeta.type === 'complete') {
-          statMap.set(row.UID, row);
+        if (row.UID) {
+          addRow(fileMeta, row, basicOnly);
         }
       }
       continue;
@@ -215,14 +283,8 @@ export function mergeProcessorData(
         }
       }
 
-      if (!parsedRow.UID) {
-        continue;
-      }
-      if (fileMeta.type === 'attr' || fileMeta.type === 'both' || fileMeta.type === 'complete') {
-        attrMap.set(parsedRow.UID, parsedRow);
-      }
-      if (fileMeta.type === 'stats' || fileMeta.type === 'both' || fileMeta.type === 'complete') {
-        statMap.set(parsedRow.UID, parsedRow);
+      if (parsedRow.UID) {
+        addRow(fileMeta, parsedRow, basicOnly);
       }
     }
   }
@@ -240,11 +302,12 @@ export function mergeProcessorData(
     }
   }
 
-  const allUIDs = new Set([...attrMap.keys(), ...statMap.keys()]);
+  const allUIDs = new Set([...attrMap.keys(), ...statMap.keys(), ...basicMap.keys()]);
   const mergedData = [];
   for (const uid of allUIDs) {
     const attr = attrMap.get(uid) || {};
-    const stat = statMap.get(uid) || {};
+    // A newer data file replaces what an older basic-only file said.
+    const stat = { ...basicMap.get(uid), ...statMap.get(uid) };
     const merged = { ...stat, ...attr, UID: uid };
     keepRangeBoundsOfValue(
       merged as Record<string, unknown>,

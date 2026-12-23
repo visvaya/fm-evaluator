@@ -14,7 +14,6 @@ import {
 } from './fileStackRuntime';
 import {
   removeFileStackItem,
-  rebuildFileStackCollections,
   rebuildFileStackCollectionsWithFallback,
   reorderFileStackItems,
   replaceFileStackItem
@@ -25,6 +24,7 @@ import {
   renderActiveFileStackState,
   renderEmptyFileStackState,
   setLoadingOverlayVisible,
+  syncFileStackViews,
   waitForNextPaint
 } from './fileStackUi';
 // We need access to the global processor for now as it holds the state
@@ -168,12 +168,9 @@ export class FileStackManager {
   }
 
   public reorder(oldIndex: number, newIndex: number): void {
-    if (oldIndex === newIndex) return;
-
     reorderFileStackItems(this.processor, oldIndex, newIndex);
-    rebuildFileStackCollections(this.processor);
 
-    finalizeFileStackMutation(
+    syncFileStackViews(
       () => {
         this.render();
       },

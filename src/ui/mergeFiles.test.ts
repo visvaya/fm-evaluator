@@ -12,13 +12,19 @@ import { FileStackManager } from './fileStack';
 
 const PUBLIC_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'public');
 
+async function importHtml(name: string, rows: string, append: boolean): Promise<void> {
+  const html = `<table>${rows}</table>`;
+  await processor.parseHTML(html, null, append, new File([html], name));
+}
+
 /** A file with both an attribute and statistics, so it lands in both collections. */
 async function importExport(name: string, goals: number, append: boolean): Promise<void> {
-  const html = `<table>
-    <tr><th>UID</th><th>Name</th><th>Fin</th><th>Gls</th><th>Mins</th></tr>
-    <tr><td>1</td><td>Jan</td><td>10</td><td>${goals}</td><td>900</td></tr>
-  </table>`;
-  await processor.parseHTML(html, null, append, new File([html], name));
+  await importHtml(
+    name,
+    `<tr><th>UID</th><th>Name</th><th>Fin</th><th>Gls</th><th>Mins</th></tr>
+    <tr><td>1</td><td>Jan</td><td>10</td><td>${goals}</td><td>900</td></tr>`,
+    append
+  );
 }
 
 function merged(mergeMode: boolean): unknown {
@@ -55,5 +61,26 @@ describe('DataProcessor with several files', () => {
 
   it('lets the newest upload win in replace mode', () => {
     expect(merged(false)).toMatchObject({ Gls: 4 });
+  });
+
+  it('only lays the fields of a basic-only file over the other rows', async () => {
+    await importHtml(
+      'basic.html',
+      '<tr><th>UID</th><th>Name</th><th>Club</th></tr><tr><td>1</td><td>Jan</td><td>Legia</td></tr>',
+      true
+    );
+
+    expect(merged(false)).toMatchObject({ Club: 'Legia', Fin: 10, Gls: 4, Mins: 900 });
+  });
+
+  it('keeps the players of a basic-only file that is alone', async () => {
+    processor.fileStack = [];
+    await importHtml(
+      'basic.html',
+      '<tr><th>UID</th><th>Name</th><th>Club</th></tr><tr><td>1</td><td>Jan</td><td>Legia</td></tr>',
+      false
+    );
+
+    expect(merged(false)).toMatchObject({ Club: 'Legia', UID: '1' });
   });
 });

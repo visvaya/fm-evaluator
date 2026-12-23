@@ -9,6 +9,7 @@ interface FileStackItem {
 interface FileStackProcessor {
   attributes: unknown[];
   fileStack: FileStackItem[];
+  forgetBulkFormatSettings?: () => void;
   parseHTML: (
     html: string,
     forceType?: null | string,
@@ -100,6 +101,9 @@ export async function replaceFileStackItem(
     // "Cancel all" in the format dialog empties the stack before it throws.
     processor.fileStack = previousStack;
     throw error;
+  } finally {
+    // "Apply to all" chosen here must not reach the next remap or import.
+    processor.forgetBulkFormatSettings?.();
   }
 
   // parseHTML puts the new entry first.

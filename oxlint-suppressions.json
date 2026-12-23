@@ -1631,16 +1631,16 @@
       "count": 3
     },
     "typescript/no-explicit-any": {
-      "count": 14
+      "count": 13
     },
     "typescript/no-unsafe-argument": {
       "count": 12
     },
     "typescript/no-unsafe-assignment": {
-      "count": 16
+      "count": 17
     },
     "typescript/no-unsafe-member-access": {
-      "count": 50
+      "count": 47
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 7
@@ -3540,7 +3540,7 @@
       "count": 5
     },
     "typescript/no-unsafe-argument": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-assignment": {
       "count": 2

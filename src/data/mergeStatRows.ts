@@ -1,7 +1,12 @@
 /** Combine mode: how each column of one player's statistics rows becomes one value. */
 
-/** Totals add up, rates are averaged by minutes, everything else is copied. */
-export type ColumnKind = 'copy' | 'rate' | 'sum';
+/**
+ * Totals add up and rates are averaged by minutes; statistics rows own both. Money and attribute
+ * columns are averaged too, but attribute rows keep priority. Everything else is copied.
+ */
+export type ColumnKind = 'average' | 'copy' | 'rate' | 'sum';
+
+export const isStatisticKind = (kind: ColumnKind): boolean => kind === 'rate' || kind === 'sum';
 
 export interface ColumnSchema {
   get: (schemaId: string) => null | undefined | { type: string };
@@ -65,7 +70,9 @@ export function createColumnKind(
   sources: readonly ColumnSource[]
 ): (key: string) => ColumnKind {
   const kindOfId = (schemaId: string): ColumnKind => {
-    if (schema.get(schemaId)?.type !== 'statistic') return 'copy';
+    const type = schema.get(schemaId)?.type;
+    if (type === 'attribute' || type === 'currency') return 'average';
+    if (type !== 'statistic') return 'copy';
     return RATE_SCHEMA_ID.test(schemaId) ? 'rate' : 'sum';
   };
   const fileHeaders = sources.flatMap(({ columnMap = {}, headers = [] }) =>
@@ -106,14 +113,18 @@ export function mergeStatRows(
     counted.reduce((total, row) => total + (read(row, 'Mins') ?? 0), 0);
   const sumOf = (counted: readonly Row[], key: string) =>
     counted.reduce((total, row) => total + (read(row, key) ?? 0), 0);
-  const rowsWith = (key: string) => rows.filter((row) => read(row, key) !== null);
+  // The parser writes the key for a '-' cell and leaves it out for an absent column, so a '-'
+  // counts as zero over the minutes of its file.
+  const rowsWith = (key: string) => rows.filter((row) => key in row);
+  const hasNumber = (counted: readonly Row[], key: string) =>
+    counted.some((row) => read(row, key) !== null);
   const firstText = (key: string) => {
     const carrying = rows.filter((row) => key in row);
     return (carrying.find((row) => cleanValue(row[key]) !== null) ?? carrying.at(-1))?.[key];
   };
   // A rate counts only the minutes of the rows that carry it.
   const average = (key: string) => {
-    const counted = rowsWith(key);
+    const counted = rows.filter((row) => read(row, key) !== null);
     const minutes = minutesOf(counted);
     if (counted.length === 0) return firstText(key);
     if (minutes <= 0) return counted[0]?.[key];
@@ -138,12 +149,12 @@ export function mergeStatRows(
       return {
         key,
         minutes: minutesOf(counted),
-        value: counted.length > 0 ? sumOf(counted, key) : firstText(key)
+        value: hasNumber(counted, key) ? sumOf(counted, key) : firstText(key)
       };
     });
   const others = keys
     .filter((key) => isGeneric(key) && kindOf(key) !== 'sum')
-    .map((key) => [key, kindOf(key) === 'rate' ? average(key) : firstText(key)] as const);
+    .map((key) => [key, kindOf(key) === 'copy' ? firstText(key) : average(key)] as const);
 
   const per90 = keys.flatMap((key) => {
     const rawKey = PER90_FROM_SUM[key];

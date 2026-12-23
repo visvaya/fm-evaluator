@@ -7,7 +7,6 @@ import { continueImportFlowProcessing, rerunCurrentAnalysis } from '../lib/legac
 import { persistUIState } from '../lib/uiBridge';
 import { DEFAULT_ROWS_PER_PAGE, store } from '../store/tableStore';
 import { useTableStore } from '../store/useTableStore';
-import { fileStack } from '../ui/fileStack';
 import { fileStackTypeLabels, renderFileStackCards } from '../ui/fileStackCards';
 import {
   getExistingFileStackNames,
@@ -15,6 +14,7 @@ import {
   hasFileStackItems,
   shouldAppendToFileStack
 } from '../ui/fileStackRuntime';
+import { reorderFileStackItems } from '../ui/fileStackState';
 import { attachFileStackDragDrop, renderActiveFileStackState } from '../ui/fileStackUi';
 import { getFilteredData } from '../ui/filterData';
 import { changePage, runAnalysis, scheduleTableRender } from '../ui/tableOrchestrator';
@@ -494,8 +494,9 @@ export function renderFileStackModal() {
 
   // Setup drag and drop
   attachFileStackDragDrop('file-stack-modal', (from, to) => {
-    fileStack.reorder(from, to);
+    reorderFileStackItems(processor, from, to);
     renderFileStackModal();
+    scheduleTableRender();
   });
 }
 
