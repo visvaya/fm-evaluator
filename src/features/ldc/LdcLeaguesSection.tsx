@@ -29,6 +29,7 @@ import { placeAtRanks } from './placeAtRanks';
 import { useLdcStore } from './useLdcStore';
 
 import type { LdcIssue } from './ldcIssues';
+import type { LeagueData } from '@/config/ldcConfig';
 
 const VIRTUALIZATION_THRESHOLD = 120;
 const ROW_ESTIMATE = 44;
@@ -133,6 +134,16 @@ function getLeagueIndexById(leagueId: string) {
   return ldcSettings.leagues.findIndex((league) => league.id === leagueId);
 }
 
+/** Moves the leagues to consecutive places from the rank; the caller renumbers the list. */
+function moveLeaguesToRank(leagueIds: readonly string[], rank: number) {
+  const moving = new Set(leagueIds);
+  const isMoving = (league: LeagueData) => moving.has(league.id ?? '');
+  ldcSettings.leagues = placeAtRanks(
+    ldcSettings.leagues.filter((league) => !isMoving(league)),
+    ldcSettings.leagues.filter(isMoving).map((league) => ({ ...league, rank }))
+  );
+}
+
 function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValue: string) {
   const leagueIndex = getLeagueIndexById(leagueId);
   if (leagueIndex === -1) {
@@ -148,10 +159,7 @@ function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValu
     }
 
     commitLeagueMutation(() => {
-      const others = ldcSettings.leagues.filter((league) => league.id !== leagueId);
-      const moved = ldcSettings.leagues.filter((league) => league.id === leagueId);
-      moved.forEach((league) => (league.rank = nextRank));
-      ldcSettings.leagues = placeAtRanks(others, moved);
+      moveLeaguesToRank([leagueId], nextRank);
     });
     return;
   }
@@ -510,17 +518,7 @@ export function LdcLeaguesSection() {
     }
 
     commitLeagueMutation(() => {
-      const selected = new Set(selectedLeagueIds);
-      ldcSettings.leagues = ldcSettings.leagues
-        .map((league) =>
-          selected.has(league.id ?? '')
-            ? {
-                ...league,
-                rank: rankValue
-              }
-            : league
-        )
-        .toSorted((left, right) => left.rank - right.rank);
+      moveLeaguesToRank(selectedLeagueIds, rankValue);
     });
   };
 

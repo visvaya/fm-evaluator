@@ -142,4 +142,30 @@ describe('LdcLeaguesSection', () => {
       expected.map((league, index) => [league, index + 1])
     );
   });
+
+  it.each([
+    ['down', ['A'], '3', ['B', 'C', 'A']],
+    ['up', ['C'], '1', ['C', 'A', 'B']],
+    ['past the end', ['A'], '99', ['B', 'C', 'A']],
+    ['together', ['A', 'B'], '2', ['C', 'A', 'B']]
+  ])('moves selected leagues %s to the rank set in bulk', (_label, selected, typed, expected) => {
+    ldcSettings.leagues = ['A', 'B', 'C'].map((league, index) =>
+      makeLeague({ id: `ldc-ui-${league}`, name: league, rank: index + 1 })
+    );
+    vi.stubGlobal('prompt', () => typed);
+    act(() => {
+      useLdcStore.setState({
+        selectedLeagueIds: selected.map((league) => `ldc-ui-${league}`),
+        settings: { ...useLdcStore.getState().settings, leagues: ldcSettings.leagues }
+      });
+    });
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('#ldc-bulk-change-rank')?.click();
+    });
+
+    expect(ldcSettings.leagues.map((league) => [league.name, league.rank])).toEqual(
+      expected.map((league, index) => [league, index + 1])
+    );
+  });
 });
