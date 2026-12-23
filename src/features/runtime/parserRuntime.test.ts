@@ -83,10 +83,25 @@ describe('parserRuntime', () => {
     const { initParserWorker } = await import('./parserRuntime');
     await initParserWorker();
     bridge.getState.mockReturnValue(stateAfterDelay);
-    getParserBridge.mock.calls[0][0].onStateChange('error');
+    getParserBridge.mock.calls[0]?.[0].onStateChange('error');
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(bridge.init).toHaveBeenCalledTimes(inits);
+    vi.useRealTimers();
+  });
+
+  it('does not restart a worker whose first init is still pending', async () => {
+    vi.useFakeTimers();
+    const bridge = mockBridge();
+    bridge.init.mockReturnValue(new Promise<void>(() => undefined));
+
+    const { initParserWorker } = await import('./parserRuntime');
+    void initParserWorker();
+    bridge.getState.mockReturnValue('error');
+    getParserBridge.mock.calls[0]?.[0].onStateChange('error');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(bridge.terminate).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
 });

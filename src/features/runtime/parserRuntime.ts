@@ -6,13 +6,15 @@ import {
 import { getParserBridge, type ParserBridge } from '@/workerBridge/parserBridge';
 
 let parserBridge: null | ParserBridge = null;
+const initializedBridges = new WeakSet<ParserBridge>();
 let parserTeardownBound = false;
 
 // A worker error or a timed-out parse leaves the bridge in 'error'. Restart it shortly after,
-// unless a later parse recovered or the bridge is gone (failed init, teardown).
+// unless a later parse recovered. Only a worker that finished its init is restarted: a second
+// init beside a pending one would orphan the worker that one creates.
 async function restartFailedParserWorker(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 1000));
-  if (parserBridge?.getState() !== 'error') return;
+  if (parserBridge?.getState() !== 'error' || !initializedBridges.has(parserBridge)) return;
   appendDiagnosticsLog('Parser worker failed - restarting');
   teardownParserWorker();
   await initParserWorker();
@@ -58,6 +60,7 @@ export async function initParserWorker(): Promise<void> {
       timeout: 30000
     });
     await parserBridge.init();
+    initializedBridges.add(parserBridge);
 
     (window as any).parserBridge = parserBridge;
     bindParserWorkerTeardown();
@@ -70,6 +73,7 @@ export async function initParserWorker(): Promise<void> {
 
 export function teardownParserWorker(): void {
   if (parserBridge) {
+    initializedBridges.delete(parserBridge);
     parserBridge.terminate();
     parserBridge = null;
   }
