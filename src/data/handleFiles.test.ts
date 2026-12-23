@@ -55,16 +55,8 @@ function translate(
   });
 }
 
-const { MockDataTransfer, processImportedFilesBatchMock, processorMock } = vi.hoisted(() => {
-  class MockDataTransferImpl {
-    private _files: File[] = [];
-    items = { add: (f: File) => this._files.push(f) };
-    get files() {
-      return this._files;
-    }
-  }
+const { processImportedFilesBatchMock, processorMock } = vi.hoisted(() => {
   return {
-    MockDataTransfer: MockDataTransferImpl,
     processImportedFilesBatchMock: vi.fn().mockResolvedValue({
       cancelled: false,
       errors: [],
@@ -123,7 +115,6 @@ describe('handleFiles', () => {
     processorMock.fileStack = [];
     processorMock.parseHTML = vi.fn().mockResolvedValue({});
     processorMock.stats = [];
-    (global as any).DataTransfer = MockDataTransfer;
     document.body.innerHTML = `
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
     `;

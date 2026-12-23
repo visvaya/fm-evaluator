@@ -45,45 +45,36 @@ function auditCutCells(importedNames: ReadonlySet<string>): void {
 const FILE_SIZE_LIMIT_MIB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
 
 let failedFiles: File[] = [];
-// Names of files whose import is still running (for example waiting for a format choice). A second
-// selection of the same file counts as a duplicate until the first import ends.
-const fileNamesInImport = new Set<string>();
+// Runs are serialized: two overlapping imports would each decide from a stack the other is about to
+// change (a second one would replace the first one's players).
+let importQueue: Promise<unknown> = Promise.resolve();
 
-/** Checks a name against loaded and running imports and claims it for this run when it is free. */
+/** Checks a name against loaded files and this run's earlier ones and claims it when it is free. */
 function isNameDuplicateOrClaim(
   name: string,
   loadedNames: ReadonlySet<string | undefined>,
-  claimedNames: string[]
+  claimedNames: Set<string>
 ): boolean {
-  if (loadedNames.has(name) || fileNamesInImport.has(name)) return true;
-  fileNamesInImport.add(name);
-  claimedNames.push(name);
+  if (loadedNames.has(name) || claimedNames.has(name)) return true;
+  claimedNames.add(name);
   return false;
 }
 
-/** Frees a name this run claimed for a file it then refused, so another file of that name can pass. */
-function releaseNameClaim(name: string, claimedNames: string[]): void {
-  const index = claimedNames.indexOf(name);
-  if (index === -1) return;
-  claimedNames.splice(index, 1);
-  fileNamesInImport.delete(name);
-}
-
 export function retryFailedFiles() {
-  if (!failedFiles || failedFiles.length === 0) return;
-  handleFiles(createFailedFilesTransfer(failedFiles).files, true);
+  if (failedFiles.length === 0) return;
+  void handleFiles(failedFiles, true);
 }
 
-function createFailedFilesTransfer(files: File[]): DataTransfer {
-  const dataTransfer = new DataTransfer();
-  files.forEach((file) => {
-    dataTransfer.items.add(file);
-  });
-  return dataTransfer;
+export function handleFiles(files: FileList | File[] | null, force = false): Promise<void> {
+  // Copied now: the caller may reset the input that owns a live FileList before this run starts.
+  const selected = [...(files ?? [])];
+  const run = importQueue.then(() => importFiles(selected, force));
+  importQueue = run.catch(() => undefined);
+  return run;
 }
 
-export async function handleFiles(files: any, force = false) {
-  if (!files || files.length === 0) return;
+async function importFiles(files: File[], force: boolean): Promise<void> {
+  if (files.length === 0) return;
   addAudit('files_processing_started', { count: files.length }, 'info');
 
   const loadingOverlay = document.querySelector('#loading-overlay');
@@ -92,7 +83,7 @@ export async function handleFiles(files: any, force = false) {
   const refusalMessages: string[] = [];
   let retryableErrors: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
-  const claimedFileNames: string[] = [];
+  const claimedFileNames = new Set<string>();
   const metaHelper =
     (window as unknown as { fileMetaHelper?: FileMetaHelper }).fileMetaHelper ?? null;
   let admittedFiles: File[] = [];
@@ -166,7 +157,8 @@ export async function handleFiles(files: any, force = false) {
           'duplicate-name': 'file_duplicate_name'
         } as const;
 
-        if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
+        // A content duplicate frees its name, so another file of that name can pass.
+        if (reason === 'duplicate-hash') claimedFileNames.delete(file.name);
         refusalMessages.push(duplicateMessages[reason]);
         updateUIState('error', true, refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
@@ -304,7 +296,6 @@ export async function handleFiles(files: any, force = false) {
       `Błąd: ${error.message || 'Nieoczekiwany błąd podczas przetwarzania plików'}`
     );
   } finally {
-    claimedFileNames.forEach((name) => fileNamesInImport.delete(name));
     admittedFiles.forEach((file) => metaHelper?.releaseClaim(file));
     // Always hide loading overlay, even if there was an error
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';

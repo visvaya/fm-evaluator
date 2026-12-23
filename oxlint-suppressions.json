@@ -1498,19 +1498,7 @@
     }
   },
   "src/data/handleFiles.test.ts": {
-    "no-underscore-dangle": {
-      "count": 2
-    },
     "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
   },
@@ -1528,19 +1516,19 @@
       "count": 2
     },
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-argument": {
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-call": {
       "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-unsafe-return": {
       "count": 2
