@@ -1,7 +1,7 @@
 import { scaleLinear } from '@visx/scale';
 import { useMemo } from 'react';
 
-import { SKIPPABLE_STATS, ZERO_SKIPPABLE_STATS } from '@/config/scoreConfig';
+import { isSkippedStat } from '@/data/computeStatScore';
 import { cn } from '@/lib/utils';
 
 import type { ComparisonCleanValue } from './comparisonRuntime';
@@ -156,8 +156,8 @@ export function buildBeeswarmChartModel({
     return getFallbackModel('non_numeric_player');
   }
 
-  const zeroSkippableStats = new Set<string>([...SKIPPABLE_STATS, ...ZERO_SKIPPABLE_STATS]);
   const peerValues = contextData
+    .filter((candidate) => !isSkippedStat(statName, candidate, cleanValue))
     .map((candidate, index) => ({
       id: `peer-${index}`,
       type: 'peer' as const,
@@ -166,8 +166,7 @@ export function buildBeeswarmChartModel({
     .filter(
       (point): point is { id: string; type: 'peer'; value: number } =>
         typeof point.value === 'number'
-    )
-    .filter((point) => !zeroSkippableStats.has(statName) || point.value !== 0);
+    );
 
   const allPoints = [
     ...peerValues,

@@ -18,7 +18,32 @@ function toFullMinutes(value: unknown, covered: number | undefined, mins: number
   return covered && typeof value === 'number' ? (value * mins) / covered : value;
 }
 
-export function deriveProcessorStats({
+/** Per row, the fields the last run filled in where the import had no value. */
+const filledByDerivation = new WeakMap<object, [string, unknown][]>();
+
+function isUnfilled(value: unknown) {
+  return value === undefined || value === null || value === '';
+}
+
+/** Recomputes the derived fields of a row from its imported values and the current settings. */
+export function deriveProcessorStats(args: DeriveStatsArgs) {
+  const { player } = args;
+  for (const [key, previous] of filledByDerivation.get(player) ?? []) {
+    if (previous === undefined) delete player[key];
+    else player[key] = previous;
+  }
+
+  const imported = { ...player };
+  fillDerivedStats(args);
+  filledByDerivation.set(
+    player,
+    Object.keys(player)
+      .filter((key) => isUnfilled(imported[key]) && player[key] !== imported[key])
+      .map((key) => [key, imported[key]])
+  );
+}
+
+function fillDerivedStats({
   cleanValue,
   defaultPossession,
   getTeamPossession,
@@ -151,7 +176,6 @@ export function deriveProcessorStats({
     const totalShotsFaced = totalSaves + conc;
     if (totalShotsFaced > 0) {
       player['Sv %'] = ((totalSaves / totalShotsFaced) * 100).toFixed(2);
-      player['Save Efficiency'] = player['Sv %']; // Fallback
     }
   }
 
@@ -418,7 +442,7 @@ export function deriveProcessorStats({
 
   // 10. Duels Win %
   // Formula: ((Hdrs + Tck C) / (Hdrs A + Tck A)) * 100
-  // Pre-filter: minimum 10 Hdrs A and minimum 10 Tck A, otherwise '0.00'
+  // Pre-filter: minimum 10 Hdrs A and minimum 10 Tck A, otherwise there is no rate
   if (!hasValue('Duels Win %')) {
     const hdrsA = getN('Hdrs A');
     let tckA = getV('Tck A');
@@ -426,9 +450,7 @@ export function deriveProcessorStats({
     if (tckA === null) tckA = 0;
 
     // Pre-filter
-    if (hdrsA < 10 || tckA < 10) {
-      player['Duels Win %'] = '0.00';
-    } else {
+    if (hdrsA >= 10 && tckA >= 10) {
       const hdrs = getN('Hdrs');
       let tckC = getV('Tck C');
       if (tckC === null) tckC = getV('Tackles Completed');
@@ -570,11 +592,12 @@ export function deriveProcessorStats({
     }
   }
 
-  if (useSettingsStore.getState().settings.pAdjEnabled) {
-    applyPAdjDerivations({ defaultPossession, getTeamPossession, hasValue, player });
-  }
-
   applyAttackingDerivations({ factor90, getN, getV, hasValue, isRawEmpty, mins, player });
 
   applyTailDerivations({ factor90, getN, getV, hasValue, mins, player });
+
+  // Last: possession adjustment reads per-90 values that the steps above derive.
+  if (useSettingsStore.getState().settings.pAdjEnabled) {
+    applyPAdjDerivations({ defaultPossession, getTeamPossession, hasValue, player });
+  }
 }

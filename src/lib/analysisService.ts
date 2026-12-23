@@ -2,6 +2,7 @@
 
 import { processor } from '@/data/dataProcessor';
 import { createPlayerDetailsComparisonRuntimeFromProcessor } from '@/features/playerDetails/comparisonRuntime';
+import { showImportedRows } from '@/lib/importedRows';
 import { setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 import { markFiltersDirty, store as legacyTableStore } from '@/store/tableStore';
 import { getEffectiveMinMins } from '@/store/useSettingsStore';
@@ -26,9 +27,15 @@ export function runAnalysis(selectedEngine?: string, selectedPosition?: string):
     markFiltersDirty();
     legacyTableStore.filteredDataCache = [];
     legacyTableStore.lastSortedRows = [];
+    // A role that ranks nobody leaves the import on screen, so another role can be chosen.
+    if (results.length === 0) {
+      showImportedRows(processor.mergedData);
+      return results;
+    }
+
     state.setData(results);
     state.setFilteredData(results);
-    state.setAnalysisReady(results.length > 0);
+    state.setAnalysisReady(true);
     state.setComparisonRuntime(
       createPlayerDetailsComparisonRuntimeFromProcessor(getEffectiveMinMins())
     );

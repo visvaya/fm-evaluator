@@ -1,13 +1,10 @@
+import { isSkippedStat } from './computeStatScore';
+
 import type { BestRoleDetails } from './bestRoleSelection';
 import type { ScoreEntry } from './calculateScoresForAllRoles';
 
 interface PositionFilterLimit {
   max?: number;
-}
-
-interface StatDetailLike {
-  name: string;
-  skipped?: boolean;
 }
 
 interface PlayerLike {
@@ -27,6 +24,7 @@ interface PlayerLike {
   hasMissingStats?: boolean;
   hasRangeAttrs?: boolean;
   hasRangeStats?: boolean;
+  hasStat?: boolean;
   isLow?: boolean;
   league?: any;
   mins?: number;
@@ -41,7 +39,6 @@ interface PlayerLike {
   scorePerWageStat?: null | number;
   shouldItalicizeAttrScore?: boolean;
   shouldItalicizeStatScore?: boolean;
-  statDetails?: StatDetailLike[];
   statScore?: number;
   totalScore?: number;
   uid: any;
@@ -122,16 +119,6 @@ function getFilterDescriptor(limit: number | PositionFilterLimit, value: number)
   };
 }
 
-function isSkippedStat(player: PlayerLike, statName: string) {
-  const statDetails = player.statDetails;
-  if (!statDetails || !Array.isArray(statDetails)) {
-    return false;
-  }
-
-  const statDetail = statDetails.find((detail) => detail.name === statName);
-  return statDetail?.skipped ?? false;
-}
-
 export function buildFilterResults({
   cleanValue,
   filters,
@@ -143,7 +130,7 @@ export function buildFilterResults({
 
   for (const [name, limit] of Object.entries(filters)) {
     const value = cleanValue(player[name]) || 0;
-    const skipped = isSkippedStat(player, name);
+    const skipped = isSkippedStat(name, player, cleanValue);
     const descriptor = getFilterDescriptor(limit, value);
 
     if (!descriptor.passed && !(ignoreSkippedFailures && skipped)) {
@@ -176,8 +163,10 @@ export function applyBestRoleViewScores({
     }
 
     player.totalScore = bestRole.totalScore;
-    player.statScore = bestRole.statScore;
-    player.attrScore = bestRole.attrScore;
+    // The parts are those of the role the breakdown shows, not the best of any role.
+    player.statScore = bestRole.primaryRoleScore.statScore;
+    player.attrScore = bestRole.primaryRoleScore.attrScore;
+    player.hasStat = bestRole.primaryRoleScore.hasStat;
     player.bestRole = bestRole;
 
     const primaryBestRole = bestRole.role.split('/')[0];
@@ -255,19 +244,20 @@ function inferDataCategory({
   return 'Pełne dane';
 }
 
-function resolveTotalScore(
+/** The total is the mean of the parts the role can score: attributes, statistics or both. */
+export function resolveTotalScore(
   attrScore: number,
   statScore: number,
-  totalAttrWeight: number,
-  totalStatWeight: number
+  hasAttr: boolean,
+  hasStat: boolean
 ) {
-  if (totalAttrWeight > 0 && totalStatWeight > 0) {
+  if (hasAttr && hasStat) {
     return (attrScore + statScore) / 2;
   }
-  if (totalAttrWeight > 0) {
+  if (hasAttr) {
     return attrScore;
   }
-  if (totalStatWeight > 0) {
+  if (hasStat) {
     return statScore;
   }
 
@@ -325,12 +315,13 @@ export function buildCalculatedScoreEntry({
   const hasAnyRange = hasRangeAttrs || hasRangeStats;
   const shouldItalicizeAttrScore = hasRangeAttrs || hasMissingAttrs;
   const shouldItalicizeStatScore = hasRangeStats || hasMissingStats;
-  const { filterResults, passesFilters } = buildFilterResults({
-    cleanValue,
-    filters,
-    player: { ...player, statDetails }
-  });
-  const totalScore = resolveTotalScore(attrScore, statScore, totalAttrWeight, totalStatWeight);
+  const { filterResults, passesFilters } = buildFilterResults({ cleanValue, filters, player });
+  const totalScore = resolveTotalScore(
+    attrScore,
+    statScore,
+    totalAttrWeight > 0,
+    totalStatWeight > 0
+  );
 
   return {
     ...player,
@@ -347,6 +338,7 @@ export function buildCalculatedScoreEntry({
     hasMissingStats,
     hasRangeAttrs,
     hasRangeStats,
+    hasStat: totalStatWeight > 0,
     isLow,
     league,
     mins,

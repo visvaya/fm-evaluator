@@ -500,7 +500,7 @@ export const NEGATIVE_STATS = [
 // Stats that can be null when source data is missing
 export const SKIPPABLE_STATS = ['NP-Gls-NP-xG/90', 'Poss+/-/90', 'Net Fouls/90', 'xGP/90'] as const;
 
-// Stats that should be marked as skipped when value is 0.00 (no source data)
+// Stats marked as skipped when the import has no value; a 0 is a value unless it lacks a source
 export const ZERO_SKIPPABLE_STATS = [
   'Dist/90',
   'Sprints/90',

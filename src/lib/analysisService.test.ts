@@ -56,6 +56,20 @@ describe('analysisService', () => {
     expect(legacyTableStore.lastSortedRows).toEqual([]);
   });
 
+  it('keeps the imported rows on screen when a role ranks nobody', () => {
+    processor.calculatedScores = [];
+    processor.mergedData = [{ Klub: 'Legia', Position: 'DC', UID: 7 }];
+
+    expect(runAnalysis('FMTweak', 'GK')).toEqual([]);
+
+    const state = useTableStore.getState();
+    expect(state.analysisReady).toBe(false);
+    expect(state.comparisonRuntime).toBeNull();
+    expect(state.data).toEqual([expect.objectContaining({ club: 'Legia', uid: '7' })]);
+    expect(state.filteredData).toEqual(state.data);
+    expect(getPlayerRuntimeRows()).toEqual(state.data);
+  });
+
   it('returns no rows when no position is selected', () => {
     const results = runAnalysis('FMTweak', '');
 

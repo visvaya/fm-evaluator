@@ -1,16 +1,10 @@
-/* eslint-disable sonarjs/cognitive-complexity, sonarjs/max-lines-per-function */
-import {
-  NEGATIVE_STATS,
-  PER90_TO_SOURCE,
-  PERCENTAGE_TO_SOURCE,
-  SKIPPABLE_STATS,
-  ZERO_SKIPPABLE_STATS
-} from '../config/scoreConfig';
+/* eslint-disable sonarjs/cognitive-complexity */
+import { NEGATIVE_STATS, SKIPPABLE_STATS, ZERO_SKIPPABLE_STATS } from '../config/scoreConfig';
 
 import { parseNumber } from './parseNumber';
 import { splitRange } from './splitRange';
 
-type CleanValue = (val: unknown, isWage?: boolean) => any;
+type CleanValue = (val: unknown, isWage?: boolean) => unknown;
 
 export interface StatDetail {
   isLow?: boolean;
@@ -44,209 +38,67 @@ function isEmpty(rawV: unknown): boolean {
 }
 
 function numOf(rawV: unknown, cleanValue: CleanValue): number {
-  return isEmpty(rawV) ? 0 : (cleanValue(rawV) as number) || 0;
+  return isEmpty(rawV) ? 0 : Number(cleanValue(rawV)) || 0;
 }
 
-function detectSourceZero(k: string, player: Record<string, any>, cleanValue: CleanValue): boolean {
-  switch (k) {
-    case 'Aer A/90':
-    case 'Hdr %':
-    case 'Hdrs A/90':
-    case 'Hdrs L/90':
-    case 'Hdrs W/90': {
-      const hdrsA = player['Hdrs A'];
-      return isEmpty(hdrsA) || (cleanValue(hdrsA) || 0) === 0;
-    }
-    case 'Asts/90': {
-      const xA90 = player['xA/90'];
-      const xA90Val = isEmpty(xA90) ? null : (cleanValue(xA90) as number) || 0;
-      if (xA90Val === null) return numOf(player.xA, cleanValue) === 0;
-      return xA90Val === 0;
-    }
-    case 'Blk/90': {
-      const blk = player.Blk;
-      return isEmpty(blk) || (cleanValue(blk) || 0) === 0;
-    }
-    case 'CCC': {
-      const chC90 = player['Ch C/90'];
-      return isEmpty(chC90) || (cleanValue(chC90) || 0) === 0;
-    }
-    case 'Ch C/90': {
-      const chC = player['Ch C'];
-      return isEmpty(chC) || (cleanValue(chC) || 0) === 0;
-    }
-    case 'Cln/90':
-    case 'Con/90': {
-      const concVal = numOf(player.Conc, cleanValue);
-      const totalSaves =
-        numOf(player.Svh, cleanValue) +
-        numOf(player.Svt, cleanValue) +
-        numOf(player.Svp, cleanValue);
-      const pensFacedVal = numOf(player['Pens Faced'], cleanValue);
-      return (
-        concVal === 0 &&
-        player.xGP === null &&
-        totalSaves === 0 &&
-        (isEmpty(player['Pens Faced']) || pensFacedVal === 0)
-      );
-    }
-    case 'Clr/90': {
-      const clear = player.Clr;
-      return isEmpty(clear) || (cleanValue(clear) || 0) === 0;
-    }
-    case 'Conv %':
-    case 'FK Shots':
-    case 'Shot/90':
-    case 'Shots Outside Box/90':
-    case 'ShT':
-    case 'ShT/90':
-    case 'Shts In/90':
-    case 'Shts Out/90': {
-      const shots = player.Shots;
-      return isEmpty(shots) || (cleanValue(shots) || 0) === 0;
-    }
-    case 'Cr C':
-    case 'Cr C/90':
-    case 'Cr C/A':
-    case 'Crs A/90': {
-      const crA = player['Cr A'];
-      return isEmpty(crA) || (cleanValue(crA) || 0) === 0;
-    }
-    case 'Gls/90': {
-      const shots90 = player['Shots/90'];
-      const shots90Val = isEmpty(shots90) ? null : (cleanValue(shots90) as number) || 0;
-      if (shots90Val === null) return numOf(player.Shots, cleanValue) === 0;
-      return shots90Val === 0;
-    }
-    case 'Goals Outside Box': {
-      return numOf(player.Gls, cleanValue) === 0;
-    }
-    case 'Hdrs': {
-      return numOf(player['Hdrs A'], cleanValue) === 0;
-    }
-    case 'K Hdrs/90': {
-      const hdrsA = player['Hdrs A'];
-      return isEmpty(hdrsA) || (cleanValue(hdrsA) || 0) === 0;
-    }
-    case 'K Pas':
-    case 'K Ps/90':
-    case 'OP-KP':
-    case 'OP-KP/90': {
-      const pasAVal = numOf(player['Pas A'], cleanValue);
-      const kPasVal = numOf(player['K Pas'], cleanValue);
-      const kPasIsEmpty = isEmpty(player['K Pas']);
-      return pasAVal === 0 && (kPasVal === 0 || kPasIsEmpty);
-    }
-    case 'K Tck':
-    case 'K Tck/90':
-    case 'Tck/90':
-    case 'Tck C':
-    case 'Tck Qual':
-    case 'Tck R': {
-      const tckA = player['Tck A'];
-      return isEmpty(tckA) || (cleanValue(tckA) || 0) === 0;
-    }
-    case 'Mins/Gl': {
-      return numOf(player.Gls, cleanValue) === 0;
-    }
-    case 'NP-xG/90': {
-      const xGVal = numOf(player.xG, cleanValue);
-      const pensVal = numOf(player.Pens, cleanValue);
-      const xGIsEmpty = isEmpty(player.xG);
-      const pensIsEmpty = isEmpty(player.Pens);
-      return (xGIsEmpty && pensIsEmpty) || (xGVal === 0 && pensVal === 0);
-    }
-    case 'OP-Cr %':
-    case 'OP-Crs A/90':
-    case 'OP-Crs C':
-    case 'OP-Crs C %':
-    case 'OP-Crs C/90': {
-      const opCrsA = player['OP-Crs A'];
-      return isEmpty(opCrsA) || (cleanValue(opCrsA) || 0) === 0;
-    }
-    case 'Pen/R':
-    case 'Pens S': {
-      return numOf(player.Pens, cleanValue) === 0;
-    }
-    case 'Pens Saved':
-    case 'Pens Saved Ratio': {
-      const pensFaced = player['Pens Faced'];
-      return isEmpty(pensFaced) || (cleanValue(pensFaced) || 0) === 0;
-    }
-    case 'Poss Lost/90':
-    case 'Poss Won/90': {
-      return (
-        numOf(player['Poss Won/90'], cleanValue) + numOf(player['Poss Lost/90'], cleanValue) === 0
-      );
-    }
-    case 'Pres A/90':
-    case 'Pres C %':
-    case 'Pres C/90': {
-      const pasA = player['Pas A'];
-      return isEmpty(pasA) || (cleanValue(pasA) || 0) === 0;
-    }
-    case 'Save Efficiency':
-    case 'Saves/90':
-    case 'Sv %':
-    case 'Svh/90':
-    case 'Svp/90':
-    case 'Svt/90': {
-      const totalSaves =
-        numOf(player.Svh, cleanValue) +
-        numOf(player.Svt, cleanValue) +
-        numOf(player.Svp, cleanValue);
-      return totalSaves === 0;
-    }
-    case 'Shts Blckd': {
-      return numOf(player['Shts Blckd'], cleanValue) === 0 && numOf(player.Shots, cleanValue) === 0;
-    }
-    case 'Shts Blckd/90': {
-      const shtsBlckd = player['Shts Blckd'];
-      return isEmpty(shtsBlckd) || (cleanValue(shtsBlckd) || 0) === 0;
-    }
-    case 'Tck C/90':
-    case 'Tck Failed/90': {
-      const tckA = player['Tck A'];
-      return isEmpty(tckA) || (cleanValue(tckA) || 0) === 0;
-    }
-    case 'xA/90': {
-      let kPas = player['K Pas'];
-      if (isEmpty(kPas)) kPas = player['Key Passes'];
-      return numOf(kPas, cleanValue) === 0;
-    }
-    case 'xG-OP': {
-      const xGZero = numOf(player.xG, cleanValue) === 0;
-      const shots90 = player['Shots/90'];
-      const shots90Val = isEmpty(shots90) ? null : (cleanValue(shots90) as number) || 0;
-      const shots90Zero = shots90Val !== null && shots90Val === 0;
-      return xGZero || shots90Zero || numOf(player.Shots, cleanValue) === 0;
-    }
-    default: {
-      if (PER90_TO_SOURCE[k]) {
-        const sourceKey = PER90_TO_SOURCE[k];
-        if (sourceKey in player) {
-          const sourceRaw = player[sourceKey];
-          if (!isEmpty(sourceRaw)) {
-            const sourceVal = cleanValue(sourceRaw) as null | number;
-            return sourceVal !== null && Math.abs(sourceVal) < 0.001;
-          }
-          return true;
-        }
-      }
-      if (PERCENTAGE_TO_SOURCE[k]) {
-        const sourceKey = PERCENTAGE_TO_SOURCE[k];
-        if (sourceKey in player) {
-          const sourceRaw = player[sourceKey];
-          if (!isEmpty(sourceRaw)) {
-            const sourceVal = cleanValue(sourceRaw) as null | number;
-            return sourceVal !== null && Math.abs(sourceVal) < 0.001;
-          }
-          return true;
-        }
-      }
-      return false;
-    }
+/** The source behind each rate or distance that a role scores or filters by. */
+const PASSES = ['Pas A', 'Ps A', 'Passes Attempted', 'statistic_passes_attempted'];
+const SHOTS = ['Shots', 'statistic_shots'];
+const RATE_ATTEMPTS: Record<string, readonly string[]> = {
+  'CCC %': ['Ch C/90', 'Chances Created/90', 'Ch C'],
+  'Conv %': SHOTS,
+  'Cr C/A': ['Cr A'],
+  'Dist/90': ['Distance', 'Dist', 'Distance Covered'],
+  'Duels Win %': ['Hdrs A', 'Tck A', 'Tackles Attempted'],
+  'Gls In Box %': ['Gls', 'statistic_goals'],
+  'Hdr %': ['Hdrs A'],
+  'In Box Conv %': SHOTS,
+  'NP-xG/Shot': SHOTS,
+  'OP-Crs C %': ['OP-Crs A'],
+  'OP-KP %': ['Pas A', 'K Pas'],
+  'Pas %': PASSES,
+  'Pr Pass Yield %': PASSES,
+  'Pres C %': ['Pres A'],
+  'Save Efficiency': ['Svh', 'Svt', 'Svp'],
+  'ShT %': SHOTS,
+  'Shts In %': SHOTS,
+  'Sv %': ['Svh', 'Svt', 'Svp', 'Conc'],
+  'Tck Qual': ['Tck A'],
+  'Tck R': ['Tck A'],
+  'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
+};
+
+// A rate without attempts is undefined, so its 0 or absence is a gap. Every other 0 is a value.
+function lacksAttempts(
+  k: string,
+  player: Record<string, unknown>,
+  cleanValue: CleanValue
+): boolean {
+  return RATE_ATTEMPTS[k]?.every((source) => numOf(player[source], cleanValue) === 0) ?? false;
+}
+
+/** True where the row has no value for a stat: scoring and charts leave it out. */
+export function isSkippedStat(
+  k: string,
+  player: Record<string, unknown>,
+  cleanValue: CleanValue
+): boolean {
+  const rawV = player[k];
+  const v = cleanValue(rawV);
+  const isZero = typeof v === 'number' && Math.abs(v) < 0.001;
+  const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
+
+  if (isEmpty(rawV) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k)) return true;
+  if ((isZero || isEmpty(rawV)) && lacksAttempts(k, player, cleanValue)) return true;
+  if (!isSkippable) return false;
+  if (isEmpty(rawV)) return true;
+  if (k === 'xGP/90') {
+    return ['Svh', 'Svt', 'Svp'].every((source) => numOf(player[source], cleanValue) === 0);
   }
+  const { Gls, xG } = player;
+  return (
+    k === 'NP-Gls-NP-xG/90' && isZero && numOf(Gls, cleanValue) === 0 && numOf(xG, cleanValue) === 0
+  );
 }
 
 function detectStatRange(rawV: unknown): boolean {
@@ -270,6 +122,7 @@ export function computeStatScore(
   const sD: StatDetail[] = [];
   let sSum = 0;
   let sW = 0;
+  let missingWeight = 0;
   let missingStatCount = 0;
   let rangeStatCount = 0;
 
@@ -278,41 +131,10 @@ export function computeStatScore(
     if (position === 'GK' && k === 'xGP/90') w *= 1.2;
 
     const rawV = player[k];
-    let v = cleanValue(rawV) as null | number;
-    const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
-    const isZeroSkippable = (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k);
+    const cleaned = cleanValue(rawV);
+    const v = typeof cleaned === 'number' ? cleaned : null;
     const fieldEmpty = isEmpty(rawV);
-
-    let isRawZero = false;
-    if (!fieldEmpty) {
-      const rawNum = cleanValue(rawV) as null | number;
-      isRawZero = rawNum !== null && Math.abs(rawNum) < 0.001;
-    }
-
-    const isSourceZero = isZeroSkippable ? detectSourceZero(k, player, cleanValue) : false;
-
-    let xGP90ShouldSkip = false;
-    if (k === 'xGP/90' && isSkippable) {
-      const totalSaves =
-        numOf(player.Svh, cleanValue) +
-        numOf(player.Svt, cleanValue) +
-        numOf(player.Svp, cleanValue);
-      xGP90ShouldSkip = totalSaves === 0;
-    }
-
-    let npGlsNpxG90ShouldSkip = false;
-    if (k === 'NP-Gls-NP-xG/90' && isSkippable && v !== null && Math.abs(v) < 0.001) {
-      const glsIsEmpty = isEmpty(player.Gls);
-      const xGIsEmpty = isEmpty(player.xG);
-      npGlsNpxG90ShouldSkip =
-        (glsIsEmpty && xGIsEmpty) ||
-        (numOf(player.Gls, cleanValue) === 0 && numOf(player.xG, cleanValue) === 0);
-    }
-
-    const isSkipped =
-      (isSkippable && ((v === null && fieldEmpty) || xGP90ShouldSkip || npGlsNpxG90ShouldSkip)) ||
-      (isZeroSkippable &&
-        (rawV === '-' || (v !== null && Math.abs(v) < 0.001) || isRawZero || isSourceZero));
+    const isSkipped = isSkippedStat(k, player, cleanValue);
 
     const isRange = !fieldEmpty && !isSkipped && detectStatRange(rawV);
     if (isRange) rangeStatCount++;
@@ -330,25 +152,21 @@ export function computeStatScore(
         weight: w
       });
       missingStatCount++;
-    } else if (isSkipped) {
-      sSum += 0;
-      sW += w;
+    } else if (isSkipped || v === null) {
+      // Left out: the weights of the remaining stats decide the score.
+      missingWeight += w;
       sD.push({
         isRange: false,
         missing: true,
         name: k,
         rawValue: rawV,
-        score: 0,
-        skipped: true,
+        score: null,
+        skipped: isSkipped,
         val: '-',
         weight: w
       });
       missingStatCount++;
     } else {
-      if (v === null) {
-        v = 0;
-        missingStatCount++;
-      }
       const dist = statDist[k] ?? { iqr: 1, median: 0, p50: 0, range: 1 };
       let raw: number;
       if ((position === 'GK' && k === 'Pas %') || k === 'OP-KP %') {
@@ -362,22 +180,25 @@ export function computeStatScore(
       sW += w;
       sD.push({
         isRange,
-        missing: player[k] === null,
+        missing: false,
         name: k,
         rawValue: rawV,
         score: sc,
         skipped: false,
-        val: v === 0 && player[k] === null ? '-' : v.toFixed(2),
+        val: v.toFixed(2),
         weight: w
       });
     }
   });
 
+  // With more than half of the stat weight missing there is no stat score.
+  const hasScore = sW > 0 && missingWeight <= sW;
+
   return {
     missingStatCount,
     rangeStatCount,
     sD,
-    sScore: sW > 0 ? sSum / sW : 0,
-    totalStatWeight: sW
+    sScore: hasScore ? sSum / sW : 0,
+    totalStatWeight: hasScore ? sW : 0
   };
 }

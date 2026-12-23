@@ -1,10 +1,16 @@
-/* eslint-disable @typescript-eslint/prefer-for-of, sonarjs/cognitive-complexity */
-import { ALL_ROLES, ATTRIBUTE_COEFFS, NEGATIVE_STATS, STATS_CONFIG } from '../config/scoreConfig';
+/* eslint-disable @typescript-eslint/prefer-for-of */
+import { ALL_ROLES, ATTRIBUTE_COEFFS, STATS_CONFIG } from '../config/scoreConfig';
 
+import { computeAttributeScore } from './computeAttributeScore';
+import { computeStatScore } from './computeStatScore';
 import { ensureRoleDistributions } from './roleDistributions';
+import { isInRoleGroup } from './roleGroup';
+import { resolveTotalScore } from './scorePostProcessing';
 
 export interface ScoreEntry {
   attrScore: number;
+  hasAttr: boolean;
+  hasStat: boolean;
   role: string;
   statScore: number;
   totalScore: number;
@@ -28,83 +34,50 @@ export function calculateScoresForAllRolesData({
   const allScoresMap = new Map<any, ScoreEntry[]>();
 
   for (let i = 0; i < mergedData.length; i++) {
-    const p = mergedData[i];
+    const p: Record<string, unknown> & { Mins?: unknown; UID?: unknown } = mergedData[i];
     const uid = p.UID;
     const playerScores: ScoreEntry[] = [];
 
     for (const role of ALL_ROLES) {
-      if (role === 'GK' && p.Position !== 'GK') {
-        continue;
-      }
-      if (role !== 'GK' && p.Position === 'GK') {
+      if (!isInRoleGroup(p, role)) {
         continue;
       }
 
       const keyStats = STATS_CONFIG[role] || [];
       const coeffs = ATTRIBUTE_COEFFS[engine][role] || {};
 
-      let aSum = 0;
-      let aW = 0;
-      for (const [a, w] of Object.entries(coeffs)) {
-        const rawV = p[a];
-        const v = cleanValue(rawV) || 0;
-        aSum += v * w;
-        aW += Math.abs(w);
-      }
-      const aScore = aW > 0 ? aSum / aW : 0;
-
+      const { aScore, totalAttrWeight } = computeAttributeScore(p, coeffs, cleanValue);
       const mins = cleanValue(p.Mins) || 0;
       const isLow = threshold !== null && mins < threshold;
-      let sSum = 0;
-      let sW = 0;
+      const { statDist } =
+        isLow || keyStats.length === 0
+          ? { statDist: {} }
+          : ensureRoleDistributions({
+              cleanValue,
+              keyStats,
+              mergedData,
+              role,
+              statDistributionCache,
+              threshold
+            });
+      const { sScore, totalStatWeight } = computeStatScore(
+        p,
+        keyStats,
+        { isLow, position: role, statDist },
+        cleanValue
+      );
 
-      if (!isLow && keyStats.length > 0) {
-        const { statDist } = ensureRoleDistributions({
-          cleanValue,
-          keyStats,
-          mergedData,
-          role,
-          statDistributionCache
-        });
-
-        keyStats.forEach((k, idx) => {
-          let w = 1 + (keyStats.length - 1 - idx) / keyStats.length;
-          if (role === 'GK' && k === 'xGP/90') {
-            w = w * 1.2;
-          }
-
-          const v = cleanValue(p[k]);
-          if (v !== null) {
-            let raw;
-            if ((role === 'GK' && k === 'Pas %') || k === 'OP-KP %') {
-              raw = (v - statDist[k].p50) / statDist[k].range;
-            } else {
-              raw = (v - statDist[k].median) / statDist[k].iqr;
-              if ((NEGATIVE_STATS as readonly string[]).includes(k)) {
-                raw = -raw;
-              }
-            }
-            const sc = Math.max(0, Math.min(20, 10 + raw * 5));
-            sSum += sc * w;
-            sW += w;
-          }
-        });
-      }
-
-      const sScore = sW > 0 ? sSum / sW : 0;
-
-      let totalScore;
-      if (aW > 0 && sW > 0) {
-        totalScore = (aScore + sScore) / 2;
-      } else if (aW > 0) {
-        totalScore = aScore;
-      } else if (sW > 0) {
-        totalScore = sScore;
-      } else {
-        totalScore = 0;
-      }
-
-      playerScores.push({ attrScore: aScore, role, statScore: sScore, totalScore });
+      const hasAttr = totalAttrWeight > 0;
+      const hasStat = totalStatWeight > 0;
+      const totalScore = resolveTotalScore(aScore, sScore, hasAttr, hasStat);
+      playerScores.push({
+        attrScore: aScore,
+        hasAttr,
+        hasStat,
+        role,
+        statScore: sScore,
+        totalScore
+      });
     }
 
     allScoresMap.set(uid, playerScores);
