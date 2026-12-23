@@ -90,10 +90,6 @@ describe('FeatureFlags', () => {
   });
 
   describe('isEnabled', () => {
-    it('should enable structureHashCache by default (defaultState: enabled)', () => {
-      expect(ff.isEnabled('structureHashCache')).toBe(true);
-    });
-
     it('should disable webVitals by default (defaultState: disabled)', () => {
       expect(ff.isEnabled('webVitals')).toBe(false);
     });
@@ -140,9 +136,9 @@ describe('FeatureFlags', () => {
     });
 
     it('should allow disabling via override', () => {
-      expect(ff.isEnabled('structureHashCache')).toBe(true);
-      ff.setOverride('structureHashCache', 'disabled');
-      expect(ff.isEnabled('structureHashCache')).toBe(false);
+      expect(ff.isEnabled('beeswarm')).toBe(true);
+      ff.setOverride('beeswarm', 'disabled');
+      expect(ff.isEnabled('beeswarm')).toBe(false);
     });
 
     it('should clear an override with null', () => {
@@ -160,10 +156,10 @@ describe('FeatureFlags', () => {
 
     it('should clearAllOverrides', () => {
       ff.setOverride('webVitals', 'enabled');
-      ff.setOverride('structureHashCache', 'disabled');
+      ff.setOverride('beeswarm', 'disabled');
       ff.clearAllOverrides();
       expect(ff.isEnabled('webVitals')).toBe(false);
-      expect(ff.isEnabled('structureHashCache')).toBe(true);
+      expect(ff.isEnabled('beeswarm')).toBe(true);
     });
 
     it('should persist override to localStorage', () => {
@@ -223,13 +219,13 @@ describe('FeatureFlags', () => {
 
   describe('getState / getDefinitions', () => {
     it('should return current state for a feature', () => {
-      expect(ff.getState('structureHashCache')).toBe('enabled');
+      expect(ff.getState('webVitals')).toBe('disabled');
       expect(ff.getState('pyodide')).toBe('auto');
     });
 
     it('should return all definitions', () => {
       const defs = ff.getDefinitions();
-      expect(defs.length).toBeGreaterThanOrEqual(10);
+      expect(defs.length).toBeGreaterThanOrEqual(9);
       expect(defs[0]).toHaveProperty('name');
       expect(defs[0]).toHaveProperty('description');
     });
@@ -286,7 +282,7 @@ describe('FeatureFlags', () => {
       expect(debug).toContain('Profile:');
       expect(debug).toContain('Features:');
       expect(debug).toContain('pyodide');
-      expect(debug).toContain('structureHashCache');
+      expect(debug).toContain('workerParser');
     });
   });
 

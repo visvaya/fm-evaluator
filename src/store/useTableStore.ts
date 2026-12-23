@@ -9,13 +9,19 @@ import {
 import {
   buildRangeFilterValue,
   buildSearchFilterValue,
+  setSelectedValues,
   toggleFilterValue,
   type FilterMode
 } from '@/ui/filterModel';
 
 import { persistUIState } from '../lib/uiBridge';
 
-import { markFiltersDirty, markHeadersDirty, store as legacyTableStore } from './tableStore';
+import {
+  DEFAULT_ROWS_PER_PAGE,
+  markFiltersDirty,
+  markHeadersDirty,
+  store as legacyTableStore
+} from './tableStore';
 
 import type { EngineId, MergeMode } from '@/config/engines';
 import type { PlayerDetailsComparisonRuntime } from '@/features/playerDetails/comparisonRuntime';
@@ -57,10 +63,10 @@ interface TableState {
   setAnalyzing: (isAnalyzing: boolean) => void;
   setBootstrapState: (bootstrap: Partial<BootstrapState>) => void;
   setComparisonRuntime: (comparisonRuntime: null | PlayerDetailsComparisonRuntime) => void;
+  setColumnFilterValues: (id: string, values: string[], selected: boolean) => void;
   setCurrentPage: (currentPage: number) => void;
   setData: (data: Player[]) => void;
   setEngine: (currentEngine: EngineId) => void;
-  setFilter: (id: string, value: FilterValue) => void;
   setFilteredData: (filteredData: Player[]) => void;
   setImportStatus: (importStatus: ImportStatusState) => void;
   setMergeMode: (mergeMode: MergeMode) => void;
@@ -106,6 +112,17 @@ function commitLegacyFilterState(activeFilters: Record<string, FilterValue>) {
   persistUIState();
 }
 
+function commitListFilter(id: string, values: string[]) {
+  const nextFilters = { ...legacyTableStore.activeFilters };
+  if (values.length === 0) {
+    delete nextFilters[id];
+  } else {
+    nextFilters[id] = values;
+  }
+  commitLegacyFilterState(nextFilters);
+  return nextFilters;
+}
+
 export const useTableStore = create<TableState>((set) => ({
   activeFilters: {},
   analysisReady: false,
@@ -136,6 +153,7 @@ export const useTableStore = create<TableState>((set) => ({
   },
   bumpCompatRevision: () =>
     set((state) => ({
+      activeFilters: { ...legacyTableStore.activeFilters },
       compatRevision: state.compatRevision + 1,
       currentPage: legacyTableStore.currentPage,
       rowsPerPage: legacyTableStore.rowsPerPage,
@@ -166,7 +184,7 @@ export const useTableStore = create<TableState>((set) => ({
   importStatus: DEFAULT_IMPORT_STATUS,
   isAnalyzing: false,
   mergeMode: 'merge',
-  rowsPerPage: 50,
+  rowsPerPage: DEFAULT_ROWS_PER_PAGE,
   searchQuery: '',
   selectedPlayerId: null,
   resetColumnFilter: (id) =>
@@ -196,10 +214,6 @@ export const useTableStore = create<TableState>((set) => ({
   },
   setData: (data) => set({ data, filteredData: data }),
   setEngine: (currentEngine) => set({ currentEngine }),
-  setFilter: (id, value) =>
-    set((state) => ({
-      activeFilters: { ...state.activeFilters, [id]: value }
-    })),
   setPositionFilterMode: (mode) =>
     set((state) => {
       legacyTableStore.positionFilterMode = mode;
@@ -226,20 +240,22 @@ export const useTableStore = create<TableState>((set) => ({
       currentSort
     }));
   },
+  setColumnFilterValues: (id, values, selected) =>
+    set((state) => ({
+      activeFilters: commitListFilter(
+        id,
+        setSelectedValues(legacyTableStore.activeFilters[id], values, selected)
+      ),
+      compatRevision: state.compatRevision + 1,
+      currentPage: 1
+    })),
   toggleColumnFilterValue: (id, value) =>
-    set((state) => {
-      const nextValues = toggleFilterValue(legacyTableStore.activeFilters[id], value);
-      const nextFilters = { ...legacyTableStore.activeFilters };
-      if (nextValues.length === 0) {
-        delete nextFilters[id];
-      } else {
-        nextFilters[id] = nextValues;
-      }
-      legacyTableStore.activeFilters = nextFilters;
-      markFiltersDirty();
-      return {
-        activeFilters: nextFilters,
-        compatRevision: state.compatRevision + 1
-      };
-    })
+    set((state) => ({
+      activeFilters: commitListFilter(
+        id,
+        toggleFilterValue(legacyTableStore.activeFilters[id], value)
+      ),
+      compatRevision: state.compatRevision + 1,
+      currentPage: 1
+    }))
 }));

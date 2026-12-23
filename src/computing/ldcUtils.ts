@@ -30,7 +30,6 @@ export { normalizeLeagueNameForGrouping } from './ldcNameNormalization';
 
 declare global {
   interface Window {
-    APP_SETTINGS: any;
     processor: any;
   }
 }

@@ -65,7 +65,8 @@ function bindLanguageButton() {
 }
 
 function bindModalBackdropListeners() {
-  ['settings-modal', 'columns-modal', 'possession-modal'].forEach((id) => {
+  // The possession dialog closes itself: it has unsaved changes to ask about.
+  ['settings-modal', 'columns-modal'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', (e) => {
       if (e.target === e.currentTarget) (e.currentTarget as HTMLElement).classList.add('hidden');
     });

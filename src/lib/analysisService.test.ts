@@ -14,14 +14,6 @@ describe('analysisService', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     clearPlayerRuntimeRows();
-    (
-      window as Window & {
-        APP_SETTINGS?: { adaptiveMinMins: null | number; minMins: null | number };
-      }
-    ).APP_SETTINGS = {
-      adaptiveMinMins: null,
-      minMins: null
-    };
     processor.calculatedScores = [];
     calculateScoresMock = vi.fn<(engine: unknown, position: unknown) => void>();
     processor.calculateScores = calculateScoresMock;

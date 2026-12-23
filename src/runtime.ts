@@ -1,4 +1,3 @@
-import { getStructureHashCache, startAutoPrune } from './cache/structureHashCache';
 import { COUNTRY_CODE_MAP, FEET_MAPPING, mapCountryCode } from './config/constants';
 import { getFeatureFlags } from './config/featureFlags';
 import { ldcCache, ldcSettings } from './config/ldcConfig';
@@ -20,16 +19,11 @@ import {
   setupSettingsModalFocusTrap
 } from './features/runtime/runtimeUiBindings';
 import i18n from './i18n';
-import { useSettingsStore } from './store/useSettingsStore';
 import { createFocusTrap } from './ui/focusTrap';
 import { getStartupReport, initHealthCheck } from './ui/healthCheck';
 import { getOfflineIndicator, initOfflineIndicator } from './ui/offlineIndicator';
 
-// Bridge legacy globals – getter ensures always-current store state
-Object.defineProperty(window, 'APP_SETTINGS', {
-  configurable: true,
-  get: () => useSettingsStore.getState().settings
-});
+// Bridge legacy globals
 (window as any).LDC_SETTINGS = ldcSettings;
 (window as any).LDC_CACHE = ldcCache;
 (window as any).FEET_MAPPING = FEET_MAPPING;
@@ -51,11 +45,6 @@ async function bootRuntime() {
   // Initialize feature flags early
   const flags = getFeatureFlags();
   console.log('[Runtime] Feature flags initialized:', flags.getProfile());
-
-  // Initialize structure hash cache with auto-prune
-  getStructureHashCache();
-  startAutoPrune();
-  console.log('[Runtime] Structure hash cache initialized');
 
   // Initialize i18n before language bindings
   await i18n.init();
@@ -140,9 +129,6 @@ function exposeDiagnosticsApi() {
 function exposeIntegrationApis() {
   // Expose feature flags to window
   (window as any).fmFeatureFlags = getFeatureFlags();
-
-  // Expose structure hash cache
-  (window as any).fmStructureHashCache = getStructureHashCache();
 
   // Expose offline indicator
   (window as any).fmOfflineIndicator = getOfflineIndicator();

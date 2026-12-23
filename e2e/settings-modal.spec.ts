@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -90,16 +90,40 @@ async function uploadAndWaitForTable(page: any, fixtureName: string) {
   expect(rowCount).toBeGreaterThan(0);
 }
 
+async function openWithExport(page: Page, fixtureName: string) {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await uploadAndWaitForTable(page, fixtureName);
+}
+
 // ============================================================================
 // SETTINGS MODAL
 // ============================================================================
 
+test.describe('Settings Modal: automatic minimum minutes', () => {
+  test.beforeEach(async ({ page }) => {
+    // The threshold is computed from minutes played, which only the stats export has.
+    await openWithExport(page, 'sample-stats-en.html');
+  });
+
+  test('should show the computed threshold as a placeholder', async ({ page }) => {
+    // The first analysis computes it.
+    await page.locator('#position-select').selectOption('MC');
+    await page.locator('#run-analysis').click();
+    await expect(page.locator('th[data-col-id="totalScore"]')).toHaveCount(1);
+    await openSettingsModal(page);
+    const minMinsInput = page.locator('#setting-min-minutes');
+
+    // Empty means automatic.
+    await expect(minMinsInput).toHaveValue('');
+    await expect(minMinsInput).toHaveAttribute('placeholder', /^\d+(\.\d+)?$/);
+  });
+});
+
 test.describe('Settings Modal', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
     // Import data so #app-controls becomes visible (settings btn is inside it)
-    await uploadAndWaitForTable(page, 'sample-attributes-en.html');
+    await openWithExport(page, 'sample-attributes-en.html');
   });
 
   test('should open settings modal', async ({ page }) => {
@@ -114,15 +138,6 @@ test.describe('Settings Modal', () => {
 
     const value = await percentileInput.inputValue();
     expect(Number(value)).toBeGreaterThan(0);
-  });
-
-  test('should have min minutes input', async ({ page }) => {
-    await openSettingsModal(page);
-    const minMinsInput = page.locator('#setting-min-minutes');
-    await expect(minMinsInput).toBeVisible();
-
-    const value = await minMinsInput.inputValue();
-    expect(Number(value)).toBeGreaterThanOrEqual(0);
   });
 
   test('should save settings and close modal', async ({ page }) => {

@@ -4,6 +4,7 @@ import { ENGINE_OPTIONS } from '@/config/engines';
 import { ALL_ROLES } from '@/config/scoreConfig';
 import { LdcModalCompat } from '@/features/ldc/LdcModalCompat';
 import { useUiText } from '@/hooks/useUiText';
+import { DEFAULT_ROWS_PER_PAGE } from '@/store/tableStore';
 
 import { DiagnosticsShell } from './DiagnosticsShell';
 import { PossessionShell } from './PossessionShell';
@@ -27,7 +28,7 @@ function HiddenCompatSelects() {
           </option>
         ))}
       </select>
-      <input id="rows-per-page" defaultValue="50" />
+      <input id="rows-per-page" defaultValue={String(DEFAULT_ROWS_PER_PAGE)} />
       <input id="page-number" defaultValue="1" />
       <span id="page-total-display" />
       <button id="page-first" type="button" />

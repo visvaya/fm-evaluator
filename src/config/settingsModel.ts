@@ -44,6 +44,15 @@ export interface RawSettingsInput {
   percentile: string;
 }
 
+function finiteOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+/** 99 is the highest value whose threshold index still falls inside the list of scores. */
+export function toPercentile(value: unknown): number {
+  return Math.min(Math.max(finiteOr(value, defaultSettings.percentile), 0), 99);
+}
+
 export function parseSettingsInput(raw: RawSettingsInput): Partial<AppSettings> {
   return {
     ldcFilterEnabled: raw.ldcFilterEnabled,
@@ -55,7 +64,7 @@ export function parseSettingsInput(raw: RawSettingsInput): Partial<AppSettings> 
     normalizeStat: raw.normalizeStat,
     normalizeTotal: raw.normalizeTotal,
     pAdjEnabled: raw.pAdjEnabled,
-    penaltyXGFactor: parseFloat(raw.penaltyXGFactor),
-    percentile: parseFloat(raw.percentile)
+    penaltyXGFactor: finiteOr(parseFloat(raw.penaltyXGFactor), defaultSettings.penaltyXGFactor),
+    percentile: toPercentile(parseFloat(raw.percentile))
   };
 }

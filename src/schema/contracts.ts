@@ -30,17 +30,6 @@ export const AuditEntrySchema = z.object({
 
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 
-/** Structure hash cache entry with TTL */
-export const StructureHashCacheEntrySchema = z.object({
-  createdAt: z.int().positive(),
-  expiresAt: z.int().positive(),
-  hash: z.string().trim().min(1),
-  headers: z.array(z.string().trim()),
-  hitCount: z.int().nonnegative().default(0)
-});
-
-export type StructureHashCacheEntry = z.infer<typeof StructureHashCacheEntrySchema>;
-
 /** Player record - core domain entity */
 export const PlayerRecordSchema = z.object({
   age: z.int().positive().optional(),

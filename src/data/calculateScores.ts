@@ -61,11 +61,7 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       const maxMins = Math.max(...playersWithMins.map((p) => cleanValue(p.Mins) as number));
       const baseThreshold = maxMins * 0.3;
       const computedThreshold = Math.max(135, Math.min(540, baseThreshold));
-      const currentMinMins = useSettingsStore.getState().settings.minMins;
-      useSettingsStore.getState().applySettings({
-        adaptiveMinMins: computedThreshold,
-        minMins: currentMinMins === null ? computedThreshold : currentMinMins
-      });
+      useSettingsStore.getState().applySettings({ adaptiveMinMins: computedThreshold });
     }
 
     isFirstCalculation = false;

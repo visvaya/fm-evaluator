@@ -41,6 +41,7 @@ describe('stateSync', () => {
     it('should apply activeFilters', () => {
       applyLegacyUIState({ activeFilters: { name: { value: 'test' } } });
       expect(store.activeFilters).toEqual({ name: { value: 'test' } });
+      expect(useTableStore.getState().activeFilters).toEqual({ name: { value: 'test' } });
     });
 
     it('should apply hiddenColumns', () => {

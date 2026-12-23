@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultSettings } from '@/config/settingsModel';
-
-import { clearAllState, loadUIStateSync, saveUIState } from './state';
+import { loadUIStateDb } from './db';
+import { clearAllState, loadUIState, saveUIState } from './state';
 
 // Mock the Dexie db module – we test localStorage path only (sync)
 vi.mock('./db', () => ({
@@ -13,8 +12,6 @@ vi.mock('./db', () => ({
 }));
 
 const STATE_KEY = 'fm24-evaluator-state-v1';
-const SETTINGS_KEY = 'fm24-evaluator-settings-v1';
-const POSSESSION_KEY = 'fm24-evaluator-possession-v1';
 const REMEMBER_LANG_KEY = 'fm24-evaluator-remember-language-choice';
 
 describe('storage/state', () => {
@@ -23,6 +20,14 @@ describe('storage/state', () => {
   });
 
   describe('saveUIState', () => {
+    it('should leave the remember-language choice to the settings dialog', () => {
+      localStorage.setItem(REMEMBER_LANG_KEY, 'true');
+
+      saveUIState({ pinnedColumns: ['basic_name'] }, null);
+
+      expect(localStorage.getItem(REMEMBER_LANG_KEY)).toBe('true');
+    });
+
     it('should save state to localStorage', () => {
       const partial = {
         activeFilters: { position: 'MC' },
@@ -33,43 +38,22 @@ describe('storage/state', () => {
         pinnedColumns: ['basic_name'],
         positionFilterMode: 'and' as const,
         possessionMap: [['Manchester', 55]] as [string, number][],
-        rememberLanguageChoice: true,
         roleFiltersEnabled: true,
         rowsPerPage: 25
       };
 
-      const appSettings = {
-        ...defaultSettings,
-        maxBeeswarmPlayers: 100,
-        minMins: 500,
-        normalizeAttr: true,
-        normalizeStat: false,
-        normalizeTotal: true,
-        penaltyXGFactor: 0.5,
-        percentile: 90
-      };
-
-      saveUIState(partial, appSettings, null);
+      saveUIState(partial, null);
 
       const savedState = JSON.parse(localStorage.getItem(STATE_KEY));
       expect(savedState.activeFilters).toEqual({ position: 'MC' });
       expect(savedState.hiddenColumns).toEqual(['basic_dob']);
       expect(savedState.rowsPerPage).toBe(25);
       expect(savedState.positionFilterMode).toBe('and');
-      expect(savedState.rememberLanguageChoice).toBe(true);
-
-      const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
-      expect(savedSettings.percentile).toBe(90);
-      expect(savedSettings.minMins).toBe(500);
-
-      const savedPossession = JSON.parse(localStorage.getItem(POSSESSION_KEY));
-      expect(savedPossession.map).toEqual([['Manchester', 55]]);
-
-      expect(localStorage.getItem(REMEMBER_LANG_KEY)).toBe('true');
+      expect(savedState.possessionMap).toEqual([['Manchester', 55]]);
     });
 
     it('should use defaults for missing partial fields', () => {
-      saveUIState({}, { ...defaultSettings, percentile: 50 }, null);
+      saveUIState({}, null);
       const state = JSON.parse(localStorage.getItem(STATE_KEY));
       expect(state.activeFilters).toEqual({});
       expect(state.hiddenColumns).toEqual([]);
@@ -87,7 +71,7 @@ describe('storage/state', () => {
           ['Chelsea', 52]
         ])
       };
-      saveUIState({}, { ...defaultSettings }, fakeProcessor);
+      saveUIState({}, fakeProcessor);
       const state = JSON.parse(localStorage.getItem(STATE_KEY));
       expect(state.possessionMap).toEqual([
         ['Arsenal', 58],
@@ -96,38 +80,55 @@ describe('storage/state', () => {
     });
   });
 
-  describe('loadUIStateSync', () => {
-    it('should return null when no state saved', () => {
-      expect(loadUIStateSync()).toBeNull();
+  describe('loadUIState', () => {
+    it('should prefer the Dexie record', async () => {
+      localStorage.setItem(STATE_KEY, '{"rowsPerPage":25}');
+      vi.mocked(loadUIStateDb).mockResolvedValueOnce({ rowsPerPage: 100 });
+
+      await expect(loadUIState()).resolves.toEqual({ rowsPerPage: 100 });
     });
 
-    it('should return parsed state from localStorage', () => {
-      const state = { hiddenColumns: ['a'], rowsPerPage: 100 };
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      const loaded = loadUIStateSync();
-      expect(loaded!.rowsPerPage).toBe(100);
-      expect(loaded!.hiddenColumns).toEqual(['a']);
-    });
+    it.each([
+      ['has no record', () => Promise.resolve(null)],
+      ['fails', () => Promise.reject(new Error('blocked'))]
+    ])('should fall back to localStorage when Dexie %s', async (_name, load) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      localStorage.setItem(STATE_KEY, '{"rowsPerPage":25}');
+      vi.mocked(loadUIStateDb).mockImplementationOnce(load);
 
-    it('should return null for corrupted JSON', () => {
-      localStorage.setItem(STATE_KEY, '{invalid json');
-      expect(loadUIStateSync()).toBeNull();
+      await expect(loadUIState()).resolves.toEqual({ rowsPerPage: 25 });
     });
   });
 
   describe('clearAllState', () => {
-    it('should remove all state keys from localStorage', async () => {
-      localStorage.setItem(STATE_KEY, 'x');
-      localStorage.setItem(SETTINGS_KEY, 'y');
-      localStorage.setItem(POSSESSION_KEY, 'z');
-      localStorage.setItem(REMEMBER_LANG_KEY, 'true');
+    it('should remove every app-owned web storage key and keep foreign ones', async () => {
+      const localKeys = [
+        STATE_KEY,
+        REMEMBER_LANG_KEY,
+        'fm24-evaluator-settings-v1',
+        'fm24-evaluator-possession-v1',
+        'fm24-evaluator-ldc-v1', // gitleaks:allow (localStorage key name, not a secret)
+        'fm24-evaluator-ldc-mappings-v1',
+        'fm24-evaluator-file-language-choice',
+        'fm24-evaluator-ui-locale',
+        'fm-evaluator-ui-locale',
+        'fm-feature-flags',
+        'fm.webVitalsMode',
+        'fm.diagnosticsPanel.visible',
+        'fm_ocr_areas',
+        'fm_ocr_settings',
+        'structureHash_abc123'
+      ];
+      const sessionKeys = ['bulkFormatSettings', 'fm24-evaluator-file-language-choice'];
+      localKeys.forEach((key) => localStorage.setItem(key, 'x'));
+      sessionKeys.forEach((key) => sessionStorage.setItem(key, 'x'));
+      localStorage.setItem('unrelated', 'keep');
 
       await clearAllState();
 
-      expect(localStorage.getItem(STATE_KEY)).toBeNull();
-      expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
-      expect(localStorage.getItem(POSSESSION_KEY)).toBeNull();
-      expect(localStorage.getItem(REMEMBER_LANG_KEY)).toBeNull();
+      expect(localKeys.filter((key) => localStorage.getItem(key) !== null)).toEqual([]);
+      expect(sessionKeys.filter((key) => sessionStorage.getItem(key) !== null)).toEqual([]);
+      expect(localStorage.getItem('unrelated')).toBe('keep');
     });
   });
 });

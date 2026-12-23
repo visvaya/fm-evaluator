@@ -97,7 +97,7 @@ Main locations:
 Important realities:
 
 - parser worker handles header extraction and batch parsing concerns
-- `workerBridge/` provides parser bridge, circuit breaker and watchdog machinery
+- `workerBridge/` provides the parser bridge; `features/runtime/parserRuntime.ts` restarts a failed worker
 - worker communication uses Comlink
 - worker use is already real, but uneven across the codebase
 - some heavy logic still runs too close to UI or orchestration
@@ -363,7 +363,7 @@ Practical implications:
 ### Worker communication
 
 - use the worker bridge APIs rather than ad hoc worker construction when a bridge already exists
-- respect circuit breaker and watchdog behavior
+- rely on the runtime restart of a failed parser worker; do not add a second recovery loop
 - keep timeout and fallback semantics explicit
 - prefer Comlink-backed worker APIs for non-trivial worker contracts; use raw `postMessage` only when the protocol is intentionally tiny or latency-critical
 - if heavy Dexie or worker-backed reads feed React, prefer stable async orchestration in hooks, stores or cached loaders rather than creating promises inline during render

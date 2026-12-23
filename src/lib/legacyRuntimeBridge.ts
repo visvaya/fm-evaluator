@@ -39,7 +39,7 @@ import { registerLegacyActionBridge } from '@/lib/legacyActionBridge';
 import { requestTableSync } from '@/lib/reactTableCompat';
 import { applyLegacyUIState } from '@/stateSync';
 import { addAudit, clearAll as clearAllDb, loadSettings } from '@/storage/db';
-import { clearAllState, loadUIState, loadUIStateSync, saveUIState } from '@/storage/state';
+import { clearAllState, loadUIState, saveUIState } from '@/storage/state';
 import { markFiltersDirty, markHeadersDirty, store } from '@/store/tableStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useTableStore } from '@/store/useTableStore';
@@ -383,29 +383,13 @@ async function initializeBridge(): Promise<void> {
           hiddenColumns: store.hiddenColumns,
           pinnedColumns: store.pinnedColumns,
           positionFilterMode: store.positionFilterMode,
-          rememberLanguageChoice:
-            document.querySelector<HTMLInputElement>('#setting-remember-language-choice')
-              ?.checked || false,
           roleFiltersEnabled: store.roleFiltersEnabled,
           rowsPerPage: store.rowsPerPage
         },
-        (window as any).APP_SETTINGS,
         processor
       );
     } catch (error) {
       console.warn('[State] Legacy persist failed', error);
-    }
-  };
-
-  (window as any).hydrateUIState = () => {
-    try {
-      const state = loadUIStateSync();
-      if (!state) {
-        return;
-      }
-      applyLegacyUIState(state);
-    } catch (error) {
-      console.warn('[State] Legacy hydrate failed', error);
     }
   };
 }

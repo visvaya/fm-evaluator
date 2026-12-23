@@ -105,14 +105,15 @@ describe('parseSettingsInput', () => {
     ).toBe(500);
   });
 
-  it('preserves NaN for percentile and penaltyXGFactor on invalid input', () => {
-    const result = parseSettingsInput({
-      ...validInput(),
-      penaltyXGFactor: 'bad',
-      percentile: 'bad'
-    });
-    expect(Number.isNaN(result.percentile)).toBe(true);
-    expect(Number.isNaN(result.penaltyXGFactor)).toBe(true);
+  it('falls back to the defaults for empty or invalid percentile and penalty factor', () => {
+    const result = parseSettingsInput({ ...validInput(), penaltyXGFactor: 'bad', percentile: '' });
+    expect(result.percentile).toBe(95);
+    expect(result.penaltyXGFactor).toBe(0.76);
+  });
+
+  it('clamps the percentile so the threshold stays inside the score list', () => {
+    expect(parseSettingsInput({ ...validInput(), percentile: '100' }).percentile).toBe(99);
+    expect(parseSettingsInput({ ...validInput(), percentile: '-5' }).percentile).toBe(0);
   });
 
   it('does not include adaptiveMinMins or defaultPossession in output', () => {

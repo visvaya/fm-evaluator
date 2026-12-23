@@ -1,18 +1,20 @@
 import { create } from 'zustand';
 
-import { defaultSettings, type AppSettings } from '../config/settingsModel';
+import { defaultSettings, toPercentile, type AppSettings } from '../config/settingsModel';
 
 interface SettingsStore {
   applySettings: (patch: Partial<AppSettings>) => void;
   initFromLoaded: (loaded: Partial<AppSettings>) => void;
-  resetSettings: () => void;
   settings: AppSettings;
 }
 
 export const useSettingsStore = create<SettingsStore>((set) => ({
   applySettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
-  initFromLoaded: (loaded) => set((s) => ({ settings: { ...s.settings, ...loaded } })),
-  resetSettings: () => set({ settings: { ...defaultSettings } }),
+  initFromLoaded: (loaded) =>
+    set((s) => {
+      const merged = { ...s.settings, ...loaded };
+      return { settings: { ...merged, percentile: toPercentile(merged.percentile) } };
+    }),
   settings: { ...defaultSettings }
 }));
 

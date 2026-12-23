@@ -712,25 +712,6 @@
       "count": 10
     }
   },
-  "src/cache/structureHashCache.test.ts": {
-    "sonarjs/assertions-in-tests": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "vitest/expect-expect": {
-      "count": 1
-    }
-  },
-  "src/cache/structureHashCache.ts": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-console": {
-      "count": 1
-    }
-  },
   "src/components/ColumnFilterPopover.test.tsx": {
     "typescript/no-explicit-any": {
       "count": 2
@@ -1009,7 +990,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-argument": {
       "count": 3
@@ -2302,13 +2283,13 @@
   },
   "src/features/runtime/parserRuntime.ts": {
     "fp/no-let": {
-      "count": 4
+      "count": 2
     },
     "fp/no-mutation": {
-      "count": 10
+      "count": 6
     },
     "no-console": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-explicit-any": {
       "count": 2
@@ -2318,9 +2299,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "typescript/require-await": {
-      "count": 1
     },
     "unicorn/consistent-function-scoping": {
       "count": 1
@@ -2660,22 +2638,22 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-argument": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unsafe-member-access": {
-      "count": 12
+      "count": 10
     },
     "typescript/no-unsafe-return": {
       "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "src/lib/playerRowsRuntime.test.ts": {
@@ -3157,7 +3135,7 @@
       "count": 2
     },
     "no-console": {
-      "count": 5
+      "count": 4
     },
     "promise/always-return": {
       "count": 1
@@ -3169,16 +3147,16 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 14
+      "count": 13
     },
     "typescript/no-floating-promises": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 13
+      "count": 12
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 13
+      "count": 12
     },
     "unicorn/prefer-top-level-await": {
       "count": 1
@@ -3352,10 +3330,10 @@
   },
   "src/storage/state.test.ts": {
     "typescript/no-unsafe-assignment": {
-      "count": 6
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 18
+      "count": 13
     }
   },
   "src/storage/state.ts": {
@@ -3372,7 +3350,7 @@
       "count": 2
     },
     "typescript/no-unsafe-return": {
-      "count": 4
+      "count": 3
     }
   },
   "src/store/tableStore.ts": {
@@ -3422,29 +3400,6 @@
     },
     "vitest/no-duplicate-hooks": {
       "count": 1
-    }
-  },
-  "src/tableState.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 13
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/telemetry/webVitals.ts": {
@@ -4179,7 +4134,7 @@
       "count": 8
     },
     "typescript/no-unsafe-member-access": {
-      "count": 14
+      "count": 13
     },
     "typescript/no-unsafe-return": {
       "count": 1
@@ -4427,9 +4382,6 @@
     }
   },
   "src/uploadMeta.ts": {
-    "unicorn/consistent-function-scoping": {
-      "count": 1
-    },
     "unicorn/prefer-code-point": {
       "count": 1
     }
@@ -4443,52 +4395,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/workerBridge/circuitBreaker.test.ts": {
-    "typescript/require-await": {
-      "count": 1
-    }
-  },
-  "src/workerBridge/circuitBreaker.ts": {
-    "fp/no-let": {
-      "count": 4
-    },
-    "fp/no-mutation": {
-      "count": 42
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-await-in-loop": {
-      "count": 2
-    },
-    "no-console": {
-      "count": 4
-    },
-    "promise/param-names": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1

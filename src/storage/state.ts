@@ -1,4 +1,4 @@
-import { type AppSettings } from '../config/settingsModel';
+import { DEFAULT_ROWS_PER_PAGE } from '../store/tableStore';
 
 import { clearAll as clearDb, loadUIStateDb, saveUIStateDb } from './db';
 
@@ -11,21 +11,33 @@ interface UIState {
   pinnedColumns: string[];
   positionFilterMode: 'and' | 'or';
   possessionMap: [string, number][];
-  rememberLanguageChoice: boolean;
   roleFiltersEnabled: boolean;
   rowsPerPage: number;
 }
 
 const STATE_KEY = 'fm24-evaluator-state-v1';
-const SETTINGS_KEY = 'fm24-evaluator-settings-v1';
-const POSSESSION_KEY = 'fm24-evaluator-possession-v1';
-const REMEMBER_LANG_KEY = 'fm24-evaluator-remember-language-choice';
+
+// Every key this app writes to web storage starts with one of these; Hard Reset removes them all.
+// A new key needs one of these prefixes or an entry here.
+const APP_STORAGE_PREFIXES = [
+  'fm24-evaluator-',
+  'fm-evaluator-',
+  'fm-feature-flags',
+  'fm.',
+  'fm_ocr_',
+  'structureHash_',
+  'bulkFormatSettings'
+];
+
+function removeAppKeys(storage: Storage) {
+  Object.keys(storage)
+    .filter((key) => APP_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .forEach((key) => storage.removeItem(key));
+}
 
 export function clearAllState() {
-  localStorage.removeItem(STATE_KEY);
-  localStorage.removeItem(SETTINGS_KEY);
-  localStorage.removeItem(POSSESSION_KEY);
-  localStorage.removeItem(REMEMBER_LANG_KEY);
+  removeAppKeys(localStorage);
+  removeAppKeys(sessionStorage);
   return clearDb();
 }
 
@@ -49,19 +61,7 @@ export function loadUIState() {
   }
 }
 
-// Legacy sync path (sync) retained for older callers
-export function loadUIStateSync() {
-  try {
-    const raw = localStorage.getItem(STATE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (error) {
-    console.warn('[State] Load failed', error);
-    return null;
-  }
-}
-
-export function saveUIState(partial: Partial<UIState>, appSettings: AppSettings, processor: any) {
+export function saveUIState(partial: Partial<UIState>, processor: any) {
   try {
     const state: UIState = {
       activeFilters: partial.activeFilters || {},
@@ -74,27 +74,11 @@ export function saveUIState(partial: Partial<UIState>, appSettings: AppSettings,
       possessionMap:
         partial.possessionMap ||
         (processor?.teamPossessionMap ? [...processor.teamPossessionMap.entries()] : []),
-      rememberLanguageChoice: partial.rememberLanguageChoice ?? false,
       roleFiltersEnabled: partial.roleFiltersEnabled ?? false,
-      rowsPerPage: partial.rowsPerPage ?? 50
+      rowsPerPage: partial.rowsPerPage ?? DEFAULT_ROWS_PER_PAGE
     };
 
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({
-        defaultPossession: appSettings.defaultPossession,
-        maxBeeswarmPlayers: appSettings.maxBeeswarmPlayers,
-        minMins: appSettings.minMins,
-        normalizeAttr: appSettings.normalizeAttr,
-        normalizeStat: appSettings.normalizeStat,
-        normalizeTotal: appSettings.normalizeTotal,
-        penaltyXGFactor: appSettings.penaltyXGFactor,
-        percentile: appSettings.percentile
-      })
-    );
-    localStorage.setItem(REMEMBER_LANG_KEY, (state.rememberLanguageChoice || false).toString());
-    localStorage.setItem(POSSESSION_KEY, JSON.stringify({ map: state.possessionMap }));
 
     // Also persist to Dexie (best-effort)
     saveUIStateDb(state).catch((error: unknown) =>

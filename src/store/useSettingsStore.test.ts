@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { defaultSettings } from '@/config/settingsModel';
 
-import { useSettingsStore } from './useSettingsStore';
+import { getEffectiveMinMins, useSettingsStore } from './useSettingsStore';
 
 beforeEach(() => {
   useSettingsStore.setState({ settings: { ...defaultSettings } });
@@ -53,25 +53,23 @@ describe('useSettingsStore', () => {
     });
   });
 
-  describe('resetSettings', () => {
-    it('restores all fields to defaultSettings', () => {
-      useSettingsStore
-        .getState()
-        .applySettings({ minMins: 999, normalizeTotal: true, percentile: 50 });
-      useSettingsStore.getState().resetSettings();
+  describe('getEffectiveMinMins', () => {
+    it('uses the automatic threshold until the user sets one', () => {
+      useSettingsStore.getState().applySettings({ adaptiveMinMins: 270, minMins: null });
+      expect(getEffectiveMinMins()).toBe(270);
 
-      expect(useSettingsStore.getState().settings).toEqual(defaultSettings);
-    });
-
-    it('produces a new object reference', () => {
-      const before = useSettingsStore.getState().settings;
-      useSettingsStore.getState().resetSettings();
-
-      expect(useSettingsStore.getState().settings).not.toBe(before);
+      useSettingsStore.getState().applySettings({ minMins: 90 });
+      expect(getEffectiveMinMins()).toBe(90);
     });
   });
 
   describe('initFromLoaded', () => {
+    it('replaces a stored percentile that is not a number', () => {
+      useSettingsStore.getState().initFromLoaded({ percentile: Number.NaN });
+
+      expect(useSettingsStore.getState().settings.percentile).toBe(95);
+    });
+
     it('merges loaded partial into current settings', () => {
       useSettingsStore.getState().initFromLoaded({ percentile: 75, normalizeTotal: true });
       const settings = useSettingsStore.getState().settings;
