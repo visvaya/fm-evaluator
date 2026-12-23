@@ -184,10 +184,7 @@ export function normalizeRoleScoresMap({
 
   // Group by role so each role is normalized independently – the best player
   // in each role reaches 20.0 rather than being penalized by a different role's max.
-  const scoresByRole = new Map<string, GlobalScoreEntry[]>();
-  for (const entry of collectGlobalScoreEntries(roleScoresMap)) {
-    scoresByRole.set(entry.role, [...(scoresByRole.get(entry.role) ?? []), entry]);
-  }
+  const scoresByRole = Map.groupBy(collectGlobalScoreEntries(roleScoresMap), (entry) => entry.role);
 
   for (const roleScores of scoresByRole.values()) {
     const bounds = collectScoreBounds({
