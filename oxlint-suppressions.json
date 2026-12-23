@@ -1566,9 +1566,6 @@
     "typescript/no-base-to-string": {
       "count": 1
     },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "unicorn/no-array-sort": {
       "count": 1
     },

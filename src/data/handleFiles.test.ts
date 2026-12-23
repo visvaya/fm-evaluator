@@ -61,9 +61,7 @@ const { processImportedFilesBatchMock, processorMock } = vi.hoisted(() => {
       cancelled: false,
       errors: [],
       failedFiles: [],
-      filesWithErrors: new Map(),
       importedFiles: [],
-      loadedTypes: [],
       nonRetryableErrors: [],
       processedCount: 0,
       structureHashes: new Map()
@@ -150,9 +148,7 @@ describe('handleFiles', () => {
         cancelled: false,
         errors: [],
         failedFiles: [],
-        filesWithErrors: new Map(),
         importedFiles: [],
-        loadedTypes: [],
         nonRetryableErrors: [],
         processedCount: 1,
         structureHashes: new Map()
@@ -286,9 +282,7 @@ describe('handleFiles', () => {
       cancelled: false,
       errors: [error],
       failedFiles: [],
-      filesWithErrors: new Map([[error, rowLimited]]),
       importedFiles: [],
-      loadedTypes: [],
       nonRetryableErrors: [error],
       processedCount: 1,
       structureHashes: new Map()
@@ -325,9 +319,7 @@ describe('handleFiles', () => {
       cancelled: false,
       errors: ['rejected.html: too many rows'],
       failedFiles: [rejected],
-      filesWithErrors: new Map(),
       importedFiles: [accepted],
-      loadedTypes: ['attr'],
       nonRetryableErrors: [],
       processedCount: 2,
       structureHashes: new Map([[accepted, 'hash-accepted']])
@@ -349,9 +341,7 @@ describe('handleFiles', () => {
       cancelled: false,
       errors: [error],
       failedFiles: [rejected],
-      filesWithErrors: new Map([[error, rejected]]),
       importedFiles: [accepted],
-      loadedTypes: ['attr'],
       nonRetryableErrors: [],
       processedCount: 2,
       structureHashes: new Map()

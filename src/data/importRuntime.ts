@@ -75,10 +75,8 @@ export interface ProcessImportedFilesBatchResult {
   cancelled: boolean;
   errors: string[];
   failedFiles: File[];
-  filesWithErrors: Map<string, File>;
   /** Files whose parse succeeded; only these imports are recorded as completed. */
   importedFiles: File[];
-  loadedTypes: string[];
   /** Parse refusals that retrying the same file cannot fix (for example the row limit). */
   nonRetryableErrors: string[];
   processedCount: number;
@@ -344,13 +342,11 @@ export async function processImportedFilesBatch({
 }: ProcessImportedFilesBatchArgs): Promise<ProcessImportedFilesBatchResult> {
   const errors: string[] = [];
   const failedFiles: File[] = [];
-  const filesWithErrors = new Map<string, File>();
   const importedFiles: File[] = [];
-  const loadedTypes: string[] = [];
   const nonRetryableErrors: string[] = [];
   const structureHashes = new Map<File, string>();
   const failureTargets: ParseFailureTargets = { failedFiles, nonRetryableErrors };
-  const successTargets: ParseSuccessTargets = { importedFiles, loadedTypes, structureHashes };
+  const successTargets: ParseSuccessTargets = { importedFiles, structureHashes };
   const totalFiles = files.length;
   let cancelled = false;
   let processedCount = 0;
@@ -367,7 +363,6 @@ export async function processImportedFilesBatch({
       const errorMsg = `${file.name}: Błąd odczytu pliku`;
       errors.push(errorMsg);
       failedFiles.push(file);
-      filesWithErrors.set(errorMsg, file);
       onReadError?.(file);
       onStatus(`Błąd odczytu: ${file.name}`, fileNumber, totalFiles);
       continue;
@@ -396,7 +391,6 @@ export async function processImportedFilesBatch({
       const message = error instanceof Error ? error.message : String(error);
       const errorMsg = `${file.name}: ${message}`;
       errors.push(errorMsg);
-      filesWithErrors.set(errorMsg, file);
       recordParseFailure(error, file, errorMsg, failureTargets);
       onParseError?.(file, error);
       onStatus(`Błąd: ${file.name}`, fileNumber, totalFiles);
@@ -407,9 +401,7 @@ export async function processImportedFilesBatch({
     cancelled,
     errors,
     failedFiles,
-    filesWithErrors,
     importedFiles,
-    loadedTypes,
     nonRetryableErrors,
     processedCount,
     structureHashes
@@ -418,16 +410,12 @@ export async function processImportedFilesBatch({
 
 interface ParseSuccessTargets {
   importedFiles: File[];
-  loadedTypes: string[];
   structureHashes: Map<File, string>;
 }
 
 function recordParseSuccess(result: unknown, file: File, targets: ParseSuccessTargets): void {
   targets.importedFiles.push(file);
   if (!result || typeof result !== 'object') return;
-  if ('type' in result) {
-    targets.loadedTypes.push((result as { type: string }).type);
-  }
   if ('structureHash' in result && typeof result.structureHash === 'string') {
     targets.structureHashes.set(file, result.structureHash);
   }

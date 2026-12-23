@@ -391,7 +391,6 @@ describe('importRuntime', () => {
       shouldAppendAtIndex: (index) => index > 0
     });
 
-    expect(result.loadedTypes).toEqual(['attr']);
     expect(result.errors).toEqual(['b.html: parse failed']);
     expect(result.failedFiles).toEqual([files[1]]);
     expect(result.importedFiles).toEqual([files[0]]);
