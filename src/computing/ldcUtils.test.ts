@@ -20,6 +20,7 @@ import {
   getPlayerDataHash,
   improvedLeagueMatching,
   isFreeAgent,
+  fuzzyMatchLeague,
   isLeagueMatched,
   levenshteinDistance,
   normalizeLeagueNameForGrouping,
@@ -567,6 +568,14 @@ describe('ldcUtils', () => {
       changedLeagues[1].nation = 'Inny kraj';
 
       expect(getLeaguesHash(changedLeagues)).not.toBe(getLeaguesHash(leagues));
+    });
+  });
+
+  describe('fuzzyMatchLeague without a country', () => {
+    it('searches all the given candidates', () => {
+      const leagues = [makeLeague({ name: 'Allsvenskan', nation: 'Szwecja' })];
+
+      expect(fuzzyMatchLeague('Allsvenska', 'Allsvenska', '', leagues)?.league).toBe(leagues[0]);
     });
   });
 
