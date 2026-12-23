@@ -4,6 +4,7 @@ import { ENGINE_OPTIONS, type EngineId, type MergeMode } from '@/config/engines'
 import { ALL_ROLES } from '@/config/scoreConfig';
 import { useDataBoundary } from '@/hooks/useDataBoundary';
 import { useUiText } from '@/hooks/useUiText';
+import { changeMergeMode } from '@/lib/importFlowBridge';
 import { useTableStore } from '@/store/useTableStore';
 
 export const TableControls = () => {
@@ -17,7 +18,6 @@ export const TableControls = () => {
     mergeMode,
     searchQuery,
     setEngine,
-    setMergeMode,
     setPosition,
     setSearchQuery
   } = useTableStore();
@@ -75,7 +75,7 @@ export const TableControls = () => {
           </span>
           <select
             value={mergeMode}
-            onChange={(event) => setMergeMode(event.target.value as MergeMode)}
+            onChange={(event) => changeMergeMode(event.target.value as MergeMode)}
             className="rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium"
           >
             <option value="merge">{t('merge_mode_combine')}</option>

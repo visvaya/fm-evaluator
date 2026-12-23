@@ -8,7 +8,7 @@ import { clearPlayerRuntimeRows, getPlayerRuntimeRows } from '@/lib/playerRuntim
 import { useTableStore } from '@/store/useTableStore';
 
 import * as analysisServiceModule from './analysisService';
-import { registerImportFlowBridge } from './importFlowBridge';
+import { changeMergeMode, registerImportFlowBridge } from './importFlowBridge';
 import { addPendingImportNotices, takePendingImportNotices } from './importNotices';
 
 describe('importFlowBridge', () => {
@@ -45,6 +45,19 @@ describe('importFlowBridge', () => {
     });
 
     registerImportFlowBridge();
+  });
+
+  it('merges loaded files again when the merge mode changes', () => {
+    const mergeData = vi.fn();
+    processor.mergeData = mergeData;
+    changeMergeMode('replace');
+    expect(mergeData).not.toHaveBeenCalled();
+
+    processor.fileStack = [{ name: 'one.html' }];
+    changeMergeMode('merge');
+
+    expect(mergeData).toHaveBeenCalledWith(true);
+    expect(useTableStore.getState().mergeMode).toBe('merge');
   });
 
   it('normalizes merged players into the React table state', () => {

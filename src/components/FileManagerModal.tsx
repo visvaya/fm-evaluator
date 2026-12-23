@@ -5,6 +5,7 @@ import { IMPORT_LIMITS } from '@/config/importLimits';
 import { formatCutCellColumns, type CutCellCount } from '@/data/importedCellText';
 import { useDataBoundary } from '@/hooks/useDataBoundary';
 import { useUiText } from '@/hooks/useUiText';
+import { changeMergeMode } from '@/lib/importFlowBridge';
 import { cn } from '@/lib/utils';
 import { useTableStore } from '@/store/useTableStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
@@ -110,7 +111,7 @@ function readFileStack(): FileStackItem[] {
 export function FileManagerModal() {
   const t = useUiText();
   const { processFiles } = useDataBoundary();
-  const { bootstrap, mergeMode, setMergeMode } = useTableStore();
+  const { bootstrap, mergeMode } = useTableStore();
   const { closeFileManager, isFileManagerOpen } = useWorkspaceStore();
   const [isDragOver, setIsDragOver] = useState(false);
   const [isPendingAction, setIsPendingAction] = useState(false);
@@ -434,7 +435,7 @@ export function FileManagerModal() {
                 type="radio"
                 name="react-merge-mode"
                 checked={mergeMode === 'merge'}
-                onChange={() => setMergeMode('merge')}
+                onChange={() => changeMergeMode('merge')}
               />
               <span>
                 <span className="font-semibold">{t('merge_mode_combine')}</span>
@@ -448,7 +449,7 @@ export function FileManagerModal() {
                 type="radio"
                 name="react-merge-mode"
                 checked={mergeMode === 'replace'}
-                onChange={() => setMergeMode('replace')}
+                onChange={() => changeMergeMode('replace')}
               />
               <span>
                 <span className="font-semibold">{t('merge_mode_replace')}</span>

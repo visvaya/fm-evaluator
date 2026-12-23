@@ -17,7 +17,7 @@ import {
   rebuildFileStackCollections,
   rebuildFileStackCollectionsWithFallback,
   reorderFileStackItems,
-  reparseFileStackItem
+  replaceFileStackItem
 } from './fileStackState';
 import {
   attachFileStackDragDrop,
@@ -25,7 +25,6 @@ import {
   renderActiveFileStackState,
   renderEmptyFileStackState,
   setLoadingOverlayVisible,
-  syncFileStackViews,
   waitForNextPaint
 } from './fileStackUi';
 // We need access to the global processor for now as it holds the state
@@ -96,9 +95,7 @@ export class FileStackManager {
 
       const newColumnMap = buildUpdatedColumnMap(currentColumnMap, userMappings);
 
-      removeFileStackItem(this.processor, fileIndex);
-      rebuildFileStackCollections(this.processor);
-      await reparseFileStackItem(this.processor, fileMeta, newColumnMap);
+      await replaceFileStackItem(this.processor, fileIndex, newColumnMap);
 
       finalizeFileStackMutation(
         () => {
@@ -124,10 +121,10 @@ export class FileStackManager {
 
     try {
       removeFileStackItem(this.processor, index);
-      await rebuildFileStackCollectionsWithFallback(this.processor, async (meta) => {
+      await rebuildFileStackCollectionsWithFallback(this.processor, async (fileIndex, meta) => {
         console.warn('[FileStack] No cache for file, reparsing...', meta.name);
         try {
-          await reparseFileStackItem(this.processor, meta);
+          await replaceFileStackItem(this.processor, fileIndex);
         } catch (error) {
           console.error('Error reparsing file:', error);
         }
@@ -171,9 +168,12 @@ export class FileStackManager {
   }
 
   public reorder(oldIndex: number, newIndex: number): void {
-    reorderFileStackItems(this.processor, oldIndex, newIndex);
+    if (oldIndex === newIndex) return;
 
-    syncFileStackViews(
+    reorderFileStackItems(this.processor, oldIndex, newIndex);
+    rebuildFileStackCollections(this.processor);
+
+    finalizeFileStackMutation(
       () => {
         this.render();
       },
