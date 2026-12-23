@@ -35,9 +35,11 @@ describe('a file dropped on an element with its own drop handler', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.stubGlobal('processor', { fileStack: [{ name: 'attr.html', type: 'attr' }] });
-    useTableStore.getState().setData([{ club: '', league: '', name: 'Player', uid: '1' }]);
+    useTableStore
+      .getState()
+      .setData([{ club: '', league: '', name: 'Player', statScore: 0, totalScore: 0, uid: '1' }]);
     useWorkspaceStore.setState({ isFileManagerOpen: true });
     container = document.createElement('div');
     document.body.append(container);

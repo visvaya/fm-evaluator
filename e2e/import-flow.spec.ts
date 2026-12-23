@@ -135,7 +135,7 @@ test.describe('Import Flow', () => {
     await page.evaluate(() => {
       new MutationObserver(() => {
         if (document.body.textContent?.includes('Pominięto duplikat')) {
-          document.body.dataset.sawDuplicate = 'true';
+          Object.assign(document.body.dataset, { sawDuplicate: 'true' });
         }
       }).observe(document.body, { characterData: true, childList: true, subtree: true });
     });
