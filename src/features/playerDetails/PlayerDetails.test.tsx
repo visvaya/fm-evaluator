@@ -125,14 +125,16 @@ vi.mock('@/lib/clipboard', () => ({
   copyTextToClipboard: copyTextToClipboardMock
 }));
 
+const tableState = {
+  comparisonRuntime,
+  currentPosition: 'STC',
+  data: [player as Record<string, unknown>],
+  selectedPlayerId: '65042525',
+  setSelectedPlayerId: setSelectedPlayerIdMock
+};
+
 vi.mock('@/store/useTableStore', () => ({
-  useTableStore: () => ({
-    comparisonRuntime,
-    currentPosition: 'STC',
-    data: [player],
-    selectedPlayerId: '65042525',
-    setSelectedPlayerId: setSelectedPlayerIdMock
-  })
+  useTableStore: () => tableState
 }));
 
 vi.mock('@/store/useWorkspaceStore', () => ({
@@ -161,6 +163,7 @@ describe('PlayerDetails', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.assign(tableState, { comparisonRuntime, currentPosition: 'STC', data: [player] });
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     copyTextToClipboardMock.mockResolvedValue(true);
     container = document.createElement('div');
@@ -197,4 +200,38 @@ describe('PlayerDetails', () => {
     expect(chart?.textContent).toContain('6.96');
     expect(chart?.textContent).toContain('2.1');
   }, 15000);
+
+  it('compares a best-role row within the role that the breakdown describes', () => {
+    Object.assign(tableState, {
+      comparisonRuntime: {
+        ...comparisonRuntime,
+        filterDistributionCache: new Map([['GK', { 'AER A/90': { max: 9, min: 0.5 } }]]),
+        mergedData: [
+          { 'AER A/90': 2.1, Mins: 1800, Position: 'STC' },
+          { 'AER A/90': 0.77, Mins: 1800, Position: 'GK' },
+          { 'AER A/90': 0.88, Mins: 1800, Position: 'GK' },
+          { 'AER A/90': 0.99, Mins: 1800, Position: 'GK' }
+        ]
+      },
+      currentPosition: 'BEST',
+      data: [{ ...player, bestRole: { role: 'GK' } }]
+    });
+
+    act(() => {
+      root.render(<PlayerDetails />);
+    });
+    const button = [...container.querySelectorAll('button')].find((candidate) =>
+      candidate.textContent?.includes('show_comparison')
+    );
+    act(() => {
+      button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const chart = container.querySelector('[data-testid="player-beeswarm-chart"]');
+    expect(chart?.textContent).toContain('0.77');
+    expect(chart?.textContent).not.toContain('2.1');
+    // The range preview of the role's filter distribution.
+    expect(container.textContent).toContain('0.50');
+    expect(container.textContent).toContain('9.00');
+  });
 });
