@@ -60,7 +60,6 @@ interface TableState {
   setCurrentPage: (currentPage: number) => void;
   setData: (data: Player[]) => void;
   setEngine: (currentEngine: EngineId) => void;
-  setFilter: (id: string, value: FilterValue) => void;
   setFilteredData: (filteredData: Player[]) => void;
   setImportStatus: (importStatus: ImportStatusState) => void;
   setMergeMode: (mergeMode: MergeMode) => void;
@@ -136,6 +135,7 @@ export const useTableStore = create<TableState>((set) => ({
   },
   bumpCompatRevision: () =>
     set((state) => ({
+      activeFilters: { ...legacyTableStore.activeFilters },
       compatRevision: state.compatRevision + 1,
       currentPage: legacyTableStore.currentPage,
       rowsPerPage: legacyTableStore.rowsPerPage,
@@ -196,10 +196,6 @@ export const useTableStore = create<TableState>((set) => ({
   },
   setData: (data) => set({ data, filteredData: data }),
   setEngine: (currentEngine) => set({ currentEngine }),
-  setFilter: (id, value) =>
-    set((state) => ({
-      activeFilters: { ...state.activeFilters, [id]: value }
-    })),
   setPositionFilterMode: (mode) =>
     set((state) => {
       legacyTableStore.positionFilterMode = mode;
