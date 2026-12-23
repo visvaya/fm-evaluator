@@ -92,8 +92,8 @@ jobs:
       - name: Shell scripts (ShellCheck)
         if: ${{ !cancelled() && steps.scope.outputs.docs_only != 'true' }}
         env:
-          SHELLCHECK_VERSION: 0.11.0
-          SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+          SHELLCHECK_VERSION: 0.12.0
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
         run: |
           archive="$RUNNER_TEMP/shellcheck.tar.xz"
           curl --fail --silent --show-error --location --retry 3 --output "$archive" \
@@ -237,8 +237,8 @@ jobs:
         if: ${{ !cancelled() && steps.scope.outputs.security == 'true' }}
         env:
           # Pinned by hand with the wheel's checksum from PyPI.
-          ZIZMOR_VERSION: 1.32.0
-          ZIZMOR_SHA256: 84a6acb975accc13408786a2bd274b572537ca19c933ebbc13e78f3988562071
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256: 49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
         run: |
           python3 -m venv "$RUNNER_TEMP/zizmor"
           echo "zizmor==${ZIZMOR_VERSION} --hash=sha256:${ZIZMOR_SHA256}" > "$RUNNER_TEMP/zizmor.txt"
@@ -250,8 +250,8 @@ jobs:
       - name: Dockerfiles (hadolint)
         if: ${{ !cancelled() && steps.scope.outputs.security == 'true' }}
         env:
-          HADOLINT_VERSION: 2.15.1
-          HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
+          HADOLINT_VERSION: 2.16.1
+          HADOLINT_SHA256: a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244
         run: |
           binary="$RUNNER_TEMP/hadolint"
           curl --fail --silent --show-error --location --retry 3 --output "$binary" \

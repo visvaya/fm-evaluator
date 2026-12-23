@@ -20,8 +20,8 @@ ignoredOptionalDependencies:
 # as a reviewed pull request. `pnpm add` writes them exact too.
 saveExact: true
 
-# Do not resolve package versions published less than 3 days ago (minutes).
-minimumReleaseAge: 4320
+# Do not resolve package versions published less than 7 days ago (minutes).
+minimumReleaseAge: 10080
 
 # The lint plugins run inside oxlint, which does not need eslint itself. Remove their eslint
 # peer so pnpm does not install it (and its dependency tree) just to satisfy the declaration.
