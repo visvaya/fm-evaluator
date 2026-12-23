@@ -25,6 +25,7 @@ import {
 } from './ldcRepairs';
 import { buildLdcLeagueRows } from './ldcTableModel';
 import { normalizeLdcStars } from './ldcValidation';
+import { placeAtRanks } from './placeAtRanks';
 import { useLdcStore } from './useLdcStore';
 
 import type { LdcIssue } from './ldcIssues';
@@ -147,8 +148,10 @@ function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValu
     }
 
     commitLeagueMutation(() => {
-      ldcSettings.leagues[leagueIndex].rank = nextRank;
-      ldcSettings.leagues = ldcSettings.leagues.toSorted((left, right) => left.rank - right.rank);
+      const others = ldcSettings.leagues.filter((league) => league.id !== leagueId);
+      const moved = ldcSettings.leagues.filter((league) => league.id === leagueId);
+      moved.forEach((league) => (league.rank = nextRank));
+      ldcSettings.leagues = placeAtRanks(others, moved);
     });
     return;
   }

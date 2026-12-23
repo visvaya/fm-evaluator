@@ -12,6 +12,7 @@ import {
   type MissingLeagueCandidate,
   type MissingLeagueCountryGroup
 } from '../features/ldc/missingLeaguesModel';
+import { placeAtRanks } from '../features/ldc/placeAtRanks';
 import { useLdcMissingStore } from '../features/ldc/useLdcMissingStore';
 import { useLdcStore } from '../features/ldc/useLdcStore';
 
@@ -26,23 +27,19 @@ interface NewLeague {
 
 /** Adds leagues with a mapping each, as a single undo step. */
 export function addLeagues(leagues: readonly NewLeague[]): void {
-  // In rank order, each league takes its rank and pushes the rest down; a shared rank, the next place.
-  let index = -1;
-  leagues
-    .toSorted((left, right) => left.rank - right.rank)
-    .forEach(({ name, nation, rank, stars }) => {
-      index = Math.min(Math.max(rank - 1, index + 1), ldcSettings.leagues.length);
-      ldcSettings.leagues.splice(index, 0, {
-        inputScore: 0,
-        ldcRaw: 0,
-        multiplier: 1,
-        name,
-        nation,
-        rank,
-        stars: ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null
-      });
-    });
-  ldcSettings.leagues.forEach((league, position) => (league.rank = position + 1));
+  ldcSettings.leagues = placeAtRanks(
+    ldcSettings.leagues,
+    leagues.map(({ name, nation, rank, stars }) => ({
+      inputScore: 0,
+      ldcRaw: 0,
+      multiplier: 1,
+      name,
+      nation,
+      rank,
+      stars: ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null
+    }))
+  );
+  ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
   calculateLDC();
   leagues.forEach(({ name, nation }) => {
     addLeagueMapping({ name, nation }, { name, nation });

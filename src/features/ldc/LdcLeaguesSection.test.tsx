@@ -116,4 +116,30 @@ describe('LdcLeaguesSection', () => {
       ['First', 2]
     ]);
   });
+
+  it.each([
+    ['down', 'A', '3', ['B', 'C', 'A']],
+    ['up', 'C', '1', ['C', 'A', 'B']],
+    ['one place down', 'A', '2', ['B', 'A', 'C']],
+    ['past the end', 'A', '99', ['B', 'C', 'A']],
+    ['to a rank below one, which is ignored', 'B', '0', ['A', 'B', 'C']]
+  ])('moves a league %s when its rank is typed', (_label, name, typed, expected) => {
+    ldcSettings.leagues = ['A', 'B', 'C'].map((league, index) =>
+      makeLeague({ id: `ldc-ui-${league}`, name: league, rank: index + 1 })
+    );
+    act(() => {
+      useLdcStore.setState({
+        settings: { ...useLdcStore.getState().settings, leagues: ldcSettings.leagues }
+      });
+    });
+    const input = getInput(`input[data-field="rank"][data-row-id="ldc-ui-${name}"]`);
+
+    act(() => input.focus());
+    input.value = typed;
+    act(() => input.blur());
+
+    expect(ldcSettings.leagues.map((league) => [league.name, league.rank])).toEqual(
+      expected.map((league, index) => [league, index + 1])
+    );
+  });
 });
