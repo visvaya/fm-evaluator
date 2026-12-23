@@ -8,11 +8,7 @@ import Fuse from 'fuse.js';
 import { ldcSettings } from '../config/ldcConfig';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
-import {
-  createLeagueIdentityKey,
-  loadLeagueMappings,
-  resolveMappingTargetLeague
-} from './ldcMappings';
+import { getOwnMappingTarget, loadLeagueMappings, resolveMappingTargetLeague } from './ldcMappings';
 import { normalizeLeagueNameForGrouping } from './ldcNameNormalization';
 import { canonicalizeNation } from './ldcNations';
 
@@ -153,7 +149,7 @@ export function checkMappingConflicts(leagueName: string, nation = ''): string[]
   const mappings = loadLeagueMappings();
   const conflicts: string[] = [];
 
-  const target = mappings[createLeagueIdentityKey(leagueName, nation)];
+  const target = getOwnMappingTarget(mappings, leagueName, nation);
   if (target) {
     const targetExists = resolveMappingTargetLeague(target, ldcSettings.leagues);
     if (!targetExists) {

@@ -135,9 +135,7 @@ export function normalizeLeagueMappings(
       continue;
     }
 
-    // Rekeyed, so that a country stored as a code is found under its name once the code is known.
-    const key = createLeagueIdentityKey(parseLeagueIdentityKey(source));
-    normalizedMappings[key] = normalizeMappingTarget(target, lookup);
+    normalizedMappings[source] = normalizeMappingTarget(target, lookup);
   }
 
   return normalizedMappings;
@@ -186,25 +184,53 @@ export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
   return ldcMappingState.initPromise;
 }
 
+// A mappings object is replaced on change, never edited, so its indexes stay valid.
+const canonicalIndexes = new WeakMap<LeagueMappings, Map<string, LdcMappingTarget>>();
+const groupedSourceIndexes = new WeakMap<
+  LeagueMappings,
+  Map<string, [string, LdcMappingTarget][]>
+>();
+
+/** A stored key with its country resolved to the name: older entries may hold a country code. */
+export function canonicalizeLeagueKey(key: string): string {
+  return createLeagueIdentityKey(parseLeagueIdentityKey(key));
+}
+
+/** Mappings by canonical key. An entry stored under the name wins over one stored under a code. */
+function indexByCanonicalKey(mappings: LeagueMappings) {
+  const cached = canonicalIndexes.get(mappings);
+  if (cached) return cached;
+
+  const entries = Object.entries(mappings).map(
+    ([key, target]) => [canonicalizeLeagueKey(key), target, key] as const
+  );
+  const index = new Map(
+    entries
+      .toSorted((left, right) => Number(left[0] === left[2]) - Number(right[0] === right[2]))
+      .map(([canonicalKey, target]) => [canonicalKey, target])
+  );
+  canonicalIndexes.set(mappings, index);
+  return index;
+}
+
+/** The mapping stored for exactly this league name and country. */
+export function getOwnMappingTarget(
+  mappings: LeagueMappings,
+  leagueName: string,
+  nation = ''
+): LdcMappingTarget | null {
+  return indexByCanonicalKey(mappings).get(createLeagueIdentityKey(leagueName, nation)) ?? null;
+}
+
 export function getMappingTarget(
   mappings: LeagueMappings,
   sourceLeagueName: string,
   sourceNation = ''
 ): LdcMappingTarget | null {
-  const normalizedSourceName = normalizeLeagueNameForGrouping(sourceLeagueName);
-  const hasSourceNation = sourceNation.trim().length > 0;
-  const directKeys = hasSourceNation
-    ? [
-        createLeagueIdentityKey(sourceLeagueName, sourceNation),
-        createLeagueIdentityKey(normalizedSourceName, sourceNation)
-      ]
-    : [sourceLeagueName, normalizedSourceName];
-
-  for (const key of directKeys) {
-    if (mappings[key]) {
-      return mappings[key];
-    }
-  }
+  const direct =
+    getOwnMappingTarget(mappings, sourceLeagueName, sourceNation) ??
+    getOwnMappingTarget(mappings, normalizeLeagueNameForGrouping(sourceLeagueName), sourceNation);
+  if (direct) return direct;
 
   const matches = indexByGroupedSource(mappings).get(
     groupedSourceKey(sourceLeagueName, sourceNation)
@@ -217,16 +243,10 @@ function groupedSourceKey(name: string, nation: string): string {
   return `${normalizeLeagueNameForGrouping(name)}${LEAGUE_IDENTITY_SEPARATOR}${normalizeNation(nation)}`;
 }
 
-// A mappings object is replaced on change, never edited, so its index stays valid.
-const groupedSourceIndexes = new WeakMap<
-  LeagueMappings,
-  Map<string, [string, LdcMappingTarget][]>
->();
-
 function indexByGroupedSource(mappings: LeagueMappings) {
   const index =
     groupedSourceIndexes.get(mappings) ??
-    Map.groupBy(Object.entries(mappings), ([key]) => {
+    Map.groupBy([...indexByCanonicalKey(mappings)], ([key]) => {
       const source = parseLeagueIdentityKey(key);
       return groupedSourceKey(source.name, source.nation);
     });

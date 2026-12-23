@@ -650,6 +650,30 @@ describe('ldc', () => {
     });
   });
 
+  describe('mappings stored under both a code and a name', () => {
+    const codeKey = ['League', 'PAK'].join(String.fromCodePoint(31));
+    const nameKey = ['League', 'Pakistan'].join(String.fromCodePoint(31));
+    const toSecond = { name: 'Second', nation: 'Pakistan' };
+    const toThird = { name: 'Third', nation: 'Pakistan' };
+
+    beforeEach(() => {
+      ldcSettings.leagues = ['League', 'Second', 'Third'].map((name, index) =>
+        makeLeague({ name, nation: 'Pakistan', rank: index + 1 })
+      );
+      computeLDC();
+    });
+
+    it.each([
+      ['code first', { [codeKey]: toSecond, [nameKey]: toThird }],
+      ['name first', { [nameKey]: toThird, [codeKey]: toSecond }]
+    ])('keeps both entries and reads the name one, %s', (_label, stored) => {
+      saveLeagueMappings(stored);
+
+      expect(loadLeagueMappings()).toEqual(stored);
+      expect(getLDCForLeagueRaw('League', 'Pakistan')).toBe(ldcSettings.leagues[2]?.multiplier);
+    });
+  });
+
   describe('basket tiers', () => {
     it('keeps a single tier of a thousand leagues positive and in order', () => {
       const [scores = []] = basketScoresByTier([{ count: 1000, stars: 3 }]);

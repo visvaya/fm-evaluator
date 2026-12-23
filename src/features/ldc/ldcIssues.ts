@@ -1,10 +1,12 @@
 import {
+  canonicalizeLeagueKey,
   createLeagueIdentityKey,
   loadLeagueMappings,
   parseLeagueIdentityKey,
   resolveMappingTargetLeague
 } from '@/computing/ldcMappings';
 import { buildLeagueNameIndex, formatLdcRaw, validateLeague } from '@/computing/ldcUtils';
+import { t } from '@/i18n';
 import { pluralPl } from '@/utils/pluralPl';
 
 import type { BasketProblem, LDCSettings, LeagueData, OrderProblem } from '@/config/ldcConfig';
@@ -131,7 +133,8 @@ function buildLostMappingIssues(leagues: LeagueData[]): ConfigurationIssue[] {
 
   return Object.entries(loadLeagueMappings())
     .filter(
-      ([source, target]) => !listed.has(source) && !resolveMappingTargetLeague(target, leagues)
+      ([source, target]) =>
+        !listed.has(canonicalizeLeagueKey(source)) && !resolveMappingTargetLeague(target, leagues)
     )
     .map(([source, target]) => {
       const { name, nation = '' } = parseLeagueIdentityKey(source);
@@ -139,8 +142,12 @@ function buildLostMappingIssues(leagues: LeagueData[]): ConfigurationIssue[] {
         affectedLeagueIds: [],
         id: `configuration-mapping-${source}`,
         kind: 'configuration',
-        summary: `Mapowanie do nieistniejącej ligi: "${formatLeagueLabel(target.name, target.nation)}"`,
-        title: `${formatLeagueLabel(name, nation)}: mapowanie wymaga poprawy`
+        summary: t('ldc_issue_lost_mapping_summary', 'ui', {
+          target: formatLeagueLabel(target.name, target.nation)
+        }),
+        title: t('ldc_issue_lost_mapping_title', 'ui', {
+          source: formatLeagueLabel(name, nation)
+        })
       };
     });
 }

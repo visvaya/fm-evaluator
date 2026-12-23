@@ -12,6 +12,7 @@ import {
   getMappingTarget,
   getMappingTargetName,
   getMappingTargetNation,
+  getOwnMappingTarget,
   loadLeagueMappings
 } from './ldcMappings';
 import { canonicalizeNation } from './ldcNations';
@@ -78,10 +79,14 @@ export function findPlayerLeague<T>(
   leagueNation: string
 ): T | undefined {
   const mappedTarget = getMappingTarget(mappings, leagueName, leagueNation);
-  const ownKey = createLeagueIdentityKey(leagueName, leagueNation);
-  const listed = index.get(ownKey);
+  const listed = index.get(createLeagueIdentityKey(leagueName, leagueNation));
   // A mapping borrowed from another name of the group never moves a league that is listed itself.
-  if (mappedTarget && !mappings[ownKey] && listed !== undefined) return listed;
+  if (
+    mappedTarget &&
+    !getOwnMappingTarget(mappings, leagueName, leagueNation) &&
+    listed !== undefined
+  )
+    return listed;
 
   const searchName = mappedTarget
     ? getMappingTargetName(mappedTarget) || leagueName
