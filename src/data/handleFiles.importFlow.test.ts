@@ -90,34 +90,6 @@ const { MockDataTransfer, processorMock } = vi.hoisted(() => {
 
 vi.mock('./dataProcessor', () => ({ processor: processorMock }));
 
-vi.mock('../ui/tableOrchestrator', () => ({
-  changePage: vi.fn(),
-  runAnalysis: vi.fn(),
-  scheduleTableRender: vi.fn()
-}));
-
-vi.mock('../ui/filterData', () => ({
-  getFilteredData: vi.fn(() => [])
-}));
-
-vi.mock('../ui/dragDrop', () => ({
-  setupFileStackDragAndDrop: vi.fn()
-}));
-
-vi.mock('../ui/fileStackCards', () => ({
-  fileStackTypeLabels: { modal: {} },
-  renderFileStackCards: vi.fn(() => '')
-}));
-
-vi.mock('../ui/fileStackState', () => ({
-  reorderFileStackItems: vi.fn()
-}));
-
-vi.mock('../ui/fileStackUi', () => ({
-  attachFileStackDragDrop: vi.fn(),
-  renderActiveFileStackState: vi.fn()
-}));
-
 async function loadImportFlow() {
   const { registerLegacyActionBridge } = await import('../lib/legacyActionBridge');
   const { continueImportFlowProcessing } = await import('../lib/importFlowBridge');
@@ -151,11 +123,8 @@ describe('handleFiles import flow', () => {
     processorMock.stats = [];
     vi.stubGlobal('DataTransfer', MockDataTransfer);
     document.body.innerHTML = `
-      <div id="file-stack-modal"></div>
-      <div id="merge-mode-selection-modal" class="hidden"></div>
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
     `;
-    (window as unknown as { persistUIState?: () => void }).persistUIState = vi.fn();
     (window as unknown as { i18n?: { t: typeof translate } }).i18n = { t: translate };
     delete (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper;
   });

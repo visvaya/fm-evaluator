@@ -39,10 +39,6 @@ export function bindStaticLegacyInteractions(runWindowAction: RunWindowAction) {
     window.location.reload();
   });
 
-  document.querySelector('#central-position-select')?.addEventListener('change', () => {
-    runWindowAction('commitConfig');
-  });
-
   bindToggle({
     contentSelector: '#club-config-content',
     toggleSelector: '#club-config-toggle'

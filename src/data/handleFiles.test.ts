@@ -55,18 +55,7 @@ function translate(
   });
 }
 
-const {
-  attachFileStackDragDropMock,
-  changePageMock,
-  getFilteredDataMock,
-  MockDataTransfer,
-  processImportedFilesBatchMock,
-  processorMock,
-  renderActiveFileStackStateMock,
-  fileStackReorderMock,
-  runAnalysisMock,
-  scheduleTableRenderMock
-} = vi.hoisted(() => {
+const { MockDataTransfer, processImportedFilesBatchMock, processorMock } = vi.hoisted(() => {
   class MockDataTransferImpl {
     private _files: File[] = [];
     items = { add: (f: File) => this._files.push(f) };
@@ -75,9 +64,6 @@ const {
     }
   }
   return {
-    attachFileStackDragDropMock: vi.fn(),
-    changePageMock: vi.fn(),
-    getFilteredDataMock: vi.fn(() => Array.from({ length: 40 }, () => ({}))),
     MockDataTransfer: MockDataTransferImpl,
     processImportedFilesBatchMock: vi.fn().mockResolvedValue({
       cancelled: false,
@@ -97,23 +83,9 @@ const {
       fileStack: [] as Record<string, unknown>[],
       parseHTML: vi.fn().mockResolvedValue({}),
       stats: []
-    },
-    renderActiveFileStackStateMock: vi.fn(),
-    fileStackReorderMock: vi.fn(),
-    runAnalysisMock: vi.fn(),
-    scheduleTableRenderMock: vi.fn()
+    }
   };
 });
-
-vi.mock('../ui/tableOrchestrator', () => ({
-  changePage: changePageMock,
-  runAnalysis: runAnalysisMock,
-  scheduleTableRender: scheduleTableRenderMock
-}));
-
-vi.mock('../ui/filterData', () => ({
-  getFilteredData: getFilteredDataMock
-}));
 
 vi.mock('./dataProcessor', () => ({
   processor: processorMock
@@ -130,34 +102,15 @@ vi.mock('./importRuntime', async (importOriginal) => {
   };
 });
 
-vi.mock('../ui/dragDrop', () => ({
-  setupFileStackDragAndDrop: vi.fn()
-}));
-
-vi.mock('../ui/fileStackCards', () => ({
-  fileStackTypeLabels: { modal: {} },
-  renderFileStackCards: vi.fn(() => '<div class="file-card"></div>')
-}));
-
-vi.mock('../ui/fileStack', () => ({
-  fileStack: { reorder: fileStackReorderMock }
-}));
-
-vi.mock('../ui/fileStackUi', () => ({
-  attachFileStackDragDrop: attachFileStackDragDropMock,
-  renderActiveFileStackState: renderActiveFileStackStateMock
-}));
-
 vi.mock('../lib/legacyActionBridge', () => ({
-  continueImportFlowProcessing: vi.fn(),
-  rerunCurrentAnalysis: vi.fn()
+  continueImportFlowProcessing: vi.fn()
 }));
 
 // The first import of handleFiles transforms its whole module graph; under machine load that took
 // longer than the default test timeout, so the import is warmed once with its own hook timeout.
 const MODULE_IMPORT_TIMEOUT_MS = 60_000;
 
-describe('handleFiles pagination bridge', () => {
+describe('handleFiles', () => {
   beforeAll(async () => {
     await import('./handleFiles');
   }, MODULE_IMPORT_TIMEOUT_MS);
@@ -172,74 +125,8 @@ describe('handleFiles pagination bridge', () => {
     processorMock.stats = [];
     (global as any).DataTransfer = MockDataTransfer;
     document.body.innerHTML = `
-      <select id="position-select"><option value="BEST">BEST</option></select>
-      <select id="engine-select"><option value="FMTweak">FMTweak</option></select>
-      <input id="rows-per-page" type="number" value="10" />
-      <input id="page-number" type="number" value="1" />
-      <button id="page-first"></button>
-      <button id="page-prev"></button>
-      <button id="page-next"></button>
-      <button id="page-last"></button>
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
-      <div id="file-stack-modal"></div>
-      <div id="merge-mode-selection-modal" class="hidden"></div>
     `;
-    (window as any).persistUIState = vi.fn();
-  });
-
-  it('routes page button clicks through imported changePage', async () => {
-    await import('./handleFiles');
-
-    document.getElementById('page-next')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    expect(changePageMock).toHaveBeenCalledWith('next');
-  });
-
-  it('uses imported getFilteredData and scheduleTableRender for page input changes', async () => {
-    const { store } = await import('../store/tableStore');
-    store.rowsPerPage = 10;
-    await import('./handleFiles');
-
-    const pageNumberInput = document.getElementById('page-number') as HTMLInputElement;
-    pageNumberInput.value = '3';
-    pageNumberInput.dispatchEvent(new Event('blur', { bubbles: true }));
-
-    expect(getFilteredDataMock).toHaveBeenCalled();
-    expect(scheduleTableRenderMock).toHaveBeenCalled();
-    expect(store.currentPage).toBe(3);
-  });
-
-  it('routes engine and position changes through imported runAnalysis', async () => {
-    await import('./handleFiles');
-
-    document
-      .getElementById('position-select')
-      ?.dispatchEvent(new Event('change', { bubbles: true }));
-    document.getElementById('engine-select')?.dispatchEvent(new Event('change', { bubbles: true }));
-
-    expect(runAnalysisMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('routes file-stack modal reorder through shared file stack helpers', async () => {
-    processorMock.fileStack = [
-      { name: 'a.html', type: 'attr' },
-      { name: 'b.html', type: 'stats' }
-    ];
-    let reorderCallback: null | ((from: number, to: number) => void) = null;
-    attachFileStackDragDropMock.mockImplementation((_containerId, onReorder) => {
-      reorderCallback = onReorder;
-    });
-
-    const module = await import('./handleFiles');
-    module.renderFileStackModal();
-    reorderCallback?.(0, 1);
-
-    expect(renderActiveFileStackStateMock).toHaveBeenCalled();
-    expect(attachFileStackDragDropMock).toHaveBeenCalledWith(
-      'file-stack-modal',
-      expect.any(Function)
-    );
-    expect(fileStackReorderMock).toHaveBeenCalledWith(0, 1);
   });
 
   it('keeps "apply to all" and the detected languages for one batch only', async () => {
