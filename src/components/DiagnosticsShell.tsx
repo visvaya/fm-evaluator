@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+import { NetworkBanner } from '@/components/NetworkBanner';
 import {
   applyServiceWorkerUpdate,
   buildDiagnosticsSnapshot,
@@ -81,6 +82,7 @@ export function DiagnosticsShell() {
 
   return (
     <>
+      <NetworkBanner />
       <aside
         ref={panelRef}
         id="diagnostics-panel"
@@ -114,9 +116,6 @@ export function DiagnosticsShell() {
                   ? getProfileDetails(profileReport, serviceWorkerHealth, tabRole)
                   : 'Brak danych profilu runtime.'}
               </div>
-            </div>
-            <div id="network-banner" aria-live="polite">
-              <div id="network-banner-text" />
             </div>
           </div>
 

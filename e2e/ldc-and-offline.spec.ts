@@ -417,17 +417,15 @@ test.describe('Offline Mode', () => {
   test('should show network status banner when going offline', async ({ context, page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+    const networkBanner = page.locator('#network-banner > div');
+    await expect(networkBanner).toHaveCount(0);
 
     await context.setOffline(true);
-    await page.waitForTimeout(1000);
-
-    const networkBanner = page.locator('#network-banner');
-    await networkBanner.textContent().catch(() => '');
-
-    await context.setOffline(false);
-    await page.waitForTimeout(1000);
-
-    await expect(networkBanner).toBeAttached();
+    try {
+      await expect(networkBanner).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+    }
   });
 
   test('should recover gracefully after going online again', async ({ context, page }) => {

@@ -19,6 +19,17 @@ vi.mock('@/hooks/useUiText', () => ({
   useUiText: () => translateKey
 }));
 
+const dispatchNetworkEvent = (event: 'offline' | 'online') =>
+  act(() => {
+    window.dispatchEvent(new Event(event));
+  });
+const advanceTimers = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+// Reads the live region each time: React replaces its content.
+const bannerIn = (container: HTMLElement) => container.querySelector('#network-banner');
+
 describe('DiagnosticsShell', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -82,6 +93,30 @@ describe('DiagnosticsShell', () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  it('announces going offline and back outside the closed panel', () => {
+    vi.useFakeTimers();
+    act(() => {
+      root.render(createElement(DiagnosticsShell));
+    });
+    expect(bannerIn(container)?.textContent).toBe('');
+    dispatchNetworkEvent('offline');
+    expect(bannerIn(container)?.closest('#diagnostics-panel')).toBeNull();
+    expect(bannerIn(container)?.textContent).toBe('network_offline');
+
+    // A connection that drops again before the "restored" note ends stays announced.
+    dispatchNetworkEvent('online');
+    expect(bannerIn(container)?.textContent).toBe('network_restored');
+    advanceTimers(1000);
+    dispatchNetworkEvent('offline');
+    advanceTimers(5000);
+    expect(bannerIn(container)?.textContent).toBe('network_offline');
+
+    dispatchNetworkEvent('online');
+    advanceTimers(5000);
+    expect(bannerIn(container)?.textContent).toBe('');
+    vi.useRealTimers();
   });
 
   it('opens and closes from the header diagnostics button', () => {
