@@ -8,13 +8,7 @@ import Fuse from 'fuse.js';
 import { ldcSettings } from '../config/ldcConfig';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
-import {
-  getMappingTarget,
-  getMappingTargetName,
-  getMappingTargetNation,
-  loadLeagueMappings,
-  resolveMappingTargetLeague
-} from './ldcMappings';
+import { getOwnMappingTarget, loadLeagueMappings, resolveMappingTargetLeague } from './ldcMappings';
 import { normalizeLeagueNameForGrouping } from './ldcNameNormalization';
 import { canonicalizeNation } from './ldcNations';
 
@@ -150,11 +144,12 @@ export function checkDuplicateNames(
     .map(({ name }) => name);
 }
 
-export function checkMappingConflicts(leagueName: string): string[] {
+/** Problems of the mapping stored for this league itself. */
+export function checkMappingConflicts(leagueName: string, nation = ''): string[] {
   const mappings = loadLeagueMappings();
   const conflicts: string[] = [];
 
-  const target = getMappingTarget(mappings, leagueName);
+  const target = getOwnMappingTarget(mappings, leagueName, nation);
   if (target) {
     const targetExists = resolveMappingTargetLeague(target, ldcSettings.leagues);
     if (!targetExists) {
@@ -274,7 +269,8 @@ export function fuzzyMatchLeague(
   country: string,
   ldcLeagues: LeagueData[]
 ): FuzzyMatchResult | null {
-  const countryLeagues = ldcLeagues.filter((l) => l.nation === country);
+  // An unknown country leaves the choice of candidates to the caller.
+  const countryLeagues = country ? ldcLeagues.filter((l) => l.nation === country) : ldcLeagues;
   if (countryLeagues.length === 0) return null;
 
   let bestMatch: LeagueData | null = null;
@@ -493,45 +489,6 @@ export function isFreeAgent(division: string): boolean {
   return false;
 }
 
-export function isLeagueMatched(leagueName: string, leagueNation = ''): boolean {
-  const playerRows = getPlayerRuntimeRows();
-  if (playerRows.length === 0) return false;
-
-  const mappings = loadLeagueMappings();
-  const normalizedName = normalizeLeagueNameForGrouping(leagueName);
-
-  for (const player of playerRows) {
-    const division = player.Division;
-    if (isFreeAgent(division)) continue;
-
-    const playerLeague = division.trim();
-    const playerNormalized = normalizeLeagueNameForGrouping(playerLeague);
-    // Based In (league country) drives matching; Nation (player nationality)
-    // must not be a fallback here (scoring never reads it either).
-    const playerNation = canonicalizeNation(String(player['Based In'] || ''));
-
-    if (
-      (playerLeague === leagueName || playerNormalized === normalizedName) &&
-      (!leagueNation || !playerNation || playerNation === leagueNation)
-    ) {
-      return true;
-    }
-
-    const mappedTarget = getMappingTarget(mappings, playerLeague, playerNation);
-    const mappedLeague = getMappingTargetName(mappedTarget);
-    const mappedNation = getMappingTargetNation(mappedTarget);
-    if (
-      (mappedLeague === leagueName ||
-        normalizeLeagueNameForGrouping(mappedLeague) === normalizedName) &&
-      (!leagueNation || !mappedNation || mappedNation === leagueNation)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 export function levenshteinDistance(str1: string, str2: string): number {
   // Two rows instead of the full matrix: same result, memory linear in the shorter string.
   const [longer, shorter] = str1.length >= str2.length ? [str1, str2] : [str2, str1];
@@ -659,7 +616,7 @@ export function validateLeague(
     errors.push('Rank musi być większy od 0');
   }
 
-  const mappingConflicts = checkMappingConflicts(league.name);
+  const mappingConflicts = checkMappingConflicts(league.name, league.nation);
   if (mappingConflicts.length > 0) {
     errors.push(`Konflikt w mapowaniach: ${mappingConflicts.join(', ')}`);
   }

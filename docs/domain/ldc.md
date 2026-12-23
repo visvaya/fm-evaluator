@@ -1,7 +1,7 @@
 # LDC domain contract (League Difficulty Coefficient)
 
 Status: Active  
-Last Reviewed: 2026-11-09  
+Last Reviewed: 2026-12-23  
 See also: `src/computing/ldcStatApplication.ts`, `src/computing/ldcNations.ts`
 
 This contract applies to every change in `src/features/ldc/`, `src/computing/ldc*.ts` and `src/ui/ldc*.ts`.
@@ -12,6 +12,8 @@ This contract applies to every change in `src/features/ldc/`, `src/computing/ldc
 - "Lower is better" statistics are adjusted inversely; signed "higher is better" statistics multiply positive values and adjust negative ones inversely. The inverse factor (division) is capped at x100 (`INVERSE_ADJUSTMENT_MAX_FACTOR`). Adjusted values below 0.01 are written with a dynamic number of decimal places in fixed-point notation, NEVER in scientific notation (the shared `parseNumber()` strips `e` and would read 5e-9 as 5).
 - Unrecognised player leagues get the neutral multiplier `1.000`; applying LDC while it is enabled asks for confirmation when unrecognised leagues remain, and warns when the import has no usable `Division` column and no `Based In`/`Nation` data.
 - A league's identity is `name+nation`. With an explicit country there is no fallback to a league or mapping of the same name from another country. Countries are canonicalised symmetrically by `src/computing/ldcNations.ts` on BOTH sides (player data: FM codes and full English names; imported and legacy league lists) to the same Polish exonyms, at every entry point (CSV/HTML/built-in import, JSON settings import, hydration of saved settings, identity keys, duplicate name detection), so that no raw FM code remains in `LeagueData.nation`. `Based In` is the league's country, used everywhere for matching and scoring; `Nation` is the player's nationality and MUST NOT be used as a fallback in LDC code.
+- A league's exact name wins over its grouped name (`normalizeLeagueNameForGrouping`). Without a mapping, a grouped name matches only when it stands for a single league of that country; otherwise the multiplier stays neutral. A league listed under the player's exact name moves only by a mapping stored under that name and country, never by one made for another name of its group. The league filter's LDC toggle and count follow the same rule over the imported players: a value counts as matched when at least one of its players is matched.
+- Stored mapping keys are never rewritten. A key that holds a country code is read as the country's name; a mapping stored under the name wins over one stored under a code.
 - Tier stars: `0.5-5.0`. A missing value is diagnosed and counted as level `0.5`, never `0`; the simple model ignores stars without removing them. Stars are parsed and kept on import regardless of the active model. Detection of duplicate `ldcRaw` values works in both models, with suggestions that depend on the model.
 - Changing the model keeps leagues, IDs, countries, ranks and existing stars. Switching to the tier model fills in only missing stars, from the rank.
 - The main LDC modal is an editing session: `Anuluj` (Cancel), the backdrop and closing restore the state from when it opened; `Zastosuj` (Apply) saves and applies the draft. League mappings are transactional within the session (kept in memory until applied).

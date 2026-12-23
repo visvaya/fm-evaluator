@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { normalizeLeagueNameForGrouping } from '@/computing/ldcNameNormalization';
+import { improvedLeagueMatching } from '@/computing/ldcUtils';
+
 import {
   buildMissingLeagueCandidates,
   buildMissingLeagueRecheckSummary,
@@ -77,6 +80,54 @@ describe('missingLeaguesModel', () => {
     });
   });
 
+  it('lists a league that only shares its grouped name with several listed leagues', () => {
+    const result = buildMissingLeagueCandidates(
+      [
+        { 'Based In': 'EGY', Division: 'Liga Pro Serie A' },
+        { 'Based In': 'EGY', Division: 'Liga Pro Serie C' }
+      ],
+      [
+        { name: 'Liga Pro Serie A', nation: 'Egipt', rank: 1, stars: 3 },
+        { name: 'Liga Pro Serie B', nation: 'Egipt', rank: 2, stars: 2 }
+      ],
+      {},
+      { ...deps, normalizeLeagueNameForGrouping },
+      true
+    );
+
+    expect(result).toEqual([expect.objectContaining({ name: 'Liga Pro Serie C' })]);
+  });
+
+  it('suggests no league when the grouped name stands for several of them', () => {
+    const [candidate] = buildMissingLeagueCandidates(
+      [{ 'Based In': 'EGY', Division: 'Liga Pro Serie C' }],
+      [
+        { name: 'Liga Pro Serie A', nation: 'Egipt', rank: 1, stars: 3 },
+        { name: 'Liga Pro Serie B', nation: 'Egipt', rank: 2, stars: 2 }
+      ],
+      {},
+      { ...deps, improvedLeagueMatching, normalizeLeagueNameForGrouping },
+      true
+    );
+
+    expect(candidate?.suggestedMatch).toBeNull();
+  });
+
+  it('suggests no stars or rank from the whole list when the country is unknown', () => {
+    const [candidate] = buildMissingLeagueCandidates(
+      [{ Division: 'Unlisted' }],
+      [
+        { name: 'Liga Test', nation: 'Polska', rank: 1, stars: 4 },
+        { name: 'Liga Improved', nation: 'Anglia', rank: 2, stars: 3 }
+      ],
+      {},
+      deps,
+      true
+    );
+
+    expect(candidate).toMatchObject({ suggestedRank: 3, suggestedStars: null });
+  });
+
   it('keeps same-name player leagues from different nations separate', () => {
     const result = buildMissingLeagueCandidates(
       [
@@ -146,7 +197,7 @@ describe('missingLeaguesModel', () => {
     const result = buildMissingLeagueCandidates(
       [{ 'Based In': 'POL', Division: 'Legacy League' }],
       [{ name: 'Liga Test', nation: 'Polska', rank: 2, stars: 4 }],
-      { 'Legacy League': 'Liga Test' },
+      { 'Legacy League': { name: 'Liga Test', nation: '' } },
       deps,
       true
     );

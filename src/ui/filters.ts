@@ -1,8 +1,6 @@
 // Phase 5B: Filter logic
 // Migrated from main.js L11549-12478
 
-import { loadLeagueMappings } from '../computing/ldcMappings';
-import { normalizeLeagueNameForGrouping } from '../computing/ldcUtils';
 import { getFilterRuntime } from '../lib/filterRuntime';
 import { getProcessor } from '../lib/processorBridge';
 import { persistUIState } from '../lib/uiBridge';
@@ -12,7 +10,10 @@ import { normalizeDiacritics } from '../utils/helpers';
 
 import { getColumnFilterController } from './filterController';
 import { openLegacyColumnFilter } from './filterLegacyDom';
-import { sortPositionsIntelligently as sortPositionsByModel } from './filterModel';
+import {
+  getLdcMatchedDivisions,
+  sortPositionsIntelligently as sortPositionsByModel
+} from './filterModel';
 import { scheduleTableRender } from './tableOrchestrator';
 
 const getLdcSettings = () => (window as any).LDC_SETTINGS;
@@ -164,33 +165,14 @@ export function filterLDCMatchedLeagues(id: string): void {
   if (!list) return;
   const labels = list.querySelectorAll('label');
   const isChecked = checkbox.checked;
-  const LDC_SETTINGS = getLdcSettings();
-
-  const ldcLeagueNames = new Set<string>();
-  if (LDC_SETTINGS?.leagues) {
-    LDC_SETTINGS.leagues.forEach((league: any) => {
-      ldcLeagueNames.add(league.name);
-      const normalized = normalizeLeagueNameForGrouping(league.name);
-      if (normalized !== league.name) {
-        ldcLeagueNames.add(normalized);
-      }
-    });
-  }
-
-  const mappings = loadLeagueMappings();
+  const matchedLeagues = getLdcMatchedDivisions(getLdcSettings());
 
   const matchedNames: string[] = [];
   labels.forEach((label) => {
     const input = label.querySelector('input');
     if (!input) return;
     const leagueName = input.value;
-    const normalized = normalizeLeagueNameForGrouping(leagueName);
-
-    const isMatched =
-      ldcLeagueNames.has(leagueName) ||
-      ldcLeagueNames.has(normalized) ||
-      mappings[leagueName] !== undefined ||
-      mappings[normalized] !== undefined;
+    const isMatched = matchedLeagues.has(leagueName);
 
     if (isMatched) {
       input.checked = isChecked;
@@ -225,32 +207,13 @@ export function filterShowOnlyLDCMatched(id: string): void {
   if (!list) return;
   const labels = list.querySelectorAll('label');
   const showOnly = checkbox.checked;
-  const LDC_SETTINGS = getLdcSettings();
-
-  const ldcLeagueNames = new Set<string>();
-  if (LDC_SETTINGS?.leagues) {
-    LDC_SETTINGS.leagues.forEach((league: any) => {
-      ldcLeagueNames.add(league.name);
-      const normalized = normalizeLeagueNameForGrouping(league.name);
-      if (normalized !== league.name) {
-        ldcLeagueNames.add(normalized);
-      }
-    });
-  }
-
-  const mappings = loadLeagueMappings();
+  const matchedLeagues = getLdcMatchedDivisions(getLdcSettings());
 
   labels.forEach((label) => {
     const input = label.querySelector('input');
     if (!input) return;
     const leagueName = input.value;
-    const normalized = normalizeLeagueNameForGrouping(leagueName);
-
-    const isMatched =
-      ldcLeagueNames.has(leagueName) ||
-      ldcLeagueNames.has(normalized) ||
-      mappings[leagueName] !== undefined ||
-      mappings[normalized] !== undefined;
+    const isMatched = matchedLeagues.has(leagueName);
 
     if (showOnly) {
       (label as HTMLElement).style.display = isMatched ? 'flex' : 'none';
@@ -464,29 +427,13 @@ export function updateFilterCounts(id: string): void {
     const ldcMatchedText = document.getElementById(`filter-ldc-matched-text-${id}`);
     if (ldcMatchedText) {
       let matchedCount = 0;
-      const ldcLeagueNames = new Set<string>();
-      const LDC_SETTINGS = getLdcSettings();
-      if (LDC_SETTINGS?.leagues) {
-        LDC_SETTINGS.leagues.forEach((league: any) => {
-          ldcLeagueNames.add(league.name);
-          const normalized = normalizeLeagueNameForGrouping(league.name);
-          if (normalized !== league.name) {
-            ldcLeagueNames.add(normalized);
-          }
-        });
-      }
-      const mappings = loadLeagueMappings();
+      const matchedLeagues = getLdcMatchedDivisions(getLdcSettings());
 
       labels.forEach((label) => {
         const input = label.querySelector('input');
         if (!input) return;
         const leagueName = input.value;
-        const normalized = normalizeLeagueNameForGrouping(leagueName);
-        const isMatched =
-          ldcLeagueNames.has(leagueName) ||
-          ldcLeagueNames.has(normalized) ||
-          mappings[leagueName] !== undefined ||
-          mappings[normalized] !== undefined;
+        const isMatched = matchedLeagues.has(leagueName);
         if (isMatched) matchedCount++;
       });
 

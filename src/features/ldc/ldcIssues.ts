@@ -1,5 +1,12 @@
-import { resolveMappingTargetLeague } from '@/computing/ldcMappings';
+import {
+  canonicalizeLeagueKey,
+  createLeagueIdentityKey,
+  loadLeagueMappings,
+  parseLeagueIdentityKey,
+  resolveMappingTargetLeague
+} from '@/computing/ldcMappings';
 import { buildLeagueNameIndex, formatLdcRaw, validateLeague } from '@/computing/ldcUtils';
+import { t } from '@/i18n';
 import { pluralPl } from '@/utils/pluralPl';
 
 import type { BasketProblem, LDCSettings, LeagueData, OrderProblem } from '@/config/ldcConfig';
@@ -111,7 +118,38 @@ function buildConfigurationIssues(settings: LDCSettings): ConfigurationIssue[] {
     });
   });
 
-  return issues;
+  return [...issues, ...buildLostMappingIssues(settings.leagues)];
+}
+
+function formatLeagueLabel(name: string, nation: string) {
+  return nation ? `${name} (${nation})` : name;
+}
+
+/** Mappings to a removed league whose source is not listed: a listed one reports its own. */
+function buildLostMappingIssues(leagues: LeagueData[]): ConfigurationIssue[] {
+  const listed = new Set(
+    leagues.map((league) => createLeagueIdentityKey(league.name, league.nation))
+  );
+
+  return Object.entries(loadLeagueMappings())
+    .filter(
+      ([source, target]) =>
+        !listed.has(canonicalizeLeagueKey(source)) && !resolveMappingTargetLeague(target, leagues)
+    )
+    .map(([source, target]) => {
+      const { name, nation = '' } = parseLeagueIdentityKey(source);
+      return {
+        affectedLeagueIds: [],
+        id: `configuration-mapping-${source}`,
+        kind: 'configuration',
+        summary: t('ldc_issue_lost_mapping_summary', 'ui', {
+          target: formatLeagueLabel(target.name, target.nation)
+        }),
+        title: t('ldc_issue_lost_mapping_title', 'ui', {
+          source: formatLeagueLabel(name, nation)
+        })
+      };
+    });
 }
 
 export function detectTieringConflicts(leagues: LeagueData[]): TieringProblem[] {

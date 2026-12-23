@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { createLeagueIdentityKey, getMappingTarget } from '@/computing/ldcMappings';
+import { ldcMappingState } from '@/config/ldcConfig';
+import { setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
+
 import {
   buildRangeFilterValue,
   buildSearchFilterValue,
-  isLdcMatchedLeague,
+  getLdcMatchedDivisions,
   setSelectedValues,
   sortPositionsIntelligently,
   toggleFilterValue
 } from './filterModel';
 
-vi.mock('@/computing/ldcMappings', () => ({
-  loadLeagueMappings: () => ({
-    EkstraklasaAlias: 'Ekstraklasa'
-  })
-}));
+vi.mock('@/computing/ldcMappings', { spy: true });
 
 describe('filterModel', () => {
   it('normalizes search filter values and drops empty queries', () => {
@@ -49,9 +49,53 @@ describe('filterModel', () => {
     ]);
   });
 
-  it('detects LDC matched leagues through settings, normalized names and mappings', () => {
-    expect(isLdcMatchedLeague('Ekstraklasa', { leagues: [{ name: 'Ekstraklasa' }] })).toBe(true);
-    expect(isLdcMatchedLeague('EkstraklasaAlias', { leagues: [] })).toBe(true);
-    expect(isLdcMatchedLeague('Unmapped League', { leagues: [] })).toBe(false);
+  it('matches league filter values by the rule that scores players', () => {
+    setPlayerRuntimeRows([
+      { 'Based In': 'POL', Division: 'Ekstraklasa' },
+      { 'Based In': 'EGY', Division: 'Premier League' },
+      { 'Based In': 'POL', Division: 'Alias League' },
+      { 'Based In': 'POL', Division: 'Unmapped League' }
+    ]);
+    ldcMappingState.cache = {
+      [createLeagueIdentityKey('Alias League', 'Polska')]: { name: 'Ekstraklasa', nation: 'Polska' }
+    };
+
+    const matched = getLdcMatchedDivisions({
+      leagues: [
+        { name: 'Ekstraklasa', nation: 'Polska' },
+        { name: 'Premier League', nation: 'Anglia' }
+      ]
+    });
+
+    expect([...matched]).toEqual(['Ekstraklasa', 'Alias League']);
+  });
+
+  it('marks a name matched when only one of its countries has the league', () => {
+    setPlayerRuntimeRows([
+      { 'Based In': 'EGY', Division: 'Premier League' },
+      { 'Based In': 'ENG', Division: 'Premier League' }
+    ]);
+    ldcMappingState.cache = {};
+
+    const matched = getLdcMatchedDivisions({
+      leagues: [{ name: 'Premier League', nation: 'Anglia' }]
+    });
+
+    expect([...matched]).toEqual(['Premier League']);
+  });
+
+  it('resolves each division and country of the players once', () => {
+    setPlayerRuntimeRows(
+      Array.from({ length: 30 }, (_, index) => ({
+        'Based In': index % 2 === 0 ? 'ENG' : 'ITA',
+        Division: 'Serie A'
+      }))
+    );
+    ldcMappingState.cache = {};
+    vi.mocked(getMappingTarget).mockClear();
+
+    getLdcMatchedDivisions({ leagues: [{ name: 'Serie A', nation: 'Włochy' }] });
+
+    expect(getMappingTarget).toHaveBeenCalledTimes(2);
   });
 });

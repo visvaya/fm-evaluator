@@ -10,15 +10,12 @@ import {
   calculateBasketInputScore,
   calculateSimpleInputScore,
   computeLDC,
-  filterPlayersByLDC,
   findClubLeagues,
   getLDCForLeague,
   getLDCForLeagueRaw,
-  getLDCTooltip,
   getPlayerLeagueMultiplier,
   loadLeagueMappings,
   parseLDCCSV,
-  removeLeagueMapping,
   restoreOriginalStats,
   saveLeagueMappings
 } from './ldc';
@@ -37,6 +34,17 @@ function makeLeague(overrides: Partial<LeagueData> = {}): LeagueData {
     stars: 3,
     ...overrides
   };
+}
+
+/** Input scores of the basket model, one list per tier in the given order. */
+function basketScoresByTier(tiers: readonly { count: number; stars: number }[]): number[][] {
+  const leagues = tiers.flatMap(({ count, stars }) =>
+    Array.from({ length: count }, (_, rank) => makeLeague({ rank, stars }))
+  );
+  calculateBasketInputScore(leagues);
+  return tiers.map(({ stars }) =>
+    leagues.filter((league) => league.stars === stars).map((league) => league.inputScore)
+  );
 }
 
 describe('ldc', () => {
@@ -380,21 +388,8 @@ describe('ldc', () => {
   });
 
   // -----------------------------------------------------------------------
-  // Filtering & Tooltip
+  // Club leagues
   // -----------------------------------------------------------------------
-
-  describe('filterPlayersByLDC', () => {
-    it('should return all players when disabled', () => {
-      ldcSettings.enabled = false;
-      const players = [{ Division: 'A' }, { Division: 'B' }];
-      expect(filterPlayersByLDC(players)).toHaveLength(2);
-    });
-
-    it('should return all players when no bounds set', () => {
-      const players = [{ Division: 'A' }, { Division: 'B' }];
-      expect(filterPlayersByLDC(players)).toHaveLength(2);
-    });
-  });
 
   describe('findClubLeagues', () => {
     it('reads club leagues from the shared player runtime seam', () => {
@@ -421,28 +416,6 @@ describe('ldc', () => {
       ldcCache.set('Premier League\u001FAnglia', 0.8);
 
       expect(getLDCForLeagueRaw('Premier League', 'Egipt')).toBe(1);
-    });
-  });
-
-  describe('getLDCTooltip', () => {
-    it('should return empty when disabled', () => {
-      ldcSettings.enabled = false;
-      expect(getLDCTooltip('Gls', {})).toBe('');
-    });
-
-    it('should return tooltip when original exists', () => {
-      const player = {
-        Gls: '5.00',
-        Gls_ldc_multiplier: 0.5,
-        Gls_original: 10
-      };
-      const tip = getLDCTooltip('Gls', player);
-      expect(tip).toContain('10.00');
-      expect(tip).toContain('5.00');
-    });
-
-    it('should return empty when no original exists', () => {
-      expect(getLDCTooltip('Gls', { Gls: 10 })).toBe('');
     });
   });
 
@@ -605,14 +578,128 @@ describe('ldc', () => {
     });
   });
 
-  describe('removeLeagueMapping', () => {
-    it('should remove mapping and persist', () => {
-      ldcMappingState.cache = {
-        A: { name: 'B', nation: '' },
-        C: { name: 'D', nation: '' }
-      };
-      removeLeagueMapping('A');
-      expect(ldcMappingState.cache).toEqual({ C: { name: 'D', nation: '' } });
+  describe('leagues whose names group to the same text', () => {
+    beforeEach(() => {
+      ldcSettings.leagues = [
+        makeLeague({ name: 'LigaPro Bet593 Serie A', nation: 'Ekwador', rank: 1 }),
+        makeLeague({ name: 'LigaPro Bet593 Serie B', nation: 'Ekwador', rank: 2 }),
+        makeLeague({ name: 'Divisões Regionais', nation: 'Portugalia', rank: 3 }),
+        makeLeague({ name: 'AF Braga', nation: 'Portugalia', rank: 4 })
+      ];
+      computeLDC();
+    });
+
+    it('gives each listed league its own multiplier', () => {
+      const [serieA, serieB, regional] = ldcSettings.leagues;
+
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie A', 'Ekwador')).toBe(serieA?.multiplier);
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie B', 'Ekwador')).toBe(serieB?.multiplier);
+      expect(getLDCForLeagueRaw('Divisões Regionais', 'Portugalia')).toBe(regional?.multiplier);
+    });
+
+    it('does not guess between several leagues behind one grouped name', () => {
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie C', 'Ekwador')).toBe(1);
+    });
+
+    it('keeps a listed league when another name of its group gets a mapping', () => {
+      const [serieA, serieB] = ldcSettings.leagues;
+
+      addLeagueMapping(
+        { name: 'LigaPro Bet593 Serie C', nation: 'Ekwador' },
+        { name: 'LigaPro Bet593 Serie B', nation: 'Ekwador' }
+      );
+
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie A', 'Ekwador')).toBe(serieA?.multiplier);
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie C', 'Ekwador')).toBe(serieB?.multiplier);
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie D', 'Ekwador')).toBe(serieB?.multiplier);
+    });
+
+    it('resolves a mapping target or base league by its exact name', () => {
+      expect(
+        resolveMappingTargetLeague(
+          { name: 'LigaPro Bet593 Serie A', nation: 'Ekwador' },
+          ldcSettings.leagues
+        )
+      ).toBe(ldcSettings.leagues[0]);
+    });
+  });
+
+  describe('mapping lookup by grouped name', () => {
+    it('sees a mapping added after an earlier lookup', () => {
+      expect(getMappingTarget(loadLeagueMappings(), 'Liga - Grupa 2')).toBeNull();
+
+      addLeagueMapping('Liga - Grupa 1', { name: 'Target', nation: '' });
+
+      expect(getMappingTarget(loadLeagueMappings(), 'Liga - Grupa 2')?.name).toBe('Target');
+    });
+  });
+
+  describe('mappings stored under a country code', () => {
+    it('reads them under the key of the country name', () => {
+      ldcSettings.leagues = [
+        makeLeague({ name: 'League', nation: 'Pakistan', rank: 1 }),
+        makeLeague({ name: 'Other', nation: 'Pakistan', rank: 2 })
+      ];
+      computeLDC();
+
+      saveLeagueMappings({
+        [['League', 'PAK'].join(String.fromCodePoint(31))]: { name: 'Other', nation: 'Pakistan' }
+      });
+
+      expect(getLDCForLeagueRaw('League', 'Pakistan')).toBe(ldcSettings.leagues[1]?.multiplier);
+    });
+  });
+
+  describe('mappings stored under both a code and a name', () => {
+    const codeKey = ['League', 'PAK'].join(String.fromCodePoint(31));
+    const nameKey = ['League', 'Pakistan'].join(String.fromCodePoint(31));
+    const toSecond = { name: 'Second', nation: 'Pakistan' };
+    const toThird = { name: 'Third', nation: 'Pakistan' };
+
+    beforeEach(() => {
+      ldcSettings.leagues = ['League', 'Second', 'Third'].map((name, index) =>
+        makeLeague({ name, nation: 'Pakistan', rank: index + 1 })
+      );
+      computeLDC();
+    });
+
+    it.each([
+      ['code first', { [codeKey]: toSecond, [nameKey]: toThird }],
+      ['name first', { [nameKey]: toThird, [codeKey]: toSecond }]
+    ])('keeps both entries and reads the name one, %s', (_label, stored) => {
+      saveLeagueMappings(stored);
+
+      expect(loadLeagueMappings()).toEqual(stored);
+      expect(getLDCForLeagueRaw('League', 'Pakistan')).toBe(ldcSettings.leagues[2]?.multiplier);
+    });
+  });
+
+  describe('basket tiers', () => {
+    it('keeps a single tier of a thousand leagues positive and in order', () => {
+      const [scores = []] = basketScoresByTier([{ count: 1000, stars: 3 }]);
+
+      expect(scores.at(-1)).toBeGreaterThan(0);
+      expect(scores).toEqual(scores.toSorted((left, right) => right - left));
+      expect(new Set(scores).size).toBe(scores.length);
+    });
+
+    it.each([
+      ['the built-in levels', []],
+      ['two more levels above them', [5, 4.5]]
+    ])('keeps every star tier above the next one with %s', (_label, extraStars) => {
+      const counts = [3, 7, 37, 36, 68, 118, 123, 108];
+      const tiers = [
+        ...extraStars.map((stars) => ({ count: 1, stars })),
+        ...counts.map((count, index) => ({ count, stars: 4 - index / 2 }))
+      ];
+      const scores = basketScoresByTier(tiers);
+
+      for (let index = 1; index < scores.length; index += 1) {
+        expect(Math.max(...(scores[index] ?? []))).toBeLessThan(
+          Math.min(...(scores[index - 1] ?? []))
+        );
+      }
+      expect(Math.min(...scores.flat())).toBeGreaterThan(0);
     });
   });
 });
