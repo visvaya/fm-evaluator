@@ -21,7 +21,7 @@ Last Reviewed: 2026-09-29
 | Possession and OCR | Complete | React shell + legacy internals | `PossessionShell.tsx` plus legacy `src/ui/possessionModal.ts` |
 | Column manager | Complete | Legacy | `src/ui/columnManager.ts` |
 | Column filters | Complete | React popover + legacy internals | `ColumnFilterPopover.tsx` plus legacy `src/ui/filters.ts` |
-| Graphics | Optional/future | Placeholder | Keep placeholder architecture at this stage |
+| Graphics | Optional/future | Not present | The toggle had no effect and was removed; it returns with player face graphics |
 
 ## Notes
 
