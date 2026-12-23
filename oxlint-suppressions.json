@@ -2340,9 +2340,6 @@
     }
   },
   "src/hooks/useDataBoundary.ts": {
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -2529,18 +2526,6 @@
     }
   },
   "src/lib/importFlowBridge.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 17
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }

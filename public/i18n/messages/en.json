@@ -69,7 +69,7 @@
     "analysis_failed": "Analysis failed.",
     "analysis_in_progress": "Analyzing {position} with {engine}...",
     "analysis_rendered_rows": "Rendered {count} player rows.",
-    "analysis_zero_rows_fallback": "Imported {count} player rows. Automatic analysis for {position} returned 0 rows, so the imported table is shown.",
+    "analysis_zero_rows_fallback": "Imported {count} player rows. Analysis for {position} returned 0 rows, so the imported table is shown.",
     "analyze": "Analyze",
     "app_name": "FM Evaluator",
     "attribute_analysis": "Attribute analysis",
