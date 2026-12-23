@@ -74,8 +74,8 @@ function handleDragOver(e: DragEvent): void {
 }
 
 /**
- * Handles file drop event
- * Passes files to the legacy global handler
+ * Ends the highlight after a drop. React imports dropped files; this listener only stops the browser
+ * from opening them.
  */
 function handleDrop(e: DragEvent): void {
   preventDefaults(e);
@@ -83,11 +83,6 @@ function handleDrop(e: DragEvent): void {
   dragCounter.value = 0;
 
   if (dropArea) dropArea.classList.remove('dragover');
-
-  if (e.dataTransfer?.files?.length && (window as any).handleFiles) {
-    const filesArray = [...e.dataTransfer.files];
-    (window as any).handleFiles(filesArray);
-  }
 }
 
 /**
@@ -122,10 +117,9 @@ export function bindLegacyUpload(): boolean {
     return true;
   }
 
-  const dropArea = document.querySelector('#drop-area');
   const fileInput = document.querySelector('#files-input');
 
-  if (!dropArea || !fileInput) {
+  if (!fileInput) {
     return false;
   }
 
@@ -138,7 +132,6 @@ export function bindLegacyUpload(): boolean {
   document.addEventListener('dragleave', handleDragLeave, false);
   document.addEventListener('dragover', handleDragOver, false);
   document.addEventListener('drop', handleDrop, false);
-  dropArea.addEventListener('drop', handleDrop, false);
   (fileInput as HTMLInputElement).multiple = true;
   fileInput.addEventListener('change', handleInputChange, false);
 

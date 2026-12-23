@@ -52,10 +52,13 @@ const App: React.FC = () => {
   }, [setBootstrapState]);
 
   const handleDrop = async (event: React.DragEvent) => {
+    // A child that took the drop (file manager, column reorder) has already prevented the default.
+    const handled = event.nativeEvent.defaultPrevented;
     event.preventDefault();
     setIsDragging(false);
 
-    if (!bootstrap.ready || !event.dataTransfer.files) {
+    // Dragged text or page elements arrive with an empty file list.
+    if (handled || !bootstrap.ready || event.dataTransfer.files.length === 0) {
       return;
     }
 
