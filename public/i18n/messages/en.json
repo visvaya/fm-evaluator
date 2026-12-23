@@ -201,6 +201,7 @@
     "ldc_template_select": "Choose a template...",
     "ldc_templates_title": "Mapping templates",
     "ldc_title": "LDC - League Difficulty Coefficient",
+    "ldc_unreadable_settings": "The saved LDC settings could not be read, so the default ones are loaded. A copy of the unreadable data is kept in the browser storage under the key fm-evaluator-ldc-unreadable.",
     "limit_label": "Limit",
     "loaded_attributes": "Loaded attribute data.",
     "loaded_both": "Loaded attribute and statistics data.",

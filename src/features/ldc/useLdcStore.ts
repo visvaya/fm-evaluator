@@ -62,6 +62,7 @@ interface LdcStoreState {
   beginEditSession: () => void;
   cancelEditSession: () => Promise<void>;
   clearSelectedLeagueIds: () => void;
+  hasUnreadableSettings: boolean;
   historyIndex: number;
   historyStack: LdcHistorySnapshot[];
   hydrateFromPersistence: (options?: HydrateOptions) => Promise<void>;
@@ -257,8 +258,8 @@ function pushHistory(
   };
 }
 
-async function buildInitialSettings() {
-  const payload = await loadPersistedLdcSettings();
+async function buildInitialSettings(onUnreadable: () => void) {
+  const payload = await loadPersistedLdcSettings(onUnreadable);
   const mappings = normalizeLeagueMappings(clone(payload?.mappings ?? loadLeagueMappings()));
   const settings = buildSettingsFromPayload(payload);
 
@@ -316,6 +317,7 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     await savePersistedLdcSettings(buildPersistedLdcSettingsPayload());
     set({ sessionBaseline: null });
   },
+  hasUnreadableSettings: false,
   historyIndex: -1,
   historyStack: [],
   hydrateFromPersistence: async ({ force } = {}) => {
@@ -328,7 +330,9 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     // Clear any dangling transaction left by an interrupted edit session.
     rollbackMappingsTransaction();
     await ensureLdcMappingsLoadedAsync();
-    const { mappings, settings } = await buildInitialSettings();
+    const { mappings, settings } = await buildInitialSettings(() =>
+      set({ hasUnreadableSettings: true })
+    );
     const computed = computeStateFromSettings(settings, mappings);
     const snapshot = buildHistorySnapshot(computed.settings, mappings);
 

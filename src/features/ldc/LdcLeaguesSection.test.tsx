@@ -60,4 +60,25 @@ describe('LdcLeaguesSection', () => {
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
   });
+  const leaveField = (field: string, value: string) => {
+    const input = container.querySelector<HTMLInputElement>(`input[data-field="${field}"]`);
+    act(() => input.focus());
+    input.value = value;
+    act(() => input.blur());
+    return () => container.querySelector<HTMLInputElement>(`input[data-field="${field}"]`);
+  };
+
+  it('rounds typed stars to the half star that storage accepts', () => {
+    const field = leaveField('stars', '3.3');
+
+    expect(ldcSettings.leagues[0]?.stars).toBe(3.5);
+    expect(field().value).toBe('3.5');
+  });
+
+  it('keeps the league name when the field is cleared', () => {
+    const field = leaveField('name', '  ');
+
+    expect(ldcSettings.leagues[0]?.name).toBe('Stored');
+    expect(field().value).toBe('Stored');
+  });
 });

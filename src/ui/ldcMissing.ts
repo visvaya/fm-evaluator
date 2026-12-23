@@ -6,6 +6,7 @@ import { normalizeLeagueNameForGrouping } from '../computing/ldcUtils';
 import { ldcSettings } from '../config/ldcConfig';
 // eslint-disable-next-line unicorn/prefer-export-from -- Kept as a compatibility export and used locally below.
 import { detectMissingLeagues } from '../features/ldc/detectMissingLeagues';
+import { normalizeLdcStars } from '../features/ldc/ldcValidation';
 import {
   groupMissingLeagueCandidates,
   type MissingLeagueCandidate,
@@ -23,7 +24,7 @@ export function addLeagueWithValues(
   rank: number
 ): void {
   const normalizedStars =
-    ldcSettings.model === 'basket' && stars !== null ? Math.max(0.5, Math.min(5, stars)) : null;
+    ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null;
   const newLeague = {
     inputScore: 0,
     ldcRaw: 0,

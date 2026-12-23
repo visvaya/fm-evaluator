@@ -24,6 +24,7 @@ export interface PersistedLdcSettingsPayload {
 }
 
 const LEGACY_LDC_STORAGE_KEY = 'fm24-evaluator-ldc-v1'; // gitleaks:allow (localStorage key name, not a secret)
+const UNREADABLE_LDC_STORAGE_KEY = 'fm-evaluator-ldc-unreadable';
 
 function canUseLdcStorageModule() {
   return typeof indexedDB !== 'undefined';
@@ -59,10 +60,24 @@ function auditPersistenceError(
   }
 }
 
-function validatePersistedPayload(payload: unknown): null | PersistedLdcSettingsPayload {
+// The next save overwrites what could not be read, so a copy stays behind.
+function keepUnreadableCopy(payload: unknown) {
+  try {
+    localStorage.setItem(UNREADABLE_LDC_STORAGE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    auditPersistenceError('localStorage', 'save', error);
+  }
+}
+
+function validatePersistedPayload(
+  payload: unknown,
+  onUnreadable?: () => void
+): null | PersistedLdcSettingsPayload {
   const result = parseLdcSettingsPayload(payload);
   if (!result.success) {
     auditPersistenceError('localStorage', 'load', formatLdcValidationError(result.error));
+    keepUnreadableCopy(payload);
+    onUnreadable?.();
     return null;
   }
 
@@ -86,12 +101,14 @@ function validatePersistedPayload(payload: unknown): null | PersistedLdcSettings
   };
 }
 
-export async function loadPersistedLdcSettings(): Promise<null | PersistedLdcSettingsPayload> {
+export async function loadPersistedLdcSettings(
+  onUnreadable?: () => void
+): Promise<null | PersistedLdcSettingsPayload> {
   if (canUseLdcStorageModule()) {
     try {
       const fromStore = await loadLdcStoredSettings();
       if (fromStore) {
-        return validatePersistedPayload(fromStore);
+        return validatePersistedPayload(fromStore, onUnreadable);
       }
     } catch (error) {
       console.warn('LDC LOAD (ldcStorage) ERR', error);
@@ -101,7 +118,7 @@ export async function loadPersistedLdcSettings(): Promise<null | PersistedLdcSet
 
   try {
     const raw = localStorage.getItem(LEGACY_LDC_STORAGE_KEY);
-    return raw ? validatePersistedPayload(JSON.parse(raw)) : null;
+    return raw ? validatePersistedPayload(JSON.parse(raw), onUnreadable) : null;
   } catch (error) {
     console.warn('LDC LOAD ERR', error);
     auditPersistenceError('localStorage', 'load', error);

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ldcStorage', () => ({
@@ -41,5 +42,17 @@ describe('loadPersistedLdcSettings', () => {
 
     expect(payload?.baseLeagueNation).toBe('Anglia');
     expect(payload?.leagues[0]?.nation).toBe('Anglia');
+  });
+  it('keeps a copy of stored settings it cannot read and reports them', async () => {
+    const stored = { alphaBasket: 12, leagues: [] };
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce(stored);
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', { setItem });
+    const onUnreadable = vi.fn();
+
+    await expect(loadPersistedLdcSettings(onUnreadable)).resolves.toBeNull();
+
+    expect(setItem).toHaveBeenCalledWith('fm-evaluator-ldc-unreadable', JSON.stringify(stored));
+    expect(onUnreadable).toHaveBeenCalled();
   });
 });

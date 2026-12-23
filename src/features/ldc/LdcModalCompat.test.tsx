@@ -575,4 +575,30 @@ describe('LdcModalCompat', () => {
 
     expect(useLdcStore.getState().historyIndex).toBe(0);
   });
+  it.each([
+    ['0.5', 0.5],
+    ['12', 10],
+    ['', 1.7]
+  ])('keeps the typed alpha "%s" until the field is left', (typed, committed) => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    const input = container.querySelector<HTMLInputElement>('#ldc-alpha-basket');
+    const type = (value: string) => {
+      act(() => {
+        Reflect.set(HTMLInputElement.prototype, 'value', value, input);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+
+    act(() => input.focus());
+    type('0');
+    expect(input.value).toBe('0');
+    type(typed);
+    expect(input.value).toBe(typed);
+    act(() => input.blur());
+
+    expect(useLdcStore.getState().settings.alphaBasket).toBe(committed);
+    expect(input.value).toBe(String(committed));
+  });
 });

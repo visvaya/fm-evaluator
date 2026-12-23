@@ -22,6 +22,7 @@ import {
   repairTieringConflicts
 } from './ldcRepairs';
 import { buildLdcLeagueRows } from './ldcTableModel';
+import { normalizeLdcStars } from './ldcValidation';
 import { useLdcStore } from './useLdcStore';
 
 import type { LdcIssue } from './ldcIssues';
@@ -37,14 +38,6 @@ function getLastLeagueStarsValue() {
   }
 
   return 0.5;
-}
-
-function normalizeBasketStars(value: null | number) {
-  if (value === null || Number.isNaN(value)) {
-    return null;
-  }
-
-  return Math.max(0.5, Math.min(5, value));
 }
 
 function getCountryWarning(leagueId: string, rawValue: string) {
@@ -165,8 +158,13 @@ function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValu
     }
 
     commitLeagueMutation(() => {
-      ldcSettings.leagues[leagueIndex].stars = normalizeBasketStars(nextStars);
+      ldcSettings.leagues[leagueIndex].stars = normalizeLdcStars(nextStars);
     });
+    return;
+  }
+
+  // Storage rejects an unnamed league together with everything saved next to it.
+  if (field === 'name' && trimmedValue === '') {
     return;
   }
 
@@ -485,7 +483,7 @@ export function LdcLeaguesSection() {
         selected.has(league.id ?? '')
           ? {
               ...league,
-              stars: normalizeBasketStars(starsValue)
+              stars: normalizeLdcStars(starsValue)
             }
           : league
       );

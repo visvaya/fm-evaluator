@@ -253,4 +253,15 @@ describe('ldcModalImportExport actions', () => {
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     expect(ldcSettings.alphaBasket).toBe(1.7);
   });
+  it.each([[{ Ekstraklasa: '  ' }], [{ Ekstraklasa: { name: '', nation: '' } }]])(
+    'rejects mappings without a target name: %o',
+    async (mappings) => {
+      await importLdcMappingsFileAction(
+        new File([JSON.stringify({ mappings })], 'mappings.json'),
+        actions()
+      );
+
+      expect(loadLeagueMappings()).toEqual({});
+    }
+  );
 });

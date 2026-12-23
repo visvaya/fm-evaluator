@@ -201,6 +201,7 @@
     "ldc_template_select": "Wybierz szablon...",
     "ldc_templates_title": "Szablony mapowań",
     "ldc_title": "LDC - League Difficulty Coefficient",
+    "ldc_unreadable_settings": "Nie udało się odczytać zapisanych ustawień LDC, więc wczytano domyślne. Kopia nieczytelnych danych została w pamięci przeglądarki pod kluczem fm-evaluator-ldc-unreadable.",
     "limit_label": "Limit",
     "loaded_attributes": "Wczytano dane atrybutowe.",
     "loaded_both": "Wczytano dane atrybutowe i statystyczne.",

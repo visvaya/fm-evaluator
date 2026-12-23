@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { ldcSettings } from '@/config/ldcConfig';
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
@@ -25,10 +26,12 @@ import {
   openLdcImportMappingsFilePicker
 } from '@/ui/ldcModalImportExport';
 
+import { LdcAlphaInput } from './LdcAlphaInput';
 import { LdcLeaguesSection } from './LdcLeaguesSection';
 import { LdcMappingsModal } from './LdcMappingsPanel';
 import { LdcMissingDialogs } from './LdcMissingDialogs';
 import { LdcMissingPanel, LdcMissingPanelTrigger } from './LdcMissingPanel';
+import { LDC_ALPHA_RANGE } from './ldcValidation';
 import { useLdcStore } from './useLdcStore';
 
 export function LdcModalCompat() {
@@ -38,6 +41,7 @@ export function LdcModalCompat() {
     beginEditSession,
     cancelEditSession,
     historyIndex,
+    hasUnreadableSettings,
     historyStack,
     hydrateFromPersistence,
     isHydrated,
@@ -51,6 +55,7 @@ export function LdcModalCompat() {
     syncFromLegacy,
     undo
   } = useLdcStore();
+  const t = useUiText();
   const canRedo = historyIndex < historyStack.length - 1;
   const canUndo = historyIndex > 0;
   const [baseLeagueQuery, setBaseLeagueQuery] = useState(settings.baseLeague);
@@ -202,14 +207,6 @@ export function LdcModalCompat() {
     setModel(model);
   };
 
-  const handleAlphaBasketChange = (value: string) => {
-    setAlphaBasket(parseFloat(value) || 1.7);
-  };
-
-  const handleAlphaSimpleChange = (value: string) => {
-    setAlphaSimple(parseFloat(value) || 5.3);
-  };
-
   const handleUndo = () => {
     undo();
   };
@@ -248,24 +245,24 @@ export function LdcModalCompat() {
       ? {
           alphaId: 'ldc-alpha-basket',
           alphaLabel: 'Alpha (Koszykowy)',
-          alphaMax: '10',
+          alphaRange: LDC_ALPHA_RANGE.basket,
           alphaTitle:
             'Model koszykowy używa gwiazdek jako tierów, a rankingu do porządkowania lig wewnątrz danego koszyka. Wyższa alpha mocniej rozciąga różnice między ligami.',
-          alphaValue: String(settings.alphaBasket),
+          alphaValue: settings.alphaBasket,
           description:
             'Model koszykowy grupuje ligi według gwiazdek, a następnie rozkłada siłę wewnątrz każdego koszyka na podstawie rankingu.',
-          onChange: handleAlphaBasketChange
+          onCommit: setAlphaBasket
         }
       : {
           alphaId: 'ldc-alpha-simple',
           alphaLabel: 'Alpha (Prosty)',
-          alphaMax: '20',
+          alphaRange: LDC_ALPHA_RANGE.simple,
           alphaTitle:
             'Model prosty ignoruje gwiazdki i liczy siłę ligi wyłącznie z pozycji w rankingu. Wyższa alpha mocniej rozciąga różnice między ligami.',
-          alphaValue: String(settings.alphaSimple),
+          alphaValue: settings.alphaSimple,
           description:
             'Model prosty opiera się tylko na kolejności rankingu. Gwiazdki nie biorą udziału w obliczeniach.',
-          onChange: handleAlphaSimpleChange
+          onCommit: setAlphaSimple
         };
 
   const selectBaseLeague = (league: { name: string; nation: string }) => {
@@ -398,6 +395,15 @@ export function LdcModalCompat() {
 
         {/* Scrollable content */}
         <div className="custom-scroll flex-1 space-y-3 overflow-y-auto p-4">
+          {hasUnreadableSettings ? (
+            <p
+              className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800"
+              role="alert"
+            >
+              {t('ldc_unreadable_settings')}
+            </p>
+          ) : null}
+
           {/* Enable LDC */}
           <div className="rounded-xl border border-border bg-surface/35 p-2.5">
             <label className="flex cursor-pointer items-center gap-2.5">
@@ -478,16 +484,12 @@ export function LdcModalCompat() {
                 >
                   {activeModelDetails.alphaLabel}
                 </label>
-                <input
-                  type="number"
+                <LdcAlphaInput
+                  key={activeModelDetails.alphaId}
                   id={activeModelDetails.alphaId}
                   value={activeModelDetails.alphaValue}
-                  onChange={(event) => {
-                    activeModelDetails.onChange(event.target.value);
-                  }}
-                  step="0.1"
-                  min="0.1"
-                  max={activeModelDetails.alphaMax}
+                  range={activeModelDetails.alphaRange}
+                  onCommit={activeModelDetails.onCommit}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
                   title={activeModelDetails.alphaTitle}
                 />
