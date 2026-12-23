@@ -3,14 +3,20 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/ui/ldcModalHelpers', () => ({
+  showAlertModal: vi.fn(),
+  showConfirmModal: vi.fn((_title: string, _text: string, onConfirm: () => void) => onConfirm())
+}));
 vi.mock('@/ui/ldcMissing', () => ({
+  addLeagues: vi.fn(),
   addLeagueWithValues: vi.fn(),
   checkMissingLeagues: vi.fn(),
   detectMissingLeagues: vi.fn(() => [])
 }));
 
+import { ldcSettings } from '@/config/ldcConfig';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
-import { checkMissingLeagues, detectMissingLeagues } from '@/ui/ldcMissing';
+import { addLeagues, checkMissingLeagues, detectMissingLeagues } from '@/ui/ldcMissing';
 
 import { LdcMissingPanel, LdcMissingPanelTrigger } from './LdcMissingPanel';
 
@@ -134,6 +140,37 @@ describe('LdcMissingPanel', () => {
     expect(container.querySelector('#ldc-add-selected-btn')?.className.includes('hidden')).toBe(
       false
     );
+  });
+
+  it('adds leagues without a suggestion with the default stars', () => {
+    ldcSettings.leagues = [
+      {
+        inputScore: 0,
+        ldcRaw: 0,
+        multiplier: 1,
+        name: 'Last League',
+        nation: 'Polska',
+        rank: 1,
+        stars: 1.5
+      }
+    ];
+    useLdcMissingStore.setState({
+      isPanelVisible: true,
+      missingLeagues: sampleState.missingLeagues.map((league) => ({
+        ...league,
+        suggestedStars: null
+      }))
+    });
+
+    act(() => {
+      root.render(<LdcMissingPanel />);
+    });
+    act(() => {
+      container.querySelector<HTMLButtonElement>('#ldc-add-missing-btn')?.click();
+    });
+
+    expect(addLeagues).toHaveBeenCalledWith([expect.objectContaining({ stars: 1.5 })]);
+    ldcSettings.leagues = [];
   });
 
   it('expands country and subgroup sections when clicking their text buttons', () => {
