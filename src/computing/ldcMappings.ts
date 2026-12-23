@@ -68,7 +68,7 @@ export function findLeagueByNameAndNation(
 
 /**
  * Lookups over one league list: a unique exact name match first, then a unique match by normalized
- * name. Build it once for a batch of lookups; the normalized index is built on first need.
+ * name, both with and without a nation. Build it once for a batch of lookups; the normalized index is built on first need.
  */
 function createLeagueLookup(leagues: readonly LeagueData[]) {
   const byExactName = Map.groupBy(leagues, (league) => league.name);
@@ -85,11 +85,9 @@ function createLeagueLookup(leagues: readonly LeagueData[]) {
       unique(byExactName.get(leagueName) ?? []) ?? unique(normalizedGroup(leagueName)),
     byNameAndNation: (leagueName: string, nation: string): LeagueData | null => {
       const normalizedNation = normalizeNation(nation);
-      return unique(
-        normalizedGroup(leagueName).filter(
-          (league) => normalizeNation(league.nation) === normalizedNation
-        )
-      );
+      const ofNation = (matches: readonly LeagueData[]) =>
+        unique(matches.filter((league) => normalizeNation(league.nation) === normalizedNation));
+      return ofNation(byExactName.get(leagueName) ?? []) ?? ofNation(normalizedGroup(leagueName));
     }
   };
 }
