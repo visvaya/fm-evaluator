@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { loadLdcSettingsDb, loadUIStateDb, restoreDbBackup } from './db';
 import { clearAllState, loadUIState, restoreState, saveUIState } from './state';
@@ -122,6 +122,19 @@ describe('storage/state', () => {
       expect(localStorage.getItem(STATE_KEY)).toBeNull();
       expect(localStorage.getItem(LDC_KEY)).toBeNull();
       expect(localStorage.getItem(MAPPINGS_KEY)).toBe('{}');
+    });
+
+    it('succeeds when a copy of a restored row cannot be removed', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.mocked(loadUIStateDb).mockResolvedValueOnce({ rowsPerPage: 100 });
+      const removal = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      onTestFinished(() => removal.mockRestore());
+
+      await expect(restoreState(record)).resolves.toBeUndefined();
+
+      expect(restoreDbBackup).toHaveBeenCalledWith(record);
     });
 
     it('keeps the copies when the restore fails', async () => {

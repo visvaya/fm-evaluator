@@ -2,14 +2,13 @@ import { create } from 'zustand';
 
 import { getLocale, t } from '@/i18n';
 import {
-  createDbBackup,
   getDbHealth,
   listDbBackups,
   subscribeToDbEvents,
   type BackupRecord,
   type DbHealthReport
 } from '@/storage/db';
-import { clearAllState, restoreState } from '@/storage/state';
+import { clearAllState, createStateBackup, restoreState } from '@/storage/state';
 import { startWebVitalsSampler, type VitalName, type VitalSample } from '@/telemetry/webVitals';
 
 import { attachServiceWorkerLifecycle } from './serviceWorkerLifecycle';
@@ -458,7 +457,7 @@ export async function restoreBackup(record: BackupRecord) {
   if (!window.confirm(t('restore_backup_confirm', 'ui', { date }))) return;
   try {
     // The restore overwrites the current data, so it is saved first.
-    await createDbBackup(t('backup_before_restore'));
+    await createStateBackup(t('backup_before_restore'));
     appendDiagnosticsLog(`Przywracam backup #${record.id}…`);
     await restoreState(record);
     // The state in memory is older than the restored rows and the next save would write it back.
@@ -471,7 +470,7 @@ export async function restoreBackup(record: BackupRecord) {
 export async function createBackup() {
   try {
     appendDiagnosticsLog('Ładuję backup Dexie…');
-    const record = await createDbBackup();
+    const record = await createStateBackup();
     appendDiagnosticsLog(`Backup #${record.id} zapisany.`);
   } catch (error) {
     appendDiagnosticsLog(`Backup nie powiódł się: ${error}`);

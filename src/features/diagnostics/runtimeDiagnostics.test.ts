@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createDbBackup } from '@/storage/db';
-import { clearAllState, restoreState } from '@/storage/state';
+import { clearAllState, createStateBackup, restoreState } from '@/storage/state';
 
 import {
   applyServiceWorkerUpdate,
@@ -13,12 +12,15 @@ import {
 } from './runtimeDiagnostics';
 
 vi.mock('@/storage/db', () => ({
-  createDbBackup: vi.fn(),
   getDbHealth: vi.fn(),
   listDbBackups: vi.fn(() => Promise.resolve([])),
   subscribeToDbEvents: vi.fn()
 }));
-vi.mock('@/storage/state', () => ({ clearAllState: vi.fn(), restoreState: vi.fn() }));
+vi.mock('@/storage/state', () => ({
+  clearAllState: vi.fn(),
+  createStateBackup: vi.fn(),
+  restoreState: vi.fn()
+}));
 
 function stubBrowser({ confirmed = true, onLine = true, serviceWorker = undefined as unknown }) {
   const browser = {
@@ -115,7 +117,7 @@ describe('restoreBackup', () => {
 
   beforeEach(() => {
     resetDiagnosticsStore();
-    vi.mocked(createDbBackup).mockResolvedValue(stored);
+    vi.mocked(createStateBackup).mockResolvedValue(stored);
   });
 
   it('changes nothing when the confirmation is declined', async () => {
@@ -124,7 +126,7 @@ describe('restoreBackup', () => {
     await restoreBackup(record);
 
     expect(browser.confirm).toHaveBeenCalledWith('restore_backup_confirm');
-    expect(createDbBackup).not.toHaveBeenCalled();
+    expect(createStateBackup).not.toHaveBeenCalled();
     expect(restoreState).not.toHaveBeenCalled();
   });
 
@@ -143,8 +145,8 @@ describe('restoreBackup', () => {
 
     await restoreBackup(record);
 
-    expect(createDbBackup).toHaveBeenCalledWith('backup_before_restore');
-    expect(vi.mocked(createDbBackup).mock.invocationCallOrder[0]).toBeLessThan(
+    expect(createStateBackup).toHaveBeenCalledWith('backup_before_restore');
+    expect(vi.mocked(createStateBackup).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(restoreState).mock.invocationCallOrder[0] ?? 0
     );
     expect(restoreState).toHaveBeenCalledWith(record);
@@ -153,7 +155,7 @@ describe('restoreBackup', () => {
 
   it('does not restore when the current data cannot be saved', async () => {
     const browser = stubBrowser({});
-    vi.mocked(createDbBackup).mockRejectedValueOnce(new Error('quota'));
+    vi.mocked(createStateBackup).mockRejectedValueOnce(new Error('quota'));
 
     await restoreBackup(record);
 
