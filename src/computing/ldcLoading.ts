@@ -54,7 +54,7 @@ export function parseLDCCSV(text: string): LeagueData[] {
 
   // Spreadsheet programs write ';' where the decimal separator is a comma.
   const headerLine = lines[0] ?? '';
-  const delimiter = headerLine.includes(';') ? ';' : ',';
+  const delimiter = headerLine.replaceAll(/"[^"]*"/g, '').includes(';') ? ';' : ',';
   const headers = headerLine.split(delimiter).map((header) => header.trim());
   const nameIndex = headers.findIndex((header) => header.toLowerCase().includes('name'));
   const nationIndex = headers.findIndex((header) => header.toLowerCase().includes('nation'));
