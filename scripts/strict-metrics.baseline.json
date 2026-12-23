@@ -1,5 +1,5 @@
 {
-  "total": 726,
+  "total": 724,
   "byCode": {
     "TS1294": 2,
     "TS18046": 1,
@@ -7,8 +7,8 @@
     "TS18048": 105,
     "TS18049": 6,
     "TS2322": 36,
-    "TS2339": 4,
-    "TS2345": 60,
+    "TS2339": 3,
+    "TS2345": 59,
     "TS2349": 1,
     "TS2375": 12,
     "TS2379": 4,
@@ -119,7 +119,6 @@
     "src/ocr/ocrImageProcessing.ts": 26,
     "src/ocr/ocrMatching.ts": 2,
     "src/ocr/ocrParsing.ts": 4,
-    "src/parsing/format.test.ts": 1,
     "src/parsing/workerParser.ts": 2,
     "src/runtime.ts": 2,
     "src/schema/contracts.test.ts": 1,
@@ -169,7 +168,7 @@
     "src/utils/escapeHtmlAttribute.ts": 1,
     "src/workerBridge/circuitBreaker.ts": 1,
     "src/workerBridge/parserBridge.test.ts": 5,
-    "src/workerBridge/parserBridge.ts": 9,
+    "src/workerBridge/parserBridge.ts": 8,
     "src/workers/parser.worker.ts": 1,
     "vite.config.ts": 2
   }
