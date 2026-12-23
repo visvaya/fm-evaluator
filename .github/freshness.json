@@ -42,11 +42,21 @@
       "name": "gitleaks",
       "mechanism": "job",
       "check": {
-        "file": ".github/workflows/secrets.yml",
-        "pattern": "GITLEAKS_VERSION:[ \"]*([0-9.]+)",
+        "file": ".github/scripts/install-gitleaks.sh",
+        "pattern": "GITLEAKS_VERSION=([0-9.]+)",
         "github": "gitleaks/gitleaks"
       },
-      "howToBump": "update GITLEAKS_VERSION and GITLEAKS_SHA256 in .github/workflows/secrets.yml from the release checksums file"
+      "howToBump": "update GITLEAKS_VERSION and GITLEAKS_SHA256 in .github/scripts/install-gitleaks.sh from the release checksums file"
+    },
+    {
+      "name": "actionlint",
+      "mechanism": "job",
+      "check": {
+        "file": ".github/workflows/ci.yml",
+        "pattern": "ACTIONLINT_VERSION:[ \"]*([0-9.]+)",
+        "github": "rhysd/actionlint"
+      },
+      "howToBump": "update ACTIONLINT_VERSION and ACTIONLINT_SHA256 in .github/workflows/ci.yml from the release checksums file"
     },
     {
       "name": "zizmor",

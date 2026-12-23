@@ -10,8 +10,7 @@ on:
     - cron: '0 4 * * 1' # Monday 04:00 UTC
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   # Only a pull request's runs supersede each other; see ci.yml.
