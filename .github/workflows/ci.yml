@@ -224,6 +224,7 @@ jobs:
       # the traces (zip files, hence the archive depth) are scanned before they leave the runner.
       # The HTML report keeps its data as base64 inside index.html, which gitleaks does not read,
       # so that data is scanned from a copy; a report without it is not uploaded.
+      # gitleaks reports no leaks for a zip it cannot read, so every zip is tested first.
       - name: Scan the Playwright report for secrets
         id: report-scan
         if: ${{ failure() && steps.chromium.outcome == 'success' }}
@@ -233,10 +234,12 @@ jobs:
           bash .github/scripts/install-gitleaks.sh
           if [ -d playwright-report ]; then
             node scripts/extract-report-data.mjs playwright-report/index.html "$RUNNER_TEMP/report-data.zip"
+            unzip -tq "$RUNNER_TEMP/report-data.zip"
             "$RUNNER_TEMP/gitleaks" dir "$RUNNER_TEMP/report-data.zip" --max-archive-depth 3 --redact --no-banner
           fi
           for directory in playwright-report test-results; do
             if [ -d "$directory" ]; then
+              find "$directory" -name '*.zip' -print0 | xargs -0 -r -n 1 unzip -tq
               "$RUNNER_TEMP/gitleaks" dir "$directory" --max-archive-depth 3 --redact --no-banner
             fi
           done
