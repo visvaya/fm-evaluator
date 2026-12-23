@@ -33,7 +33,7 @@ export function NetworkBanner() {
     <div
       id="network-banner"
       aria-live="polite"
-      className="fixed bottom-4 left-1/2 z-[130] -translate-x-1/2"
+      className="pointer-events-none fixed bottom-4 left-1/2 z-[130] -translate-x-1/2"
     >
       {messageKey && (
         <div className="rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold text-text-primary shadow-lg">

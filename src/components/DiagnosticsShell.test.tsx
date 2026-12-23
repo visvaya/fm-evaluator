@@ -101,6 +101,8 @@ describe('DiagnosticsShell', () => {
       root.render(createElement(DiagnosticsShell));
     });
     expect(bannerIn(container)?.textContent).toBe('');
+    // The note stays for the whole offline time, so it must not take clicks from the page.
+    expect(bannerIn(container)?.classList).toContain('pointer-events-none');
     dispatchNetworkEvent('offline');
     expect(bannerIn(container)?.closest('#diagnostics-panel')).toBeNull();
     expect(bannerIn(container)?.textContent).toBe('network_offline');
