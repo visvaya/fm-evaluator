@@ -2128,14 +2128,6 @@
       "count": 6
     }
   },
-  "src/features/ldc/ldcTableModel.ts": {
-    "typescript/no-unsafe-argument": {
-      "count": 4
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
   "src/features/ldc/missingLeaguesModel.ts": {
     "complexity": {
       "count": 1
