@@ -41,22 +41,33 @@ function numOf(rawV: unknown, cleanValue: CleanValue): number {
   return isEmpty(rawV) ? 0 : Number(cleanValue(rawV)) || 0;
 }
 
-/** The source behind each rate or distance among the key stats. */
+/** The source behind each rate or distance that a role scores or filters by. */
+const PASSES = ['Pas A', 'Ps A', 'Passes Attempted', 'statistic_passes_attempted'];
+const SHOTS = ['Shots', 'statistic_shots'];
 const RATE_ATTEMPTS: Record<string, readonly string[]> = {
+  'CCC %': ['Ch C/90', 'Chances Created/90', 'Ch C'],
+  'Conv %': SHOTS,
+  'Cr C/A': ['Cr A'],
   'Dist/90': ['Distance', 'Dist', 'Distance Covered'],
+  'Duels Win %': ['Hdrs A', 'Tck A', 'Tackles Attempted'],
+  'Gls In Box %': ['Gls', 'statistic_goals'],
   'Hdr %': ['Hdrs A'],
+  'In Box Conv %': SHOTS,
+  'NP-xG/Shot': SHOTS,
   'OP-Crs C %': ['OP-Crs A'],
   'OP-KP %': ['Pas A', 'K Pas'],
-  'Pas %': ['Pas A', 'Ps A', 'Passes Attempted', 'statistic_passes_attempted'],
+  'Pas %': PASSES,
+  'Pr Pass Yield %': PASSES,
   'Pres C %': ['Pres A'],
   'Save Efficiency': ['Svh', 'Svt', 'Svp'],
-  'ShT %': ['Shots', 'statistic_shots'],
+  'ShT %': SHOTS,
+  'Shts In %': SHOTS,
   'Sv %': ['Svh', 'Svt', 'Svp', 'Conc'],
   'Tck Qual': ['Tck A'],
   'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
 };
 
-// A rate without attempts is undefined, so its 0 is a gap. Every other 0 is a value.
+// A rate without attempts is undefined, so its 0 or absence is a gap. Every other 0 is a value.
 function lacksAttempts(
   k: string,
   player: Record<string, unknown>,
@@ -77,7 +88,7 @@ export function isSkippedStat(
   const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
 
   if (isEmpty(rawV) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k)) return true;
-  if (isZero && lacksAttempts(k, player, cleanValue)) return true;
+  if ((isZero || isEmpty(rawV)) && lacksAttempts(k, player, cleanValue)) return true;
   if (!isSkippable) return false;
   if (isEmpty(rawV)) return true;
   if (k === 'xGP/90') {

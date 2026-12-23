@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeStatScore } from './computeStatScore';
+import { POSITION_FILTERS, STATS_CONFIG } from '../config/scoreConfig';
+
+import { computeStatScore, isSkippedStat } from './computeStatScore';
 
 import type { StatDistribution } from './computeStatScore';
 
@@ -225,5 +227,39 @@ describe('zero values', () => {
     ['Pas %', { 'Pas %': 0, 'Pas A': 3 }]
   ])('scores a zero %s with a source', (stat, player) => {
     expect(scoredAndSkipped(stat, player)).toEqual([{ scored: true, skipped: false }]);
+  });
+});
+
+describe('isSkippedStat – rates without attempts', () => {
+  const configured = [
+    ...Object.values(STATS_CONFIG).flat(),
+    ...Object.values(POSITION_FILTERS).flatMap((filters) => Object.keys(filters))
+  ];
+  // Every percentage or per-attempt ratio that a role scores or filters by.
+  const rates = [
+    ...new Set(
+      [...configured, 'Cr C/A'].filter((name) =>
+        /%|C\/A|\/Shot|Tck Qual|Save Efficiency/.test(name)
+      )
+    )
+  ];
+
+  it.each(rates)('treats %s as a gap without attempts, whether 0 or absent', (name) => {
+    expect(isSkippedStat(name, { [name]: '0' }, cleanValue)).toBe(true);
+    expect(isSkippedStat(name, {}, cleanValue)).toBe(true);
+  });
+
+  it.each([
+    ['Conv %', 'Shots'],
+    ['Cr C/A', 'Cr A'],
+    ['CCC %', 'Ch C/90'],
+    ['NP-xG/Shot', 'statistic_shots'],
+    ['Gls In Box %', 'Gls'],
+    ['In Box Conv %', 'Shots'],
+    ['Shts In %', 'Shots'],
+    ['Pr Pass Yield %', 'Pas A'],
+    ['Duels Win %', 'Hdrs A']
+  ])('keeps a 0 %s with attempts as a value', (name, attempts) => {
+    expect(isSkippedStat(name, { [name]: '0', [attempts]: 4 }, cleanValue)).toBe(false);
   });
 });

@@ -1778,7 +1778,7 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-call": {
       "count": 1

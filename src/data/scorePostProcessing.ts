@@ -1,13 +1,10 @@
+import { isSkippedStat } from './computeStatScore';
+
 import type { BestRoleDetails } from './bestRoleSelection';
 import type { ScoreEntry } from './calculateScoresForAllRoles';
 
 interface PositionFilterLimit {
   max?: number;
-}
-
-interface StatDetailLike {
-  name: string;
-  skipped?: boolean;
 }
 
 interface PlayerLike {
@@ -42,7 +39,6 @@ interface PlayerLike {
   scorePerWageStat?: null | number;
   shouldItalicizeAttrScore?: boolean;
   shouldItalicizeStatScore?: boolean;
-  statDetails?: StatDetailLike[];
   statScore?: number;
   totalScore?: number;
   uid: any;
@@ -123,16 +119,6 @@ function getFilterDescriptor(limit: number | PositionFilterLimit, value: number)
   };
 }
 
-function isSkippedStat(player: PlayerLike, statName: string) {
-  const statDetails = player.statDetails;
-  if (!statDetails || !Array.isArray(statDetails)) {
-    return false;
-  }
-
-  const statDetail = statDetails.find((detail) => detail.name === statName);
-  return statDetail?.skipped ?? false;
-}
-
 export function buildFilterResults({
   cleanValue,
   filters,
@@ -144,7 +130,7 @@ export function buildFilterResults({
 
   for (const [name, limit] of Object.entries(filters)) {
     const value = cleanValue(player[name]) || 0;
-    const skipped = isSkippedStat(player, name);
+    const skipped = isSkippedStat(name, player, cleanValue);
     const descriptor = getFilterDescriptor(limit, value);
 
     if (!descriptor.passed && !(ignoreSkippedFailures && skipped)) {
@@ -329,11 +315,7 @@ export function buildCalculatedScoreEntry({
   const hasAnyRange = hasRangeAttrs || hasRangeStats;
   const shouldItalicizeAttrScore = hasRangeAttrs || hasMissingAttrs;
   const shouldItalicizeStatScore = hasRangeStats || hasMissingStats;
-  const { filterResults, passesFilters } = buildFilterResults({
-    cleanValue,
-    filters,
-    player: { ...player, statDetails }
-  });
+  const { filterResults, passesFilters } = buildFilterResults({ cleanValue, filters, player });
   const totalScore = resolveTotalScore(
     attrScore,
     statScore,

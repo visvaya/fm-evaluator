@@ -13,12 +13,11 @@ describe('scorePostProcessing', () => {
       cleanValue: (value) => value,
       filters: {
         Agg: 10,
-        Pace: { max: 15 }
+        'CCC/90': { max: 15 }
       },
       player: {
         Agg: 11,
-        Pace: 12,
-        statDetails: [{ name: 'Pace', skipped: true }],
+        'CCC/90': '',
         uid: 'player-1'
       }
     });
@@ -26,16 +25,29 @@ describe('scorePostProcessing', () => {
     expect(result.passesFilters).toBe(true);
     expect(result.filterResults).toEqual([
       { limit: 'min 10', name: 'Agg', passed: true, skipped: false, val: '11.00' },
-      { limit: 'max 15', name: 'Pace', passed: false, skipped: true, val: '-' }
+      { limit: 'max 15', name: 'CCC/90', passed: false, skipped: true, val: '-' }
+    ]);
+  });
+
+  it('shows a filter-only rate without attempts as a gap, not as a failed 0', () => {
+    const result = buildFilterResults({
+      cleanValue: (value) => (value === undefined ? null : Number(value)),
+      filters: { 'Conv %': 10, 'Gls In Box %': 60 },
+      player: { 'Conv %': '0', Shots: 0, uid: 'player-1' }
+    });
+
+    expect(result.filterResults).toEqual([
+      { limit: 'min 10', name: 'Conv %', passed: false, skipped: true, val: '-' },
+      { limit: 'min 60', name: 'Gls In Box %', passed: false, skipped: true, val: '-' }
     ]);
   });
 
   it('ignores skipped failures for best-role filters when requested', () => {
     const calculatedScores = [
       {
-        Agg: 8,
+        'Conv %': 0,
         Pace: 10,
-        statDetails: [{ name: 'Agg', skipped: true }],
+        Shots: 0,
         uid: 'player-1'
       }
     ];
@@ -67,7 +79,7 @@ describe('scorePostProcessing', () => {
       ]),
       positionFilters: {
         DC: {
-          Agg: 10,
+          'Conv %': 10,
           Pace: { max: 11 }
         }
       }
@@ -82,7 +94,7 @@ describe('scorePostProcessing', () => {
       totalScore: 15
     });
     expect((calculatedScores[0] as any).filters).toEqual([
-      { limit: 'min 10', name: 'Agg', passed: false, skipped: true, val: '-' },
+      { limit: 'min 10', name: 'Conv %', passed: false, skipped: true, val: '-' },
       { limit: 'max 11', name: 'Pace', passed: true, skipped: false, val: '10.00' }
     ]);
   });
