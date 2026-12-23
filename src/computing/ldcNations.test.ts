@@ -27,6 +27,13 @@ describe('canonicalizeNation', () => {
     expect(listed.filter((league) => !reachable.has(league.nation))).toEqual([]);
   });
 
+  it.each(['AIA', 'ASA', 'ERI', 'GUM', 'MRI', 'PAK', 'SEY', 'TAH', 'TGA'])(
+    'knows the FIFA code %s',
+    (code) => {
+      expect(canonicalizeNation(code)).not.toBe(code);
+    }
+  );
+
   it('accepts both spellings of Hong Kong', () => {
     expect(canonicalizeNation('Hongkong')).toBe('Hongkong (ChRL)');
     expect(canonicalizeNation('Hong Kong')).toBe('Hongkong (ChRL)');
