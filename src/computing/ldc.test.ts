@@ -39,6 +39,17 @@ function makeLeague(overrides: Partial<LeagueData> = {}): LeagueData {
   };
 }
 
+/** Input scores of the basket model, one list per tier in the given order. */
+function basketScoresByTier(tiers: readonly { count: number; stars: number }[]): number[][] {
+  const leagues = tiers.flatMap(({ count, stars }) =>
+    Array.from({ length: count }, (_, rank) => makeLeague({ rank, stars }))
+  );
+  calculateBasketInputScore(leagues);
+  return tiers.map(({ stars }) =>
+    leagues.filter((league) => league.stars === stars).map((league) => league.inputScore)
+  );
+}
+
 describe('ldc', () => {
   beforeEach(() => {
     ldcSettings.enabled = true;
@@ -635,6 +646,27 @@ describe('ldc', () => {
           ldcSettings.leagues
         )
       ).toBe(ldcSettings.leagues[0]);
+    });
+  });
+
+  describe('basket tiers', () => {
+    it.each([
+      ['the built-in levels', []],
+      ['two more levels above them', [5, 4.5]]
+    ])('keeps every star tier above the next one with %s', (_label, extraStars) => {
+      const counts = [3, 7, 37, 36, 68, 118, 123, 108];
+      const tiers = [
+        ...extraStars.map((stars) => ({ count: 1, stars })),
+        ...counts.map((count, index) => ({ count, stars: 4 - index / 2 }))
+      ];
+      const scores = basketScoresByTier(tiers);
+
+      for (let index = 1; index < scores.length; index += 1) {
+        expect(Math.max(...(scores[index] ?? []))).toBeLessThan(
+          Math.min(...(scores[index - 1] ?? []))
+        );
+      }
+      expect(Math.min(...scores.flat())).toBeGreaterThan(0);
     });
   });
 
