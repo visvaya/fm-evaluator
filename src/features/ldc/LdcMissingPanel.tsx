@@ -435,7 +435,7 @@ function SubGroupSection({
         levelClassName="pl-5"
         onAdd={() => confirmAddLeague(league)}
         onAutoMatch={() => {
-          if (!league.suggestedMatch) {
+          if (!league?.suggestedMatch) {
             return;
           }
           mapMissingLeagues([league], {

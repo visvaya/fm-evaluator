@@ -28,6 +28,15 @@ const blurBaseLeague = () => {
   act(() => document.querySelector<HTMLInputElement>('#ldc-base-league')?.blur());
 };
 
+const getInput = (selector: string): HTMLInputElement => {
+  const input = document.querySelector<HTMLInputElement>(selector);
+  if (!input) {
+    throw new Error(`no ${selector}`);
+  }
+
+  return input;
+};
+
 describe('LdcModalCompat', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -243,7 +252,7 @@ describe('LdcModalCompat', () => {
       root.render(<LdcModalCompat />);
     });
 
-    const input = container.querySelector<HTMLInputElement>('#ldc-base-league');
+    const input = getInput('#ldc-base-league');
     expect(input).not.toBeNull();
     if (!input) {
       throw new Error('Expected base league input');
@@ -601,7 +610,7 @@ describe('LdcModalCompat', () => {
     act(() => {
       root.render(<LdcModalCompat />);
     });
-    const input = container.querySelector<HTMLInputElement>('#ldc-alpha-basket');
+    const input = getInput('#ldc-alpha-basket');
     const type = (value: string) => {
       act(() => {
         Reflect.set(HTMLInputElement.prototype, 'value', value, input);
@@ -626,7 +635,7 @@ describe('LdcModalCompat', () => {
     // The editing session starts on a timer and resets the history.
     await act(() => new Promise((resolve) => window.setTimeout(resolve, 40)));
     const before = useLdcStore.getState().historyStack.length;
-    const input = container.querySelector<HTMLInputElement>('#ldc-import-mappings-file');
+    const input = getInput('#ldc-import-mappings-file');
     const file = new File([JSON.stringify({ mappings: { EPL: 'Premier League' } })], 'm.json');
     Object.defineProperty(input, 'files', { value: [file] });
 
@@ -642,8 +651,10 @@ describe('LdcModalCompat', () => {
     ['Ctrl+Shift+Z redoes', { ctrlKey: true, key: 'Z', shiftKey: true }, 0, 1],
     ['Ctrl+Z with Caps Lock undoes', { ctrlKey: true, key: 'Z' }, 1, 0]
   ])('%s while a checkbox has focus', (_name, init, from, to) => {
-    const step = useLdcStore.getState().historyStack[0];
-    useLdcStore.setState({ historyIndex: from, historyStack: [step, step] });
+    useLdcStore.setState({
+      historyIndex: from,
+      historyStack: useLdcStore.getState().historyStack.flatMap((step) => [step, step])
+    });
     act(() => {
       root.render(<LdcModalCompat />);
     });
@@ -697,7 +708,7 @@ describe('LdcModalCompat', () => {
     act(() => {
       root.render(<LdcModalCompat />);
     });
-    const input = container.querySelector<HTMLInputElement>('#ldc-base-league');
+    const input = getInput('#ldc-base-league');
     act(() => {
       input.focus();
       Reflect.set(HTMLInputElement.prototype, 'value', 'abc', input);

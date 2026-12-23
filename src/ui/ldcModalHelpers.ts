@@ -33,7 +33,7 @@ export interface ModalChoice {
   id: string;
   isPrimary?: boolean;
   label: string;
-  onSelect?: () => void;
+  onSelect?: (() => void) | undefined;
 }
 
 /** A dialog with one button per choice; clicking outside it is `onDismiss`. */

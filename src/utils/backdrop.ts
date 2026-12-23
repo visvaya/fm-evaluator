@@ -8,6 +8,10 @@ interface BackdropEvent {
 }
 
 export function trackBackdropPress({ currentTarget, target }: BackdropEvent): void {
+  if (currentTarget === null) {
+    return;
+  }
+
   if (target === currentTarget) {
     pressedInside.delete(currentTarget);
   } else {
@@ -16,7 +20,7 @@ export function trackBackdropPress({ currentTarget, target }: BackdropEvent): vo
 }
 
 export function isBackdropClick({ currentTarget, target }: BackdropEvent): boolean {
-  return target === currentTarget && !pressedInside.has(currentTarget);
+  return currentTarget !== null && target === currentTarget && !pressedInside.has(currentTarget);
 }
 
 export function onBackdropClick(backdrop: Element, dismiss: () => void): void {

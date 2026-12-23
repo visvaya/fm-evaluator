@@ -21,6 +21,24 @@ const makeLeague = (overrides: Partial<LeagueData>): LeagueData => ({
   ...overrides
 });
 
+const getInput = (selector: string): HTMLInputElement => {
+  const input = document.querySelector<HTMLInputElement>(selector);
+  if (!input) {
+    throw new Error(`no ${selector}`);
+  }
+
+  return input;
+};
+
+const leaveField = (field: string, value: string) => {
+  const selector = `input[data-field="${field}"]`;
+  const input = getInput(selector);
+  act(() => input.focus());
+  input.value = value;
+  act(() => input.blur());
+  return () => getInput(selector);
+};
+
 describe('LdcLeaguesSection', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -60,14 +78,6 @@ describe('LdcLeaguesSection', () => {
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
   });
-  const leaveField = (field: string, value: string) => {
-    const input = container.querySelector<HTMLInputElement>(`input[data-field="${field}"]`);
-    act(() => input.focus());
-    input.value = value;
-    act(() => input.blur());
-    return () => container.querySelector<HTMLInputElement>(`input[data-field="${field}"]`);
-  };
-
   it('rounds typed stars to the half star that storage accepts', () => {
     const field = leaveField('stars', '3.3');
 

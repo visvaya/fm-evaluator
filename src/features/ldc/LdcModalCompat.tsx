@@ -711,7 +711,7 @@ export function LdcModalCompat() {
           </div>
         </div>
       </div>
-      {isBaseLeagueDropdownOpen && baseLeagueMatches.length > 0 && baseLeagueDropdownStyle
+      {dialog && isBaseLeagueDropdownOpen && baseLeagueMatches.length > 0 && baseLeagueDropdownStyle
         ? createPortal(
             <div
               ref={baseLeagueDropdownRef}
@@ -742,7 +742,7 @@ export function LdcModalCompat() {
             dialog
           )
         : null}
-      {isImportMenuOpen && importMenuStyle
+      {dialog && isImportMenuOpen && importMenuStyle
         ? createPortal(
             <div
               ref={importMenuDropdownRef}
