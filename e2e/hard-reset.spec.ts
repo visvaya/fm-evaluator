@@ -110,6 +110,18 @@ test.describe('Hard Reset', () => {
     // Import data so state gets written
     await uploadAndWaitForTable(page, 'sample-attributes-en.html');
 
+    const seededKeys = [
+      'fm24-evaluator-ldc-v1', // gitleaks:allow (localStorage key name, not a secret)
+      'fm24-evaluator-ldc-mappings-v1',
+      'fm24-evaluator-possession-v1',
+      'fm24-evaluator-settings-v1',
+      'fm24-evaluator-state-v1',
+      'structureHash_e2e'
+    ];
+    await page.evaluate((keys) => {
+      keys.forEach((key) => localStorage.setItem(key, '{"seeded":true}'));
+    }, seededKeys);
+
     // Accept the confirmation dialog
     page.on('dialog', async (dialog: any) => {
       await dialog.accept();
@@ -122,17 +134,12 @@ test.describe('Hard Reset', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
 
-    // After reset, app-managed state keys should be cleared
-    const stateAfter = await page.evaluate(() => {
-      return {
-        possession: localStorage.getItem('fm24-evaluator-possession-v1'),
-        settings: localStorage.getItem('fm24-evaluator-settings-v1'),
-        state: localStorage.getItem('fm24-evaluator-state-v1')
-      };
-    });
-    expect(stateAfter.state).toBeNull();
-    expect(stateAfter.settings).toBeNull();
-    expect(stateAfter.possession).toBeNull();
+    // A key may be written again by the fresh app, but never with the seeded value.
+    const survivors = await page.evaluate(
+      (keys) => keys.filter((key) => localStorage.getItem(key) === '{"seeded":true}'),
+      seededKeys
+    );
+    expect(survivors).toEqual([]);
   });
 
   test('should return to initial state after hard reset', async ({ page }) => {
