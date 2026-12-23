@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
+import { createLeagueIdentityKey } from '@/computing/ldcMappings';
+import { ldcMappingState } from '@/config/ldcConfig';
+
 import { buildLdcIssueGroups, detectTieringConflicts } from './ldcIssues';
 import {
   alignRankToStars,
@@ -26,6 +29,33 @@ function makeLeague(overrides: Partial<LeagueData>): LeagueData {
 }
 
 describe('ldcIssues', () => {
+  it.each([
+    ['a listed league', 'Top League', 'Anglia'],
+    ['an unlisted name', 'Old League', 'Egipt']
+  ])('reports a mapping of %s to a removed league once', (_label, name, nation) => {
+    ldcMappingState.cache = {
+      [createLeagueIdentityKey(name, nation)]: { name: 'Gone League', nation: 'Anglia' }
+    };
+    const settings = {
+      alphaBasket: 1.7,
+      alphaSimple: 5.3,
+      baseLeague: 'Top League',
+      enabled: false,
+      groupBy: null,
+      leagues: [makeLeague({ id: 'league-1', name: 'Top League', nation: 'Anglia' })],
+      model: 'simple' as const,
+      sortColumn: 'rank' as const,
+      sortDirection: 'asc' as const
+    };
+
+    const summaries = buildLdcIssueGroups(settings, [], [])
+      .flatMap((group) => group.issues)
+      .map((issue) => issue.summary);
+    ldcMappingState.cache = null;
+
+    expect(summaries.filter((summary) => summary.includes('Gone League'))).toHaveLength(1);
+  });
+
   it('detects tiering conflicts when a lower-ranked league has more stars', () => {
     const problems = detectTieringConflicts([
       makeLeague({ id: 'league-1', name: 'Top League', rank: 1, stars: 3 }),
