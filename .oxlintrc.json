@@ -788,12 +788,18 @@
     {
       // Copies of shared scripts, compared byte for byte with their source by a repository audit:
       // a style finding is fixed in the source, never in the copy.
-      "files": ["scripts/check-freshness.mjs", "scripts/check-freshness.test.mjs"],
+      "files": [
+        "scripts/check-freshness.mjs",
+        "scripts/check-freshness.test.mjs",
+        "scripts/check-comment-language.mjs",
+        "scripts/check-comment-language.test.mjs"
+      ],
       "rules": {
         "regexp/no-useless-character-class": "off",
         "regexp/prefer-d": "off",
         "sonarjs/assertions-in-tests": "off", // It does not count node:assert calls.
         "sonarjs/concise-regex": "off",
+        "sonarjs/no-os-command-from-path": "off", // Runs git from PATH, as every script here does.
         "sonarjs/no-nested-template-literals": "off",
         "sonarjs/single-char-in-character-classes": "off",
         "unicorn/no-array-reduce": "off"
