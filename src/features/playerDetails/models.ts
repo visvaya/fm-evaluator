@@ -36,7 +36,6 @@ export function getPlayerDetailsModel(player: Player): PlayerDetailsModel {
     bestRoleSummary,
     club: String(player.club ?? '–'),
     footSummary: `${translateValue(player.foot || player.basic_preferred_foot || '–', 'Preferred Foot')} (L: ${leftStars} / R: ${rightStars})`,
-    graphicsLabel: player.uid ? `UID ${player.uid}` : player.name,
     league: String(player.league ?? '–'),
     mins: String(player.mins ?? '0'),
     name: String(player.name ?? '–'),

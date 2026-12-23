@@ -17,7 +17,7 @@ export const PlayerDetails = () => {
   const [copied, setCopied] = useState(false);
   const { comparisonRuntime, currentPosition, data, selectedPlayerId, setSelectedPlayerId } =
     useTableStore();
-  const { graphicsEnabled, restoreFocus } = useWorkspaceStore();
+  const { restoreFocus } = useWorkspaceStore();
   const player = data.find((candidate) => candidate.uid === selectedPlayerId);
 
   if (!player || comparisonRuntime === null) {
@@ -55,7 +55,6 @@ export const PlayerDetails = () => {
             <div>
               <PlayerDetailsHeader
                 copied={copied}
-                graphicsEnabled={graphicsEnabled}
                 model={model}
                 onClose={handleClose}
                 onCopy={() => {

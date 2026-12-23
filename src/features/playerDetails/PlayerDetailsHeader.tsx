@@ -8,7 +8,6 @@ import type { PlayerDetailsModel } from './models';
 
 interface PlayerDetailsHeaderProps {
   copied: boolean;
-  graphicsEnabled: boolean;
   model: PlayerDetailsModel;
   onClose: () => void;
   onCopy: () => void;
@@ -16,7 +15,6 @@ interface PlayerDetailsHeaderProps {
 
 export function PlayerDetailsHeader({
   copied,
-  graphicsEnabled,
   model,
   onClose,
   onCopy
@@ -64,7 +62,7 @@ export function PlayerDetailsHeader({
 
       <section className="rounded-3xl border border-border bg-surface/70 p-4 shadow-sm">
         <div className="flex flex-col gap-4 md:flex-row">
-          <PlayerAvatar label={graphicsEnabled ? model.graphicsLabel : model.name} size="lg" />
+          <PlayerAvatar label={model.name} size="lg" />
           <div className="grid flex-1 gap-3 md:grid-cols-2">
             <div className="space-y-3">
               <div>
