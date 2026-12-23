@@ -255,19 +255,20 @@ function inferDataCategory({
   return 'Pełne dane';
 }
 
-function resolveTotalScore(
+/** The total is the mean of the parts the role can score: attributes, statistics or both. */
+export function resolveTotalScore(
   attrScore: number,
   statScore: number,
-  totalAttrWeight: number,
-  totalStatWeight: number
+  hasAttr: boolean,
+  hasStat: boolean
 ) {
-  if (totalAttrWeight > 0 && totalStatWeight > 0) {
+  if (hasAttr && hasStat) {
     return (attrScore + statScore) / 2;
   }
-  if (totalAttrWeight > 0) {
+  if (hasAttr) {
     return attrScore;
   }
-  if (totalStatWeight > 0) {
+  if (hasStat) {
     return statScore;
   }
 
@@ -330,7 +331,12 @@ export function buildCalculatedScoreEntry({
     filters,
     player: { ...player, statDetails }
   });
-  const totalScore = resolveTotalScore(attrScore, statScore, totalAttrWeight, totalStatWeight);
+  const totalScore = resolveTotalScore(
+    attrScore,
+    statScore,
+    totalAttrWeight > 0,
+    totalStatWeight > 0
+  );
 
   return {
     ...player,

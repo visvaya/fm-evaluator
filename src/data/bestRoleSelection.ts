@@ -1,3 +1,5 @@
+import { resolveTotalScore } from './scorePostProcessing';
+
 import type { ScoreEntry } from './calculateScoresForAllRoles';
 
 const SCORE_EPSILON = 0.001;
@@ -66,13 +68,7 @@ function collectGlobalScoreEntries(roleScoresMap: Map<any, ScoreEntry[]>) {
 
   for (const [uid, scores] of roleScoresMap.entries()) {
     for (const score of scores) {
-      allScoresArray.push({
-        attrScore: score.attrScore,
-        role: score.role,
-        statScore: score.statScore,
-        totalScore: score.totalScore,
-        uid
-      });
+      allScoresArray.push({ ...score, uid });
     }
   }
 
@@ -126,10 +122,6 @@ function normalizeValue(value: number, min: number, max: number) {
   return value;
 }
 
-function combineNormalizedScores(attrScore: number, statScore: number) {
-  return (attrScore + statScore) / 2;
-}
-
 function applyNormalizedScores({
   bounds,
   normalizeAttr,
@@ -156,7 +148,7 @@ function applyNormalizedScores({
   if (normalizeTotal) {
     nextTotalScore = normalizeValue(score.totalScore, bounds.total.min, bounds.total.max);
   } else if (normalizeStat || normalizeAttr) {
-    nextTotalScore = combineNormalizedScores(nextAttrScore, nextStatScore);
+    nextTotalScore = resolveTotalScore(nextAttrScore, nextStatScore, score.hasAttr, score.hasStat);
   }
 
   const playerScores = roleScoresMap.get(score.uid);

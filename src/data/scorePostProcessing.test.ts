@@ -107,8 +107,22 @@ describe('scorePostProcessing', () => {
         [
           'player-1',
           [
-            { attrScore: 18, role: 'DC', statScore: 12, totalScore: 15 },
-            { attrScore: 16, role: 'DM', statScore: 14, totalScore: 13 }
+            {
+              attrScore: 18,
+              hasAttr: true,
+              hasStat: true,
+              role: 'DC',
+              statScore: 12,
+              totalScore: 15
+            },
+            {
+              attrScore: 16,
+              hasAttr: true,
+              hasStat: true,
+              role: 'DM',
+              statScore: 14,
+              totalScore: 13
+            }
           ]
         ]
       ]),

@@ -2,9 +2,12 @@
 import { ALL_ROLES, ATTRIBUTE_COEFFS, NEGATIVE_STATS, STATS_CONFIG } from '../config/scoreConfig';
 
 import { ensureRoleDistributions } from './roleDistributions';
+import { resolveTotalScore } from './scorePostProcessing';
 
 export interface ScoreEntry {
   attrScore: number;
+  hasAttr: boolean;
+  hasStat: boolean;
   role: string;
   statScore: number;
   totalScore: number;
@@ -94,18 +97,17 @@ export function calculateScoresForAllRolesData({
 
       const sScore = sW > 0 ? sSum / sW : 0;
 
-      let totalScore;
-      if (aW > 0 && sW > 0) {
-        totalScore = (aScore + sScore) / 2;
-      } else if (aW > 0) {
-        totalScore = aScore;
-      } else if (sW > 0) {
-        totalScore = sScore;
-      } else {
-        totalScore = 0;
-      }
-
-      playerScores.push({ attrScore: aScore, role, statScore: sScore, totalScore });
+      const hasAttr = aW > 0;
+      const hasStat = sW > 0;
+      const totalScore = resolveTotalScore(aScore, sScore, hasAttr, hasStat);
+      playerScores.push({
+        attrScore: aScore,
+        hasAttr,
+        hasStat,
+        role,
+        statScore: sScore,
+        totalScore
+      });
     }
 
     allScoresMap.set(uid, playerScores);
