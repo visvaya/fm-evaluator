@@ -87,42 +87,41 @@ self.addEventListener('fetch', (event) => {
   if (requestUrl.origin !== self.location.origin) return;
 
   if (requestUrl.pathname === METADATA_ENDPOINT) {
-    event.respondWith(caches.match(METADATA_ENDPOINT));
+    event.respondWith(caches.match(METADATA_ENDPOINT, { cacheName: STATIC_CACHE_NAME }));
     return;
   }
 
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request));
+    event.respondWith(startPage(request));
     return;
   }
 
   event.respondWith(cacheFirst(request));
 });
 
+// A release is used whole: the start page comes from the same precache as its files, so a
+// newly published release shows up only once its own worker takes over.
+async function startPage(request) {
+  const cache = await caches.open(STATIC_CACHE_NAME);
+  return (await cache.match('/', MATCH_OPTIONS)) ?? fetch(request);
+}
+
 async function cacheFirst(request) {
-  const cached = await caches.match(request, MATCH_OPTIONS);
+  const cache = await caches.open(STATIC_CACHE_NAME);
+  let cached = await cache.match(request, MATCH_OPTIONS);
+  // Build files are named by their content, so a page of an older release, still open after
+  // an update, may take its own from the rollback cache.
+  if (!cached && new URL(request.url).pathname.startsWith('/assets/')) {
+    cached = await caches.match(request, MATCH_OPTIONS);
+  }
   if (cached) return cached;
 
   try {
     const response = await fetch(request);
-    const cache = await caches.open(STATIC_CACHE_NAME);
-    cache.put(request, response.clone());
+    if (response.ok) cache.put(request, response.clone());
     return response;
   } catch {
-    return cached || Response.error();
-  }
-}
-
-async function networkFirst(request) {
-  try {
-    const response = await fetch(request);
-    const cache = await caches.open(STATIC_CACHE_NAME);
-    cache.put(request, response.clone());
-    return response;
-  } catch {
-    const cached = await caches.match(request, MATCH_OPTIONS);
-    if (cached) return cached;
-    return caches.match('/index.html', MATCH_OPTIONS);
+    return Response.error();
   }
 }
 
@@ -164,6 +163,8 @@ async function prefetchVendorAssets() {
   await Promise.allSettled(
     VENDOR_ASSETS.map(async (url) => {
       try {
+        // Sent on every start; a file this release already has does not change.
+        if (await cache.match(url, MATCH_OPTIONS)) return;
         const response = await fetch(url, { cache: 'no-cache' });
         if (response.ok) {
           await cache.put(url, response.clone());
