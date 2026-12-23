@@ -1505,16 +1505,13 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 1
     }
   },
   "src/data/handleFiles.ts": {
@@ -1522,37 +1519,34 @@
       "count": 1
     },
     "no-restricted-globals": {
-      "count": 32
+      "count": 7
     },
     "no-restricted-imports": {
-      "count": 6
-    },
-    "no-underscore-dangle": {
       "count": 1
     },
     "typescript/no-base-to-string": {
       "count": 2
     },
     "typescript/no-explicit-any": {
-      "count": 10
+      "count": 4
     },
     "typescript/no-unsafe-argument": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-call": {
-      "count": 10
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 19
-    },
-    "typescript/no-unsafe-return": {
       "count": 3
     },
+    "typescript/no-unsafe-member-access": {
+      "count": 6
+    },
+    "typescript/no-unsafe-return": {
+      "count": 2
+    },
     "typescript/no-unsafe-type-assertion": {
-      "count": 32
+      "count": 5
     }
   },
   "src/data/importPipeline.golden.test.ts": {
