@@ -6,15 +6,7 @@ import { type Remote, wrap } from 'comlink';
  */
 import { errorText } from '@/utils/errorText';
 
-import type {
-  BatchParseRequest,
-  BatchParseResult,
-  FormatContext,
-  LanguageConfig,
-  NormalizationConfig,
-  ParseResult,
-  SchemaInfo
-} from '../parsing/parserTypes';
+import type { BatchParseRequest, BatchParseResult } from '../parsing/parserTypes';
 import type { ParserApi } from '../workers/parser.worker';
 
 interface ParserBridgeOptions {
@@ -54,30 +46,6 @@ class ParserBridge {
 
     this.initPromise = this.doInit();
     return this.initPromise;
-  }
-
-  async parse(
-    value: string,
-    schemaInfo: SchemaInfo,
-    formatContext: Partial<FormatContext> = {},
-    normalizationConfig: NormalizationConfig | null = null,
-    languageConfig: LanguageConfig = {}
-  ): Promise<ParseResult> {
-    await this.init();
-    if (!this.api) throw new Error('Worker not initialized');
-
-    this.setState('busy');
-    try {
-      const result = await this.withTimeout(
-        this.api.parse(value, schemaInfo, formatContext, normalizationConfig, languageConfig),
-        this.options.timeout
-      );
-      this.setState('idle');
-      return result;
-    } catch (error) {
-      this.setState('error');
-      throw error;
-    }
   }
 
   async parseBatch(request: BatchParseRequest): Promise<BatchParseResult> {

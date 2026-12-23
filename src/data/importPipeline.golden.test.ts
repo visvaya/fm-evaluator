@@ -210,11 +210,6 @@ async function installWorkerParser(): Promise<WorkerCalls> {
     getParserBridge: () => ({
       getState: () => 'idle',
       init: () => Promise.resolve(),
-      // The pipeline only batches; a single-value call would bypass the counts.
-      parse: () => {
-        calls.failures.push('unexpected single-value parse call');
-        return Promise.reject(new Error('parse() is not wired in the golden harness'));
-      },
       parseBatch: (request: BatchParseRequest) => {
         try {
           const result = structuredClone(api.parseBatch(structuredClone(request)));
@@ -329,7 +324,6 @@ describe('import pipeline goldens', () => {
     // vi.resetModules() does not reset jsdom's window: without this, a worker
     // case would leave window.WorkerParser for the fallback cases after it.
     delete (window as any).WorkerParser;
-    delete (window as any).workerParser;
   });
 
   it.each(CASES)(

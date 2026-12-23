@@ -1594,7 +1594,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-argument": {
       "count": 3
@@ -1603,10 +1603,10 @@
       "count": 5
     },
     "typescript/no-unsafe-member-access": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 4
+      "count": 3
     }
   },
   "src/data/importRuntime.test.ts": {
@@ -3091,28 +3091,22 @@
   },
   "src/parsing/workerParser.ts": {
     "max-params": {
-      "count": 3
+      "count": 2
     },
     "no-await-in-loop": {
       "count": 1
     },
-    "no-console": {
+    "no-restricted-globals": {
       "count": 1
     },
-    "no-restricted-globals": {
-      "count": 3
-    },
     "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 1
     }
   },
   "src/processing/schemas.test.ts": {
@@ -4521,9 +4515,6 @@
     "max-classes-per-file": {
       "count": 1
     },
-    "max-params": {
-      "count": 1
-    },
     "no-console": {
       "count": 1
     },
@@ -4544,7 +4535,7 @@
   },
   "src/workers/parser.worker.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "vite.config.ts": {

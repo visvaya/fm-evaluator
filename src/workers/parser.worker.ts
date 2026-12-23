@@ -48,22 +48,6 @@ function parseOne(
 }
 
 const parserApi = {
-  parse(
-    value: string,
-    schemaInfo: SchemaInfo,
-    formatContext: Partial<FormatContext> = {},
-    normalizationConfig: NormalizationConfig | null = null,
-    languageConfig: LanguageConfig = {}
-  ): ParseResult {
-    return parseOne(
-      value,
-      schemaInfo,
-      formatContext,
-      toNormalizationConfig(normalizationConfig),
-      languageConfig
-    );
-  },
-
   parseBatch(request: BatchParseRequest): BatchParseResult {
     const start = performance.now();
     const formatContext = request.formatContext ?? {};

@@ -38,7 +38,8 @@ const integerCases: [string, Record<string, unknown>, null | number][] = [
 
 function parseWithWorker(value: string, schema: SchemaInfo, ctx: Record<string, unknown>) {
   if (!workerApi) throw new Error('parser.worker.ts did not expose its API');
-  return workerApi.parse(value, schema, ctx).value;
+  return workerApi.parseBatch({ formatContext: ctx, schemaInfo: schema, values: [value] })
+    .results[0]?.value;
 }
 
 describe.each([
@@ -82,8 +83,7 @@ describe('worker parseBatch in the node environment', () => {
 
   it('treats a missing or null config as no normalisation', () => {
     expect(batch(['£100 p/w'], WAGE)).toEqual([{ value: 100 }]);
-    if (!workerApi) throw new Error('parser.worker.ts did not expose its API');
-    expect(workerApi.parse('£100 p/w', WAGE, {}, null).value).toBe(100);
+    expect(batch(['£100 p/w'], WAGE, { normalizationConfig: null })).toEqual([{ value: 100 }]);
   });
 
   it('translates enums through the language config', () => {
