@@ -324,9 +324,6 @@
     "promise/param-names": {
       "count": 6
     },
-    "sonarjs/pseudo-random": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
       "count": 20
     },
@@ -4042,9 +4039,6 @@
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/pseudo-random": {
       "count": 1
     },
     "typescript/no-explicit-any": {
