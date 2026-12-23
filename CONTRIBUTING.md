@@ -14,13 +14,13 @@ pnpm run dev
 
 ## Before you open a pull request
 
-Run the full local gate, the same checks CI runs:
+Run the local gate:
 
 ```bash
 pnpm run ci
 ```
 
-It checks formatting, lint, types, dead code, duplication, dependency rules, documentation links and typography, runs the production audit and the tests with coverage, then builds and checks the build output. Browser tests run in CI; to run one spec locally use `pnpm run e2e:local -- e2e/<file>.spec.ts`.
+It covers formatting, the static checks of `pnpm run quality`, the production audit, the tests, the build and the build output (the `ci` script in `package.json` has the exact list). CI runs more on top: browser tests, secret scanning, CodeQL and, depending on the changed files, workflow and security checks (`.github/workflows`). To run one browser spec locally, use `pnpm run e2e:local -- e2e/<file>.spec.ts`.
 
 Project rules worth knowing before you start:
 
@@ -36,7 +36,7 @@ More detail: `docs/README.md` (documentation index) and `docs/quality-and-guardr
 
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, imperative, lower case, no trailing period, for example `fix(import): keep the club name when a column is empty`.
 - Pull requests are squash-merged, so the pull request title becomes the commit on `main`.
-- The required checks are "Quality gate" and "CodeRabbit" (skipped without a review request, which does not block); a pull request is merged after the gate passes and the maintainer has reviewed the change.
+- The required checks are "Quality gate", "gitleaks", "Analyze (javascript-typescript)", "Analyze (actions)", "CodeQL" and "CodeRabbit" (skipped without a review request, which does not block); a pull request is merged after they pass and the maintainer has reviewed the change.
 - [CodeRabbit](https://www.coderabbit.ai/) reviews a pull request when the maintainer asks for it (the comment `@coderabbitai review`), usually for key changes such as file parsing, CI or larger logic changes (settings in `.coderabbit.yaml`). Its comments are suggestions; the maintainer decides which ones to apply.
 
 ## Reporting a security problem
