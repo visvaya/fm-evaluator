@@ -54,7 +54,7 @@ export interface UIStateRecord {
   updatedAt: number;
 }
 
-/** Values held outside the database. Each one fills its backup table only when that is empty. */
+/** Values held outside the database. Each one joins the backup only when its row is missing. */
 export interface BackupCopies {
   ldcMappings?: unknown;
   ldcSettings?: unknown;
@@ -174,8 +174,8 @@ export async function clearAll() {
   emitDbEvent('db.cleared');
 }
 
-const withCopy = <Row>(rows: Row[], copy: unknown, toRow: () => Row): Row[] =>
-  rows.length > 0 || copy === undefined ? rows : [toRow()];
+const withCopy = <Row extends { id: string }>(rows: Row[], copy: unknown, row: Row): Row[] =>
+  copy === undefined || rows.some(({ id }) => id === row.id) ? rows : [...rows, row];
 
 export async function createDbBackup(
   label?: string,
@@ -187,22 +187,22 @@ export async function createDbBackup(
     tables: {
       audit: await db.audit.toArray(),
       files: await db.files.toArray(),
-      ldcMappings: withCopy(await db.ldcMappings.toArray(), copies.ldcMappings, () => ({
+      ldcMappings: withCopy(await db.ldcMappings.toArray(), copies.ldcMappings, {
         id: 'mappings',
         mappings: copies.ldcMappings,
         updatedAt: createdAt
-      })),
-      ldcSettings: withCopy(await db.ldcSettings.toArray(), copies.ldcSettings, () => ({
+      }),
+      ldcSettings: withCopy(await db.ldcSettings.toArray(), copies.ldcSettings, {
         data: copies.ldcSettings,
         id: 'ldc',
         updatedAt: createdAt
-      })),
+      }),
       settings: await db.settings.toArray(),
-      uiState: withCopy(await db.uiState.toArray(), copies.uiState, () => ({
+      uiState: withCopy(await db.uiState.toArray(), copies.uiState, {
         data: copies.uiState,
         id: 'ui',
         updatedAt: createdAt
-      }))
+      })
     },
     version: DB_VERSION
   };

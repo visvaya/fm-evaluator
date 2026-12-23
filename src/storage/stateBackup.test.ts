@@ -6,8 +6,10 @@ import { loadMappings, loadSettings } from '../ldcStorage';
 
 import {
   createDbBackup,
+  loadLdcMappingTemplatesDb,
   restoreDbBackup,
   saveLdcMappingsDb,
+  saveLdcMappingTemplatesDb,
   saveLdcSettingsDb,
   saveUIStateDb
 } from './db';
@@ -27,6 +29,8 @@ describe('createStateBackup', () => {
     await saveUIStateDb({ rowsPerPage: 25 });
     const older = await createDbBackup();
     await restoreDbBackup(empty);
+    // Templates share the mappings table, so it is not empty while the mappings row is missing.
+    await saveLdcMappingTemplatesDb({ kept: {} });
     // What a save leaves behind when the database refuses it.
     localStorage.setItem('fm24-evaluator-ldc-mappings-v1', '{"league":"local"}');
     localStorage.setItem('fm24-evaluator-ldc-v1', '{"model":"local"}');
@@ -43,5 +47,6 @@ describe('createStateBackup', () => {
     await restoreState(safety);
 
     await expect(loadEffective()).resolves.toEqual(before);
+    await expect(loadLdcMappingTemplatesDb()).resolves.toEqual({ kept: {} });
   });
 });
