@@ -620,4 +620,21 @@ describe('LdcModalCompat', () => {
     });
     document.querySelector<HTMLButtonElement>('#modal-ok-btn')?.click();
   });
+  it.each([
+    ['Ctrl+Shift+Z redoes', { ctrlKey: true, key: 'Z', shiftKey: true }, 0, 1],
+    ['Ctrl+Z with Caps Lock undoes', { ctrlKey: true, key: 'Z' }, 1, 0]
+  ])('%s while a checkbox has focus', (_name, init, from, to) => {
+    const step = useLdcStore.getState().historyStack[0];
+    useLdcStore.setState({ historyIndex: from, historyStack: [step, step] });
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    act(() => container.querySelector<HTMLInputElement>('#ldc-enabled')?.focus());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', init));
+    });
+
+    expect(useLdcStore.getState().historyIndex).toBe(to);
+  });
 });

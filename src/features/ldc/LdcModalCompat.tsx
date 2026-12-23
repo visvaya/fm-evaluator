@@ -25,6 +25,7 @@ import {
   openLdcImportFilePicker,
   openLdcImportMappingsFilePicker
 } from '@/ui/ldcModalImportExport';
+import { isTextEntryTarget } from '@/utils/isTextEntryTarget';
 
 import { LdcAlphaInput } from './LdcAlphaInput';
 import { LdcLeaguesSection } from './LdcLeaguesSection';
@@ -178,22 +179,19 @@ export function LdcModalCompat() {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      const activeElement = document.activeElement;
-      const isInput =
-        activeElement &&
-        (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA');
-
-      if (isInput || !(event.ctrlKey || event.metaKey)) {
+      if (isTextEntryTarget(document.activeElement) || !(event.ctrlKey || event.metaKey)) {
         return;
       }
 
-      if (event.key === 'z' && !event.shiftKey) {
+      // Shift and Caps Lock make the key "Z".
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) {
         event.preventDefault();
         handleUndo();
         return;
       }
 
-      if (event.key === 'y' || (event.key === 'z' && event.shiftKey)) {
+      if (key === 'y' || (key === 'z' && event.shiftKey)) {
         event.preventDefault();
         handleRedo();
       }

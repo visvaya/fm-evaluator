@@ -3,20 +3,7 @@ import { useEffect } from 'react';
 import { useTableStore } from '@/store/useTableStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { closeFilters, focusNameColumnFilter, isAnyColumnFilterOpen } from '@/ui/filters';
-
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  const tagName = target.tagName.toLowerCase();
-  return (
-    tagName === 'input' ||
-    tagName === 'textarea' ||
-    target.isContentEditable ||
-    target.getAttribute('role') === 'textbox'
-  );
-}
+import { isTextEntryTarget } from '@/utils/isTextEntryTarget';
 
 export function useAppShortcuts() {
   const selectedPlayerId = useTableStore((state) => state.selectedPlayerId);
