@@ -22,6 +22,26 @@ declare global {
 // Core Computation
 // ---------------------------------------------------------------------------
 
+const starGap = (starDifference: number) => Math.max(1, starDifference * 5);
+
+const reservedWidth = (leagueCount: number) =>
+  Math.max(5, leagueCount * Math.max(0.1, 10 / leagueCount));
+
+/**
+ * 1 while every tier above the lowest one fits above the bottom of the 100 point scale; otherwise the
+ * share of their widths and gaps that leaves the lowest tier 10 points.
+ */
+function basketScale(buckets: readonly (readonly [number, LeagueData[]])[]): number {
+  const spans = buckets.slice(1).map(([stars], index) => {
+    const [upperStars, upperLeagues] = buckets[index] ?? [stars, []];
+    return reservedWidth(upperLeagues.length) + 2 * starGap(upperStars - stars);
+  });
+  const total = spans.reduce((sum, span) => sum + span, 0);
+  const lowestUpperMax = 100 - (total - (spans.at(-1) ?? 0));
+
+  return spans.length > 0 && lowestUpperMax <= 1 ? 90 / total : 1;
+}
+
 export function calculateBasketInputScore(leagues: LeagueData[]): void {
   const buckets = new Map<number, LeagueData[]>();
   leagues.forEach((league) => {
@@ -34,6 +54,7 @@ export function calculateBasketInputScore(leagues: LeagueData[]): void {
 
   const sortedBuckets = [...buckets.entries()].toSorted((a, b) => b[0] - a[0]);
   const K = sortedBuckets.length;
+  const scale = basketScale(sortedBuckets);
 
   const bucketBoundaries: { max: number; min: number }[] = [];
 
@@ -48,24 +69,22 @@ export function calculateBasketInputScore(leagues: LeagueData[]): void {
       if (i < K) {
         const nextStars = sortedBuckets[i][0];
         const starDiff = stars - nextStars;
-        gap = Math.max(1, starDiff * 5);
+        gap = starGap(starDiff) * scale;
       } else {
         gap = 0;
       }
-      const spacePerLeague = Math.max(0.1, 10 / countInBucket);
-      const reservedSpace = Math.max(5, countInBucket * spacePerLeague);
+      const reservedSpace = reservedWidth(countInBucket) * scale;
       BucketMin = BucketMax - reservedSpace - gap;
     } else {
       const prevBucketMin = bucketBoundaries[i - 2].min;
       const prevStars = sortedBuckets[i - 2][0];
       const starDiff = prevStars - stars;
 
-      gap = Math.max(1, starDiff * 5);
+      gap = starGap(starDiff) * scale;
 
       BucketMax = prevBucketMin - gap;
 
-      const spacePerLeague = Math.max(0.1, 10 / countInBucket);
-      const reservedSpace = Math.max(5, countInBucket * spacePerLeague);
+      const reservedSpace = reservedWidth(countInBucket) * scale;
 
       if (i === K) {
         const minInputScoreForLastBucket = countInBucket > 50 ? 7 : countInBucket > 20 ? 5 : 4;
@@ -85,7 +104,7 @@ export function calculateBasketInputScore(leagues: LeagueData[]): void {
       } else {
         const nextStars = sortedBuckets[i][0];
         const nextStarDiff = stars - nextStars;
-        const nextGap = Math.max(1, nextStarDiff * 5);
+        const nextGap = starGap(nextStarDiff) * scale;
         BucketMin = BucketMax - reservedSpace - nextGap;
       }
     }
@@ -95,23 +114,7 @@ export function calculateBasketInputScore(leagues: LeagueData[]): void {
         ? Math.min(BucketMin, BucketMax - 0.001)
         : Math.max(1, Math.min(BucketMin, BucketMax - 0.001));
 
-    if (
-      isNaN(BucketMax) ||
-      isNaN(BucketMin) ||
-      isNaN(actualBucketMin) ||
-      BucketMax <= actualBucketMin
-    ) {
-      console.error(
-        `Invalid bucket boundaries for stars ${stars}: BucketMax=${BucketMax}, BucketMin=${BucketMin}, actualBucketMin=${actualBucketMin}`
-      );
-      const fallbackMax = 100 - (i - 1) * 10;
-      const fallbackMin = Math.max(1, fallbackMax - 10);
-      BucketMax = fallbackMax;
-      const safeActualBucketMin = fallbackMin;
-      bucketBoundaries.push({ max: BucketMax, min: safeActualBucketMin });
-    } else {
-      bucketBoundaries.push({ max: BucketMax, min: actualBucketMin });
-    }
+    bucketBoundaries.push({ max: BucketMax, min: actualBucketMin });
 
     bucketLeagues.sort((a, b) => (a.rank || 0) - (b.rank || 0));
 
