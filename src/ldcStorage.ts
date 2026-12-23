@@ -49,11 +49,12 @@ interface SaveTarget {
   auditAction: string;
   key: string;
   put: (data: unknown) => Promise<void>;
+  read: () => Promise<unknown>;
   removeStale: () => Promise<void>;
 }
 
 /** Saves to IndexedDB and localStorage. False when the next load would not return `data`. */
-async function saveToBoth(data: unknown, { auditAction, key, put, removeStale }: SaveTarget) {
+async function saveToBoth(data: unknown, { auditAction, key, put, read, removeStale }: SaveTarget) {
   const hasDb = typeof indexedDB !== 'undefined';
   let isInDb = false;
   if (hasDb) {
@@ -80,7 +81,12 @@ async function saveToBoth(data: unknown, { auditAction, key, put, removeStale }:
     return true;
   } catch (error) {
     console.warn(`[LDC] Dexie delete failed (${key})`, error);
-    return false;
+  }
+  // A database that cannot be read either is skipped by the next load.
+  try {
+    return !(await read());
+  } catch {
+    return true;
   }
 }
 
@@ -89,6 +95,7 @@ export async function saveMappings(mappings: unknown) {
     auditAction: 'ldc_mappings_save_error',
     key: LDC_MAPPINGS_KEY,
     put: saveLdcMappingsDb,
+    read: loadLdcMappingsDb,
     removeStale: deleteLdcMappingsDb
   });
 }
@@ -98,6 +105,7 @@ export async function saveSettings(data: unknown) {
     auditAction: 'ldc_save_error',
     key: LDC_SETTINGS_KEY,
     put: saveLdcSettingsDb,
+    read: loadLdcSettingsDb,
     removeStale: deleteLdcSettingsDb
   });
 }

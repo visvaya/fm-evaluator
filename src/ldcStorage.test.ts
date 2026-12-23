@@ -54,6 +54,7 @@ describe('ldcStorage', () => {
   it('reports a save that the next load would not return', async () => {
     vi.mocked(saveLdcSettingsDb).mockRejectedValue(new Error('quota'));
     vi.mocked(deleteLdcSettingsDb).mockRejectedValue(new Error('closed'));
+    vi.mocked(loadLdcSettingsDb).mockResolvedValue({});
 
     await expect(saveSettings({})).resolves.toBe(false);
   });
@@ -71,5 +72,14 @@ describe('ldcStorage', () => {
     getItem.mockReturnValue('{broken');
 
     await expect(loadSettings()).resolves.toBe('{broken');
+  });
+
+  it('counts the localStorage copy when the database cannot be opened at all', async () => {
+    const closed = new Error('closed');
+    vi.mocked(saveLdcSettingsDb).mockRejectedValue(closed);
+    vi.mocked(deleteLdcSettingsDb).mockRejectedValue(closed);
+    vi.mocked(loadLdcSettingsDb).mockRejectedValue(closed);
+
+    await expect(saveSettings({})).resolves.toBe(true);
   });
 });
