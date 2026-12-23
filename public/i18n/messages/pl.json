@@ -185,6 +185,8 @@
     "ldc_reset_confirm_title": "Reset ustawień LDC",
     "ldc_reset_mappings_msg": "Czy chcesz usunąć wprowadzone ręcznie lub zmapowane ligi? Wybierz \"OK\", aby usunąć, lub \"Anuluj\", aby je zachować.",
     "ldc_reset_mappings_title": "Mapowania i ligi własne",
+    "ldc_save_failed_msg": "Przeglądarka nie mogła zapisać ustawień LDC. Zmiany działają teraz, ale znikną po przeładowaniu strony. Wyeksportuj ustawienia, żeby je zachować.",
+    "ldc_save_failed_title": "Nie zapisano ustawień LDC",
     "ldc_template_delete": "Usuń",
     "ldc_template_delete_confirm_msg": "Usunąć szablon „{name}”? Tego nie można cofnąć.",
     "ldc_template_delete_confirm_title": "Usuń szablon",

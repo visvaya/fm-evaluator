@@ -185,6 +185,8 @@
     "ldc_reset_confirm_title": "Reset LDC settings",
     "ldc_reset_mappings_msg": "Do you want to remove manually added or mapped leagues? Choose \"OK\" to remove them or \"Cancel\" to keep them.",
     "ldc_reset_mappings_title": "Mappings and custom leagues",
+    "ldc_save_failed_msg": "The browser could not store the LDC settings. The changes work now but will be lost after a reload. Export the settings to keep them.",
+    "ldc_save_failed_title": "LDC settings not saved",
     "ldc_template_delete": "Delete",
     "ldc_template_delete_confirm_msg": "Delete the template \"{name}\"? This cannot be undone.",
     "ldc_template_delete_confirm_title": "Delete template",

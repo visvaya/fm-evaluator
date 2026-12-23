@@ -3,16 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ldcStorage', () => ({
   loadSettings: vi.fn(() => Promise.resolve(null)),
-  saveSettings: vi.fn(() => Promise.resolve())
+  saveSettings: vi.fn(() => Promise.resolve(true))
 }));
 
-import { loadSettings as loadLdcStoredSettings } from '@/ldcStorage';
+import {
+  loadSettings as loadLdcStoredSettings,
+  saveSettings as saveLdcStoredSettings
+} from '@/ldcStorage';
 
-import { loadPersistedLdcSettings } from './ldcPersistence';
+import { loadPersistedLdcSettings, savePersistedLdcSettings } from './ldcPersistence';
 
 describe('loadPersistedLdcSettings', () => {
   beforeEach(() => {
-    vi.stubGlobal('indexedDB', {});
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
     vi.stubGlobal('addAudit', vi.fn());
   });
 
@@ -54,5 +58,12 @@ describe('loadPersistedLdcSettings', () => {
 
     expect(setItem).toHaveBeenCalledWith('fm-evaluator-ldc-unreadable', JSON.stringify(stored));
     expect(onUnreadable).toHaveBeenCalled();
+  });
+  it('tells the user when the settings could not be saved', async () => {
+    vi.mocked(saveLdcStoredSettings).mockResolvedValueOnce(false);
+
+    await savePersistedLdcSettings();
+
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('ldc_save_failed');
   });
 });
