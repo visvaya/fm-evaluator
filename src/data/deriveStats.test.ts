@@ -83,6 +83,30 @@ describe('deriveProcessorStats', () => {
     expect(player['PAdj Pres A']).toBe('12.50');
     expect(player['Team Poss']).toBe('60%');
   });
+
+  it('computes Save Efficiency from the save types, not from the save percentage', () => {
+    const player: Record<string, unknown> = {
+      Mins: '90',
+      Conc: '1',
+      Svh: '1',
+      Svt: '1',
+      Svp: '2',
+      statistic_goals_conceded: '1',
+      statistic_saves_held: '1',
+      statistic_saves_tipped: '1',
+      statistic_saves_parried: '2'
+    };
+
+    deriveProcessorStats({
+      cleanValue,
+      defaultPossession: 50,
+      getTeamPossession: () => null,
+      player
+    });
+
+    expect(player['Sv %']).toBe('80.0');
+    expect(player['Save Efficiency']).toBe('1.75');
+  });
 });
 
 describe('deriveProcessorStats on a merged player', () => {

@@ -151,7 +151,6 @@ export function deriveProcessorStats({
     const totalShotsFaced = totalSaves + conc;
     if (totalShotsFaced > 0) {
       player['Sv %'] = ((totalSaves / totalShotsFaced) * 100).toFixed(2);
-      player['Save Efficiency'] = player['Sv %']; // Fallback
     }
   }
 
