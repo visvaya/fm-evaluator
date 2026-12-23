@@ -239,7 +239,7 @@ describe('isSkippedStat – rates without attempts', () => {
   const rates = [
     ...new Set(
       [...configured, 'Cr C/A'].filter((name) =>
-        /%|C\/A|\/Shot|Tck Qual|Save Efficiency/.test(name)
+        /%|C\/A|\/Shot|Tck Qual|Tck R|Save Efficiency/.test(name)
       )
     )
   ];

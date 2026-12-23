@@ -64,6 +64,7 @@ const RATE_ATTEMPTS: Record<string, readonly string[]> = {
   'Shts In %': SHOTS,
   'Sv %': ['Svh', 'Svt', 'Svp', 'Conc'],
   'Tck Qual': ['Tck A'],
+  'Tck R': ['Tck A'],
   'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
 };
 
