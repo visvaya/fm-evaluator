@@ -10,15 +10,12 @@ import {
   calculateBasketInputScore,
   calculateSimpleInputScore,
   computeLDC,
-  filterPlayersByLDC,
   findClubLeagues,
   getLDCForLeague,
   getLDCForLeagueRaw,
-  getLDCTooltip,
   getPlayerLeagueMultiplier,
   loadLeagueMappings,
   parseLDCCSV,
-  removeLeagueMapping,
   restoreOriginalStats,
   saveLeagueMappings
 } from './ldc';
@@ -391,21 +388,8 @@ describe('ldc', () => {
   });
 
   // -----------------------------------------------------------------------
-  // Filtering & Tooltip
+  // Club leagues
   // -----------------------------------------------------------------------
-
-  describe('filterPlayersByLDC', () => {
-    it('should return all players when disabled', () => {
-      ldcSettings.enabled = false;
-      const players = [{ Division: 'A' }, { Division: 'B' }];
-      expect(filterPlayersByLDC(players)).toHaveLength(2);
-    });
-
-    it('should return all players when no bounds set', () => {
-      const players = [{ Division: 'A' }, { Division: 'B' }];
-      expect(filterPlayersByLDC(players)).toHaveLength(2);
-    });
-  });
 
   describe('findClubLeagues', () => {
     it('reads club leagues from the shared player runtime seam', () => {
@@ -432,28 +416,6 @@ describe('ldc', () => {
       ldcCache.set('Premier League\u001FAnglia', 0.8);
 
       expect(getLDCForLeagueRaw('Premier League', 'Egipt')).toBe(1);
-    });
-  });
-
-  describe('getLDCTooltip', () => {
-    it('should return empty when disabled', () => {
-      ldcSettings.enabled = false;
-      expect(getLDCTooltip('Gls', {})).toBe('');
-    });
-
-    it('should return tooltip when original exists', () => {
-      const player = {
-        Gls: '5.00',
-        Gls_ldc_multiplier: 0.5,
-        Gls_original: 10
-      };
-      const tip = getLDCTooltip('Gls', player);
-      expect(tip).toContain('10.00');
-      expect(tip).toContain('5.00');
-    });
-
-    it('should return empty when no original exists', () => {
-      expect(getLDCTooltip('Gls', { Gls: 10 })).toBe('');
     });
   });
 
@@ -667,17 +629,6 @@ describe('ldc', () => {
         );
       }
       expect(Math.min(...scores.flat())).toBeGreaterThan(0);
-    });
-  });
-
-  describe('removeLeagueMapping', () => {
-    it('should remove mapping and persist', () => {
-      ldcMappingState.cache = {
-        A: { name: 'B', nation: '' },
-        C: { name: 'D', nation: '' }
-      };
-      removeLeagueMapping('A');
-      expect(ldcMappingState.cache).toEqual({ C: { name: 'D', nation: '' } });
     });
   });
 });

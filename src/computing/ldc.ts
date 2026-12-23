@@ -221,7 +221,6 @@ function cacheMultipliers(leagues: readonly LeagueData[]): void {
 // Re-exported legacy helpers kept here for backward-compatible LDC imports
 // ---------------------------------------------------------------------------
 export {
-  filterPlayersByLDC,
   findClubLeagues,
   getLDCForLeague,
   getLDCForLeagueRaw,
@@ -236,8 +235,7 @@ export {
   ensureLdcMappingsLoadedAsync,
   loadLeagueMappings,
   normalizeLeagueMappings,
-  removeLeagueMapping,
   rollbackMappingsTransaction,
   saveLeagueMappings
 } from './ldcMappings';
-export { applyLDCToStats, getLDCTooltip, restoreOriginalStats } from './ldcStatApplication';
+export { applyLDCToStats, restoreOriginalStats } from './ldcStatApplication';

@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-delete, fp/no-mutation */
+/* eslint-disable fp/no-mutation */
 
 import { errorText } from '@/utils/errorText';
 
@@ -253,12 +253,6 @@ export function loadLeagueMappings(): LeagueMappings {
     ldcMappingState.cache = {};
   }
   return ldcMappingState.cache || {};
-}
-
-export function removeLeagueMapping(source: LdcLeagueReference | string): void {
-  const mappings = loadLeagueMappings();
-  delete mappings[createLeagueIdentityKey(source)];
-  saveLeagueMappings(mappings);
 }
 
 const mappingsTransaction: { active: boolean; backup: LeagueMappings | null } = {
