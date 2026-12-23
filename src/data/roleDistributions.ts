@@ -27,7 +27,7 @@ export function ensureRoleDistributions({
   let cachedPool: Record<string, unknown>[] | undefined;
   const pool = () =>
     (cachedPool ??= mergedData.filter(
-      (player: Record<string, unknown>): player is Record<string, unknown> =>
+      (player: Record<string, unknown> & { Mins?: unknown }): player is Record<string, unknown> =>
         isInRoleGroup(player, role) &&
         (threshold === null || (cleanValue(player.Mins) ?? 0) >= threshold)
     ));

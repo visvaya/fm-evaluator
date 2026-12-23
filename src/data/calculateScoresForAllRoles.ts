@@ -34,7 +34,7 @@ export function calculateScoresForAllRolesData({
   const allScoresMap = new Map<any, ScoreEntry[]>();
 
   for (let i = 0; i < mergedData.length; i++) {
-    const p: Record<string, unknown> = mergedData[i];
+    const p: Record<string, unknown> & { Mins?: unknown; UID?: unknown } = mergedData[i];
     const uid = p.UID;
     const playerScores: ScoreEntry[] = [];
 

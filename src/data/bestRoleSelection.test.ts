@@ -123,7 +123,7 @@ describe('bestRoleSelection', () => {
       roleScoresMap
     });
 
-    expect(roleScoresMap.get('a')?.[0].totalScore).toBe(20);
+    expect(roleScoresMap.get('a')?.[0]?.totalScore).toBe(20);
   });
 
   it('builds best-role details with tied roles', () => {

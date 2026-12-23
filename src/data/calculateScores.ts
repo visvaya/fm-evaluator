@@ -120,7 +120,7 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       : mergedData.filter((player: Record<string, unknown>) => isInRoleGroup(player, position));
 
   const ownBestRoles = new Map<unknown, string | undefined>(
-    mergedData.map((player: Record<string, unknown>) => [
+    mergedData.map((player: { UID?: unknown }) => [
       player,
       playerBestRoles?.get(player.UID)?.role.split('/')[0]
     ])

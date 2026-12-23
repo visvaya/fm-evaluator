@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { defaultSettings } from '../config/settingsModel';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { deriveProcessorStats } from './deriveStats';
@@ -132,7 +133,7 @@ describe('deriveProcessorStats', () => {
 
     useSettingsStore.getState().applySettings({ penaltyXGFactor: 1 });
     derive(player);
-    useSettingsStore.getState().resetSettings();
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
 
     expect(player['NP-xG/90']).toBe('0.50');
     expect(player['NP-Gls-NP-xG/90']).toBe('1.50');
