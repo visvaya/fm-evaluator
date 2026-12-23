@@ -1,5 +1,5 @@
 {
-  "total": 636,
+  "total": 631,
   "byCode": {
     "TS18046": 1,
     "TS18047": 42,
@@ -7,7 +7,7 @@
     "TS18049": 6,
     "TS2322": 35,
     "TS2339": 3,
-    "TS2345": 53,
+    "TS2345": 49,
     "TS2349": 1,
     "TS2375": 9,
     "TS2379": 4,
@@ -19,7 +19,7 @@
     "TS2564": 8,
     "TS2722": 1,
     "TS2769": 3,
-    "TS4111": 167,
+    "TS4111": 166,
     "TS4114": 2,
     "TS7006": 36,
     "TS7017": 9,
@@ -144,7 +144,6 @@
     "src/ui/header.test.ts": 1,
     "src/ui/healthCheck.ts": 2,
     "src/ui/ldcModalImportExport.ts": 2,
-    "src/ui/offlineIndicator.ts": 5,
     "src/ui/pagination.test.ts": 15,
     "src/ui/possessionClubList.test.ts": 1,
     "src/ui/possessionModal.ts": 1,

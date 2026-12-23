@@ -54,6 +54,13 @@ export interface UIStateRecord {
   updatedAt: number;
 }
 
+/** Values held outside the database. Each one joins the backup only when its row is missing. */
+export interface BackupCopies {
+  ldcMappings?: unknown;
+  ldcSettings?: unknown;
+  uiState?: unknown;
+}
+
 interface BackupSnapshot {
   createdAt: number;
   tables: {
@@ -74,6 +81,15 @@ const DB_VERSION = 5;
 const BROADCAST_CHANNEL = 'fm-evaluator-dexie';
 const broadcastChannel =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(BROADCAST_CHANNEL);
+
+type DbEventHandler = (message: {
+  at: number;
+  event: string;
+  payload?: PrimitiveMap | undefined;
+}) => void;
+
+// A channel does not deliver to itself, so subscribers in this tab are called directly.
+const localHandlers = new Set<DbEventHandler>();
 
 class AppDatabase extends Dexie {
   audit!: Table<AuditEntry, number>;
@@ -129,8 +145,10 @@ function decodePayload(encoded: string): unknown {
 }
 
 function emitDbEvent(event: string, payload?: PrimitiveMap) {
-  if (!broadcastChannel) return;
-  broadcastChannel.postMessage({ at: Date.now(), event, payload, source: 'dexie' });
+  const message = { at: Date.now(), event, payload, source: 'dexie' };
+  // Queued, so that a failing subscriber cannot fail the write that reports here.
+  localHandlers.forEach((handler) => queueMicrotask(() => handler(message)));
+  broadcastChannel?.postMessage(message);
 }
 
 function encodePayload(input: object): string {
@@ -156,16 +174,35 @@ export async function clearAll() {
   emitDbEvent('db.cleared');
 }
 
-export async function createDbBackup(label?: string): Promise<BackupRecord> {
+const withCopy = <Row extends { id: string }>(rows: Row[], copy: unknown, row: Row): Row[] =>
+  copy === undefined || rows.some(({ id }) => id === row.id) ? rows : [...rows, row];
+
+export async function createDbBackup(
+  label?: string,
+  copies: BackupCopies = {}
+): Promise<BackupRecord> {
+  const createdAt = Date.now();
   const snapshot: BackupSnapshot = {
-    createdAt: Date.now(),
+    createdAt,
     tables: {
       audit: await db.audit.toArray(),
       files: await db.files.toArray(),
-      ldcMappings: await db.ldcMappings.toArray(),
-      ldcSettings: await db.ldcSettings.toArray(),
+      ldcMappings: withCopy(await db.ldcMappings.toArray(), copies.ldcMappings, {
+        id: 'mappings',
+        mappings: copies.ldcMappings,
+        updatedAt: createdAt
+      }),
+      ldcSettings: withCopy(await db.ldcSettings.toArray(), copies.ldcSettings, {
+        data: copies.ldcSettings,
+        id: 'ldc',
+        updatedAt: createdAt
+      }),
       settings: await db.settings.toArray(),
-      uiState: await db.uiState.toArray()
+      uiState: withCopy(await db.uiState.toArray(), copies.uiState, {
+        data: copies.uiState,
+        id: 'ui',
+        updatedAt: createdAt
+      })
     },
     version: DB_VERSION
   };
@@ -324,14 +361,15 @@ export async function saveUIStateDb(data: any) {
   emitDbEvent('uiState.updated');
 }
 
-export function subscribeToDbEvents(
-  handler: (payload: { at: number; event: string; payload?: PrimitiveMap }) => void
-) {
-  if (!broadcastChannel) return () => {};
+export function subscribeToDbEvents(handler: DbEventHandler) {
+  localHandlers.add(handler);
   const listener = (event: MessageEvent) => {
     if (event.data?.source !== 'dexie') return;
     handler(event.data);
   };
-  broadcastChannel.addEventListener('message', listener);
-  return () => broadcastChannel.removeEventListener('message', listener);
+  broadcastChannel?.addEventListener('message', listener);
+  return () => {
+    localHandlers.delete(handler);
+    broadcastChannel?.removeEventListener('message', listener);
+  };
 }

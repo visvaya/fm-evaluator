@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+import { NetworkBanner } from '@/components/NetworkBanner';
 import {
   applyServiceWorkerUpdate,
   buildDiagnosticsSnapshot,
@@ -22,6 +23,7 @@ import {
   useDiagnosticsStore
 } from '@/features/diagnostics/runtimeDiagnostics';
 import { useUiText } from '@/hooks/useUiText';
+import { getLocale } from '@/i18n';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 
 const vitalOrder = ['cls', 'fcp', 'lcp', 'ttfb'] as const;
@@ -81,6 +83,7 @@ export function DiagnosticsShell() {
 
   return (
     <>
+      <NetworkBanner />
       <aside
         ref={panelRef}
         id="diagnostics-panel"
@@ -114,9 +117,6 @@ export function DiagnosticsShell() {
                   ? getProfileDetails(profileReport, serviceWorkerHealth, tabRole)
                   : 'Brak danych profilu runtime.'}
               </div>
-            </div>
-            <div id="network-banner" aria-live="polite">
-              <div id="network-banner-text" />
             </div>
           </div>
 
@@ -189,8 +189,8 @@ export function DiagnosticsShell() {
                   >
                     <span className="min-w-0 truncate">
                       {backup.label
-                        ? `${backup.label} (${new Date(backup.createdAt).toLocaleString('pl-PL')})`
-                        : `Backup #${backup.id} (${new Date(backup.createdAt).toLocaleString('pl-PL')})`}
+                        ? `${backup.label} (${new Date(backup.createdAt).toLocaleString(getLocale())})`
+                        : `Backup #${backup.id} (${new Date(backup.createdAt).toLocaleString(getLocale())})`}
                     </span>
                     <button
                       type="button"
