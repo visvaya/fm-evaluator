@@ -83,6 +83,26 @@ function releaseNameClaim(name: string, claimedNames: string[]): void {
   fileNamesInImport.delete(name);
 }
 
+/**
+ * Of the files refused by name, those whose content no loaded or running import holds: only they can
+ * be retried without loading the same players twice. A file that cannot be checked is left out.
+ */
+async function withNewContent(files: readonly File[], metaHelper: FileMetaHelper): Promise<File[]> {
+  const verdicts = await Promise.all(
+    files.map(async (file) => {
+      try {
+        return !(await metaHelper.isDuplicateOrClaim(file, loadedFiles));
+      } catch (error) {
+        console.warn('[FileMeta] Duplicate check failed', error);
+        return false;
+      }
+    })
+  );
+  // Claimed only so that two copies of one content do not both pass.
+  files.forEach((file) => metaHelper.releaseClaim(file));
+  return files.filter((_file, index) => verdicts[index]);
+}
+
 export function retryFailedFiles() {
   if (!failedFiles || failedFiles.length === 0) return;
   void handleFiles(failedFiles, true);
@@ -98,6 +118,8 @@ export async function handleFiles(files: FileList | File[] | null, force = false
   let processedCount = 0;
   const errors: string[] = [];
   const refusalMessages: string[] = [];
+  const nameRefusals: { file: File; message: string }[] = [];
+  const retryableRefusals: string[] = [];
   let retryableErrors: string[] = [];
   failedFiles = []; // Reset at start to capture duplicates
   const claimedFileNames: string[] = [];
@@ -163,6 +185,8 @@ export async function handleFiles(files: FileList | File[] | null, force = false
         } as const;
 
         if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
+        if (reason === 'duplicate-name')
+          nameRefusals.push({ file, message: duplicateMessages[reason] });
         refusalMessages.push(duplicateMessages[reason]);
         updateUIState('error', refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
@@ -170,6 +194,18 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     });
     const newFiles = preflight.newFiles;
     admittedFiles = newFiles;
+    if (metaHelper && nameRefusals.length > 0) {
+      const retryable = await withNewContent(
+        nameRefusals.map(({ file }) => file),
+        metaHelper
+      );
+      failedFiles.push(...retryable);
+      retryableRefusals.push(
+        ...nameRefusals.filter(({ file }) => retryable.includes(file)).map(({ message }) => message)
+      );
+      // Posted again, now that the retry is known.
+      updateUIState('error', refusalMessages.join('<br>'));
+    }
     // Every file was refused; the status set by the refusals stays.
     if (newFiles.length === 0) return;
 
@@ -257,7 +293,10 @@ export async function handleFiles(files: FileList | File[] | null, force = false
 
     // Keep preflight refusals and retryable and non-retryable errors visible in the final import
     // status, which replaces the error status even when another file in the selection imported.
-    addPendingImportNotices(refusalMessages, retryableErrors);
+    addPendingImportNotices(
+      refusalMessages.filter((message) => !retryableRefusals.includes(message)),
+      [...retryableErrors, ...retryableRefusals]
+    );
     noticesAdded = true;
 
     // Check if file languages differ from interface language

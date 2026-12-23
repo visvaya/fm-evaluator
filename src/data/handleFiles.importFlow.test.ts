@@ -216,7 +216,7 @@ describe('handleFiles import flow', () => {
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
     const recordFile = vi.fn().mockResolvedValue(undefined);
-    const isDuplicateOrClaim = vi.fn().mockResolvedValue(false);
+    const isDuplicateOrClaim = vi.fn((file: File) => Promise.resolve(file === duplicate));
     (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
       isDuplicateOrClaim,
       recordFile,

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,9 @@ vi.mock('../lib/legacyActionBridge', () => ({
 // longer than the default test timeout, so the import is warmed once with its own hook timeout.
 const MODULE_IMPORT_TIMEOUT_MS = 60_000;
 
+const html = (name: string, body = '') =>
+  new File([`<table>${body}</table>`], name, { type: 'text/html' });
+
 describe('handleFiles', () => {
   beforeAll(async () => {
     await import('./handleFiles');
@@ -113,6 +117,7 @@ describe('handleFiles', () => {
     processorMock.fileStack = [];
     processorMock.parseHTML = vi.fn().mockResolvedValue({});
     processorMock.stats = [];
+    Reflect.deleteProperty(window, 'fileMetaHelper');
     document.body.innerHTML = `
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
     `;
@@ -375,6 +380,57 @@ describe('handleFiles', () => {
     expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
       true
     );
+    expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
+  });
+
+  /** A loaded `report.html`, with the real content checks installed. */
+  async function loadReport() {
+    const { createFileMetaHelper } = await import('../uploadMeta');
+    Object.assign(window, { fileMetaHelper: createFileMetaHelper() });
+    processorMock.fileStack = [
+      { file: html('report.html', 'loaded'), name: 'report.html', type: 'attr' }
+    ];
+  }
+
+  it('offers retry for a file refused by name whose content is not loaded', async () => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+    const changed = html('report.html', 'changed');
+
+    await module.handleFiles([changed]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({ canRetry: true, kind: 'error' });
+    module.retryFailedFiles();
+    await vi.waitFor(() => expect(processImportedFilesBatchMock).toHaveBeenCalled());
+    expect(processImportedFilesBatchMock.mock.calls[0]?.[0]).toMatchObject({ files: [changed] });
+  });
+
+  it('keeps that retry in the final status when another file is imported', async () => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { takePendingImportNotices } = await import('../lib/importNotices');
+
+    await module.handleFiles([html('report.html', 'changed'), html('other.html', 'other')]);
+
+    expect(takePendingImportNotices().canRetry).toBe(true);
+  });
+
+  it.each([
+    ['the loaded file', [html('report.html', 'loaded')]],
+    ['also selected under another name', [html('report.html', 'new'), html('copy.html', 'new')]]
+  ])('does not offer retry when the refused content is %s', async (_case, files) => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { takePendingImportNotices } = await import('../lib/importNotices');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles(files);
+    processImportedFilesBatchMock.mockClear();
+    module.retryFailedFiles();
+
+    expect(useTableStore.getState().importStatus.canRetry).toBe(false);
+    expect(takePendingImportNotices().canRetry).toBe(false);
     expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
   });
 });

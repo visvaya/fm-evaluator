@@ -40,12 +40,13 @@ describe('file meta helper content claims', () => {
     const helper = createFileMetaHelper();
     const first = new File(['<table>late</table>'], 'first.html', { type: 'text/html' });
     const copy = new File(['<table>late</table>'], 'copy.html', { type: 'text/html' });
-    const loaded: File[] = [];
-    await helper.isDuplicateOrClaim(first, () => loaded);
+    await helper.isDuplicateOrClaim(first, () => []);
 
-    const verdict = helper.isDuplicateOrClaim(copy, () => loaded);
-    loaded.push(first);
-    helper.releaseClaim(first);
+    // The first run ends between the two reads: the list is the old one and the claim is gone.
+    const verdict = helper.isDuplicateOrClaim(copy, () => {
+      helper.releaseClaim(first);
+      return [];
+    });
 
     expect(await verdict).toBe(true);
   });
