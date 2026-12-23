@@ -11,8 +11,6 @@ vi.mock('./db', () => ({
 }));
 
 const STATE_KEY = 'fm24-evaluator-state-v1';
-const SETTINGS_KEY = 'fm24-evaluator-settings-v1';
-const POSSESSION_KEY = 'fm24-evaluator-possession-v1';
 const REMEMBER_LANG_KEY = 'fm24-evaluator-remember-language-choice';
 
 describe('storage/state', () => {
@@ -82,18 +80,34 @@ describe('storage/state', () => {
   });
 
   describe('clearAllState', () => {
-    it('should remove all state keys from localStorage', async () => {
-      localStorage.setItem(STATE_KEY, 'x');
-      localStorage.setItem(SETTINGS_KEY, 'y');
-      localStorage.setItem(POSSESSION_KEY, 'z');
-      localStorage.setItem(REMEMBER_LANG_KEY, 'true');
+    it('should remove every app-owned web storage key and keep foreign ones', async () => {
+      const localKeys = [
+        STATE_KEY,
+        REMEMBER_LANG_KEY,
+        'fm24-evaluator-settings-v1',
+        'fm24-evaluator-possession-v1',
+        'fm24-evaluator-ldc-v1', // gitleaks:allow (localStorage key name, not a secret)
+        'fm24-evaluator-ldc-mappings-v1',
+        'fm24-evaluator-file-language-choice',
+        'fm24-evaluator-ui-locale',
+        'fm-evaluator-ui-locale',
+        'fm-feature-flags',
+        'fm.webVitalsMode',
+        'fm.diagnosticsPanel.visible',
+        'fm_ocr_areas',
+        'fm_ocr_settings',
+        'structureHash_abc123'
+      ];
+      const sessionKeys = ['bulkFormatSettings', 'fm24-evaluator-file-language-choice'];
+      localKeys.forEach((key) => localStorage.setItem(key, 'x'));
+      sessionKeys.forEach((key) => sessionStorage.setItem(key, 'x'));
+      localStorage.setItem('unrelated', 'keep');
 
       await clearAllState();
 
-      expect(localStorage.getItem(STATE_KEY)).toBeNull();
-      expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
-      expect(localStorage.getItem(POSSESSION_KEY)).toBeNull();
-      expect(localStorage.getItem(REMEMBER_LANG_KEY)).toBeNull();
+      expect(localKeys.filter((key) => localStorage.getItem(key) !== null)).toEqual([]);
+      expect(sessionKeys.filter((key) => sessionStorage.getItem(key) !== null)).toEqual([]);
+      expect(localStorage.getItem('unrelated')).toBe('keep');
     });
   });
 });

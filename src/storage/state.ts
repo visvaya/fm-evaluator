@@ -14,15 +14,28 @@ interface UIState {
 }
 
 const STATE_KEY = 'fm24-evaluator-state-v1';
-const SETTINGS_KEY = 'fm24-evaluator-settings-v1';
-const POSSESSION_KEY = 'fm24-evaluator-possession-v1';
-const REMEMBER_LANG_KEY = 'fm24-evaluator-remember-language-choice';
+
+// Every key this app writes to web storage starts with one of these; Hard Reset removes them all.
+// A new key needs one of these prefixes or an entry here.
+const APP_STORAGE_PREFIXES = [
+  'fm24-evaluator-',
+  'fm-evaluator-',
+  'fm-feature-flags',
+  'fm.',
+  'fm_ocr_',
+  'structureHash_',
+  'bulkFormatSettings'
+];
+
+function removeAppKeys(storage: Storage) {
+  Object.keys(storage)
+    .filter((key) => APP_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    .forEach((key) => storage.removeItem(key));
+}
 
 export function clearAllState() {
-  localStorage.removeItem(STATE_KEY);
-  localStorage.removeItem(SETTINGS_KEY);
-  localStorage.removeItem(POSSESSION_KEY);
-  localStorage.removeItem(REMEMBER_LANG_KEY);
+  removeAppKeys(localStorage);
+  removeAppKeys(sessionStorage);
   return clearDb();
 }
 
