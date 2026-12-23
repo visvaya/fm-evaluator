@@ -110,6 +110,16 @@ describe('calculateScoresData', () => {
     vi.clearAllMocks();
   });
 
+  it('drops distributions cached by an earlier run', () => {
+    const statDistributionCache = new Map([['GK', {}]]);
+    const filterDistributionCache = new Map([['GK', {}]]);
+
+    calculateScoresData(makeParams({ filterDistributionCache, statDistributionCache }));
+
+    expect(statDistributionCache.size).toBe(0);
+    expect(filterDistributionCache.size).toBe(0);
+  });
+
   // ── guard: empty position ─────────────────────────────────────────────────
 
   it('returns empty calculatedScores for empty position', () => {

@@ -84,6 +84,10 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
     applyLDCToStats(mergedDatum);
   }
 
+  // Settings, LDC or possession may have changed the values behind the distributions.
+  statDistributionCache.clear();
+  filterDistributionCache.clear();
+
   let actualPosition = position;
   let bestRoleMap = null;
   let playerBestRoles = null;
