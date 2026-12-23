@@ -65,16 +65,8 @@ function oversizedFile(name: string): File {
   return file;
 }
 
-const { MockDataTransfer, processorMock } = vi.hoisted(() => {
-  class MockDataTransferImpl {
-    private addedFiles: File[] = [];
-    items = { add: (file: File) => this.addedFiles.push(file) };
-    get files() {
-      return this.addedFiles;
-    }
-  }
+const { processorMock } = vi.hoisted(() => {
   return {
-    MockDataTransfer: MockDataTransferImpl,
     processorMock: {
       attributes: [] as unknown[],
       detectedFileLanguages: [] as string[],
@@ -121,7 +113,6 @@ describe('handleFiles import flow', () => {
     processorMock.mergedData = [];
     processorMock.parseHTML = vi.fn().mockResolvedValue({ type: 'attr' });
     processorMock.stats = [];
-    vi.stubGlobal('DataTransfer', MockDataTransfer);
     document.body.innerHTML = `
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
     `;
@@ -246,30 +237,59 @@ describe('handleFiles import flow', () => {
     });
   });
 
-  it('refuses a file whose import of the same name is still running', async () => {
+  it('starts a second selection only after the running one ends and refuses a loaded name', async () => {
     const first = new File(['<table></table>'], 'players.html', { type: 'text/html' });
     const again = new File(['<table></table>'], 'players.html', { type: 'text/html' });
+    const other = new File(['<table></table>'], 'other.html', { type: 'text/html' });
     const firstParse = Promise.withResolvers<unknown>();
     processorMock.parseHTML = vi
       .fn()
-      .mockImplementationOnce(() => firstParse.promise)
-      .mockResolvedValue({ type: 'attr' });
+      .mockImplementation(async (_html, _type, _append, file?: File) => {
+        if (file === first) await firstParse.promise;
+        processorMock.fileStack = [{ file, name: file?.name }, ...processorMock.fileStack];
+        return { type: 'attr' };
+      });
     (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
     const { handleFiles, useTableStore } = await loadImportFlow();
 
     const firstRun = handleFiles([first]);
+    const secondRun = handleFiles([again, other]);
     await vi.waitFor(() => {
       expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
     });
-    await handleFiles([again]);
+    firstParse.resolve(undefined);
+    await Promise.all([firstRun, secondRun]);
 
-    expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    expect(processorMock.parseHTML.mock.calls.map((call) => call[3] as unknown)).toEqual([
+      first,
+      other
+    ]);
+    // The second run sees the first file as loaded, so it appends instead of replacing it.
+    expect(processorMock.parseHTML.mock.calls[1]?.[2]).toBe(true);
     expect(useTableStore.getState().importStatus).toMatchObject({
       details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
-      kind: 'error'
+      kind: 'success'
     });
-    firstParse.resolve({ type: 'attr' });
-    await firstRun;
+  });
+
+  it('imports every picked file when the caller clears its live list', async () => {
+    const picked = [
+      new File(['<table>a</table>'], 'a.html', { type: 'text/html' }),
+      new File(['<table>b</table>'], 'b.html', { type: 'text/html' })
+    ];
+    (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
+      isDuplicateOrClaim: vi.fn().mockResolvedValue(false),
+      recordFile: vi.fn().mockResolvedValue(undefined),
+      releaseClaim: vi.fn()
+    };
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles } = await loadImportFlow();
+
+    const run = handleFiles(picked);
+    picked.length = 0;
+    await run;
+
+    expect(processorMock.parseHTML).toHaveBeenCalledTimes(2);
   });
 
   it('imports a file again once its earlier import of the same name has ended', async () => {
