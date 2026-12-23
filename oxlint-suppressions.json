@@ -1668,13 +1668,13 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 37
+      "count": 35
     },
     "typescript/no-unsafe-argument": {
       "count": 7
     },
     "typescript/no-unsafe-assignment": {
-      "count": 44
+      "count": 42
     },
     "typescript/no-unsafe-call": {
       "count": 13

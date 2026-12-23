@@ -216,7 +216,7 @@ export async function parseHTMLWithNewSystemData(
 
     const headerModal = new window.HeaderMappingModal();
     const headerFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-    const modalPromise = headerModal.show(
+    const userMappings = await headerModal.show(
       allHeadersToMap,
       schemaRegistry,
       headers,
@@ -224,14 +224,6 @@ export async function parseHTMLWithNewSystemData(
       columnMap,
       headerFileName
     );
-    const timeoutPromise = new Promise<any>((resolve) => {
-      setTimeout(() => {
-        console.warn('[DataProcessor] Header mapping modal timeout - using empty mappings');
-        resolve({});
-      }, 30000);
-    });
-
-    const userMappings = await Promise.race([modalPromise, timeoutPromise]);
 
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
@@ -443,21 +435,13 @@ export async function parseHTMLWithNewSystemData(
 
       const formatModal = new (window as any).FormatVerificationModal();
       const formatFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-      const modalPromise = formatModal.show(
+      const userChoices = await formatModal.show(
         formatContext,
         fileData.slice(0, 10),
         fileQueueLength,
         formatFileName,
         showOptionalModal
       );
-      const timeoutPromise = new Promise<any>((resolve) => {
-        setTimeout(() => {
-          console.warn('[DataProcessor] Format verification modal timeout - using defaults');
-          resolve(null);
-        }, 30000);
-      });
-
-      const userChoices = await Promise.race([modalPromise, timeoutPromise]);
 
       if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 

@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import './goldenLegacyGlobals';
+import { processor } from './dataProcessor';
+
+const PUBLIC_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'public');
+const HTML =
+  '<table><tr><th>UID</th><th>Name</th><th>Pace</th></tr>' +
+  '<tr><td>1</td><td>Player</td><td>12</td></tr></table>';
+
+function load(name: string, html = HTML): Promise<unknown> {
+  return processor.parseHTML(html, null, false, new File([html], name));
+}
+
+// A dialog that stays open until the test answers it.
+function stubModal(globalName: 'FormatVerificationModal' | 'HeaderMappingModal') {
+  const { promise: answer, resolve } = Promise.withResolvers<unknown>();
+  const { promise: shown, resolve: markShown } = Promise.withResolvers<void>();
+  const show = vi.fn(() => {
+    markShown();
+    return answer;
+  });
+  vi.stubGlobal(globalName, function Modal() {
+    return { show };
+  });
+  return { resolve, show, shown };
+}
+
+function setConfidence(confidence: number) {
+  vi.spyOn(processor.formatInspector, 'analyze').mockReturnValue({
+    confidence,
+    decimalSeparator: '.'
+  });
+}
+
+describe('parse dialogs', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async (input: string) => {
+      const body = await readFile(path.join(PUBLIC_DIR, input), 'utf8');
+      return new Response(body, { headers: { 'Content-Type': 'application/json' }, status: 200 });
+    });
+    localStorage.clear();
+    processor.fileStack = [];
+    processor.forgetBulkFormatSettings();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps waiting for a slow answer in the header dialog', async () => {
+    const modal = stubModal('HeaderMappingModal');
+    const html = HTML.replace('Pace', 'Unknown column');
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const parsed = load('slow.html', html);
+    await modal.shown;
+    await vi.advanceTimersByTimeAsync(60_000);
+    modal.resolve({ 2: 'attribute_pace' });
+    await parsed;
+
+    expect(processor.fileStack).toMatchObject([{ columnMap: { 2: 'attribute_pace' } }]);
+  });
+
+  it('keeps waiting for a slow answer in the format dialog', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.5);
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const parsed = load('slow.html');
+    await modal.shown;
+    await vi.advanceTimersByTimeAsync(60_000);
+    modal.resolve({ decimalSeparator: '.' });
+
+    await expect(parsed).resolves.toMatchObject({ rowCount: 1 });
+  });
+});
