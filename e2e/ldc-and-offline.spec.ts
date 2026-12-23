@@ -236,7 +236,7 @@ test.describe('LDC Flow', () => {
     const countryCheckbox = missingPanel.locator('.ldc-country-checkbox').first();
     await countryCheckbox.check();
 
-    await expect(page.locator('#ldc-selected-count')).toContainText('1 zaznaczonych');
+    await expect(page.locator('#ldc-selected-count')).toContainText('1 zaznaczona');
     await expect(page.locator('#ldc-add-selected-btn')).toBeVisible();
     await expect(page.locator('#ldc-match-selected-btn')).toBeVisible();
 
