@@ -601,6 +601,19 @@ describe('ldc', () => {
       expect(getLDCForLeagueRaw('LigaPro Bet593 Serie C', 'Ekwador')).toBe(1);
     });
 
+    it('keeps a listed league when another name of its group gets a mapping', () => {
+      const [serieA, serieB] = ldcSettings.leagues;
+
+      addLeagueMapping(
+        { name: 'LigaPro Bet593 Serie C', nation: 'Ekwador' },
+        { name: 'LigaPro Bet593 Serie B', nation: 'Ekwador' }
+      );
+
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie A', 'Ekwador')).toBe(serieA?.multiplier);
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie C', 'Ekwador')).toBe(serieB?.multiplier);
+      expect(getLDCForLeagueRaw('LigaPro Bet593 Serie D', 'Ekwador')).toBe(serieB?.multiplier);
+    });
+
     it('resolves a mapping target or base league by its exact name', () => {
       expect(
         resolveMappingTargetLeague(

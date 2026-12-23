@@ -78,6 +78,11 @@ export function findPlayerLeague<T>(
   leagueNation: string
 ): T | undefined {
   const mappedTarget = getMappingTarget(mappings, leagueName, leagueNation);
+  const ownKey = createLeagueIdentityKey(leagueName, leagueNation);
+  const listed = index.get(ownKey);
+  // A mapping borrowed from another name of the group never moves a league that is listed itself.
+  if (mappedTarget && !mappings[ownKey] && listed !== undefined) return listed;
+
   const searchName = mappedTarget
     ? getMappingTargetName(mappedTarget) || leagueName
     : autoMapLeague(leagueName) || leagueName;
