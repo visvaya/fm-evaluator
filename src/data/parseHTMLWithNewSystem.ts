@@ -15,6 +15,12 @@ import { normalizeHeader } from './normalizeHeader';
 
 const moneyParser = new CurrencyParser();
 
+interface ParseSchemaRegistry {
+  get: (schemaId: unknown) => { type?: unknown } | undefined;
+  getAllIds: () => string[];
+  getLegacyHeaderName: (schemaId: unknown) => null | string;
+}
+
 export interface ParseSessionState {
   bulkFormatSettings: any;
   formatContexts: Map<string, any>;
@@ -29,7 +35,7 @@ export interface ParseHTMLWithNewSystemDeps {
   languageConfigLoader: any;
   preMappedColumnMap?: any;
   progressCallback?: ((stage: string, details?: any) => void) | null;
-  schemaRegistry: any;
+  schemaRegistry: ParseSchemaRegistry;
   sessionState: ParseSessionState;
   smartHeaderMapper: any;
   universalParser: any;
@@ -534,15 +540,20 @@ export async function parseHTMLWithNewSystemData(
 
   await Promise.all(parsingPromises);
 
-  // English keys of the mapped columns. A localized header equal to one of them (Polish "Str" is
-  // Long Shots, English "Str" is Strength) is not written, so it cannot overwrite that column.
+  // A localized header equal to the English key of another field (Polish "Str" is Long Shots,
+  // English "Str" is Strength) is not written, so it cannot pose as that field.
   const legacyNames = new Map<string, null | string>(
     Object.values(columnMap).map((schemaId: string) => [
       schemaId,
-      schemaRegistry.getLegacyHeaderName(schemaId) as null | string
+      schemaRegistry.getLegacyHeaderName(schemaId)
     ])
   );
-  const canonicalKeys = new Set([...legacyNames.values()].filter(Boolean));
+  const canonicalKeys = new Set(
+    schemaRegistry
+      .getAllIds()
+      .map((schemaId) => schemaRegistry.getLegacyHeaderName(schemaId))
+      .filter(Boolean)
+  );
 
   const data: any[] = [];
   for (const [i, row] of fileData.entries()) {

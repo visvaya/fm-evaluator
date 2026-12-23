@@ -1665,25 +1665,25 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 34
+      "count": 33
     },
     "typescript/no-unsafe-argument": {
       "count": 7
     },
     "typescript/no-unsafe-assignment": {
-      "count": 42
+      "count": 40
     },
     "typescript/no-unsafe-call": {
-      "count": 13
+      "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 55
+      "count": 51
     },
     "typescript/no-unsafe-return": {
       "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 11
+      "count": 10
     },
     "unicorn/filename-case": {
       "count": 1
