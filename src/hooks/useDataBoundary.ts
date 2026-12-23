@@ -111,7 +111,7 @@ export const useDataBoundary = () => {
       } catch (error) {
         console.error('[DataBoundary] handleFiles failed:', error);
         setImportStatus({
-          canRetry: true,
+          canRetry: false,
           details: [error instanceof Error ? error.message : String(error)],
           kind: 'error',
           message: t('file_processing_failed')

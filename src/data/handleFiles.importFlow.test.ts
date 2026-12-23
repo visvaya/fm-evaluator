@@ -466,6 +466,7 @@ describe('handleFiles import flow', () => {
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: true,
+      retryFiles: [broken],
       details: ['broken.html: parse failed'],
       kind: 'success',
       message: translate('imported_player_rows', 'ui', { count: 1 })

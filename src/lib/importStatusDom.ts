@@ -2,6 +2,8 @@ export type ImportStatusKind = 'error' | 'idle' | 'info' | 'processing' | 'succe
 
 export interface ImportStatusState {
   canRetry: boolean;
+  /** What the retry offered by this status imports again. */
+  retryFiles?: readonly File[];
   details: string[];
   kind: ImportStatusKind;
   message: string;

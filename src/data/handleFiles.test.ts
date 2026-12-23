@@ -358,7 +358,8 @@ describe('handleFiles', () => {
 
     expect(takePendingImportNotices()).toEqual({
       canRetry: true,
-      notices: [error]
+      notices: [error],
+      retryFiles: [rejected]
     });
   });
 
@@ -386,10 +387,12 @@ describe('handleFiles', () => {
   /** A loaded `report.html`, with the real content checks installed. */
   async function loadReport() {
     const { createFileMetaHelper } = await import('../uploadMeta');
-    Object.assign(window, { fileMetaHelper: createFileMetaHelper() });
+    const fileMetaHelper = createFileMetaHelper();
+    Object.assign(window, { fileMetaHelper });
     processorMock.fileStack = [
       { file: html('report.html', 'loaded'), name: 'report.html', type: 'attr' }
     ];
+    return fileMetaHelper;
   }
 
   it('offers retry for a file refused by name whose content is not loaded', async () => {
@@ -445,5 +448,37 @@ describe('handleFiles', () => {
     vi.restoreAllMocks();
 
     expect(useTableStore.getState().importStatus.canRetry).toBe(false);
+  });
+
+  it('retries the files of the status that offers it, not of the latest selection', async () => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { continueImportFlowProcessing } = await import('../lib/importFlowBridge');
+    Object.assign(processorMock, { mergeData: vi.fn(), mergedData: [{ Name: 'Player', UID: 1 }] });
+    const changed = html('report.html', 'changed');
+    // The first run's final status waits, as it does behind the language choice.
+    await module.handleFiles([changed, html('other.html', 'other')]);
+    await module.handleFiles([
+      new File([new Uint8Array(IMPORT_LIMITS.importFileSizeBytes + 1)], 'huge.html')
+    ]);
+    processImportedFilesBatchMock.mockClear();
+
+    continueImportFlowProcessing();
+    module.retryFailedFiles();
+
+    await vi.waitFor(() => expect(processImportedFilesBatchMock).toHaveBeenCalled());
+    expect(processImportedFilesBatchMock.mock.calls[0]?.[0]).toMatchObject({ files: [changed] });
+  });
+
+  it('keeps the claim of a file that another run is still importing', async () => {
+    const fileMetaHelper = await loadReport();
+    const running = html('report.html', 'running');
+    await fileMetaHelper.isDuplicateOrClaim(running, () => []);
+    const module = await import('./handleFiles');
+
+    await module.handleFiles([running]);
+
+    const copy = html('copy.html', 'running');
+    expect(await fileMetaHelper.isDuplicateOrClaim(copy, () => [])).toBe(true);
   });
 });

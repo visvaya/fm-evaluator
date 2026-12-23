@@ -49,7 +49,7 @@ function t(key: string, params?: Record<string, number | string>): string {
 function finalizeImportedData() {
   const state = useTableStore.getState();
   const mergeMode = state.mergeMode === 'merge';
-  const { canRetry, notices: pendingNotices } = takePendingImportNotices();
+  const { notices: pendingNotices, ...retry } = takePendingImportNotices();
 
   processor.mergeData(mergeMode);
   processor.calculatedScores = [];
@@ -62,7 +62,7 @@ function finalizeImportedData() {
   if (mergedPlayers.length === 0) {
     clearPlayerRuntimeRows();
     state.setImportStatus({
-      canRetry,
+      ...retry,
       details: pendingNotices,
       kind: 'error',
       message: t('no_player_data_after_import')
@@ -71,7 +71,7 @@ function finalizeImportedData() {
   }
 
   state.setImportStatus({
-    canRetry,
+    ...retry,
     details: [...pendingNotices, ...describeCutCells(processor.fileStack)],
     kind: 'success',
     message: t('imported_player_rows', { count: mergedPlayers.length })
@@ -82,7 +82,7 @@ function finalizeImportedData() {
     runImportedAnalysis(state.currentEngine, state.currentPosition).length === 0
   ) {
     state.setImportStatus({
-      canRetry,
+      ...retry,
       details: [...pendingNotices, ...describeCutCells(processor.fileStack)],
       kind: 'info',
       message: t('analysis_zero_rows_fallback', {

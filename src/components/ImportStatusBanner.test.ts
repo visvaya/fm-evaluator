@@ -151,6 +151,7 @@ describe('ImportStatusBanner', () => {
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: true,
+      retryFiles: [broken],
       details: ['broken.html: parse failed'],
       kind: 'success',
       message: 'Imported 1 player rows.'

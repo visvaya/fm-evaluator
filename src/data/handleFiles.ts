@@ -55,7 +55,6 @@ function loadedFiles(): File[] {
 
 const FILE_SIZE_LIMIT_MIB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
 
-let failedFiles: File[] = [];
 // Names of files whose import is still running (for example waiting for a format choice). A second
 // selection of the same file counts as a duplicate until the first import ends.
 const fileNamesInImport = new Set<string>();
@@ -100,14 +99,17 @@ async function withNewContent(files: readonly File[], metaHelper: FileMetaHelper
       }
     })
   );
-  // Claimed only so that two copies of one content do not both pass.
-  files.forEach((file) => metaHelper.releaseClaim(file));
-  return files.filter((_file, index) => verdicts[index]);
+  // Claimed only so that two copies of one content do not both pass. A refused file claimed nothing
+  // here: a claim under it belongs to another run.
+  const fresh = files.filter((_file, index) => verdicts[index]);
+  fresh.forEach((file) => metaHelper.releaseClaim(file));
+  return fresh;
 }
 
+/** Imports again the files of the status that offers the retry. */
 export function retryFailedFiles() {
-  if (!failedFiles || failedFiles.length === 0) return;
-  void handleFiles(failedFiles, true);
+  const { retryFiles } = useTableStore.getState().importStatus;
+  if (retryFiles) void handleFiles([...retryFiles], true);
 }
 
 export async function handleFiles(files: FileList | File[] | null, force = false) {
@@ -123,7 +125,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
   const nameRefusals: { file: File; message: string }[] = [];
   const retryableRefusals: string[] = [];
   let retryableErrors: string[] = [];
-  failedFiles = []; // Reset at start to capture duplicates
+  const failedFiles: File[] = [];
   const claimedFileNames: string[] = [];
   const metaHelper =
     (window as unknown as { fileMetaHelper?: FileMetaHelper }).fileMetaHelper ?? null;
@@ -134,6 +136,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     if (kind === 'error') {
       useTableStore.getState().setImportStatus({
         canRetry: failedFiles.length > 0,
+        ...(failedFiles.length > 0 && { retryFiles: [...failedFiles] }),
         details: message ? message.split('<br>') : [],
         kind,
         message: 'Import completed with errors.'
@@ -297,7 +300,8 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     // status, which replaces the error status even when another file in the selection imported.
     addPendingImportNotices(
       refusalMessages.filter((message) => !retryableRefusals.includes(message)),
-      [...retryableErrors, ...retryableRefusals]
+      [...retryableErrors, ...retryableRefusals],
+      failedFiles
     );
     noticesAdded = true;
 
@@ -328,7 +332,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     // This run will not reach its final status, so its notices must not show on a later one.
     if (noticesAdded) {
       dropPendingImportNotices(refusalMessages);
-      dropPendingImportNotices(retryableErrors);
+      dropPendingImportNotices(retryableErrors, failedFiles);
     }
     console.error('[handleFiles] Unexpected error:', error);
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
