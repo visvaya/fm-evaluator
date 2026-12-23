@@ -111,7 +111,8 @@ export function calculateBasketInputScore(leagues: LeagueData[]): void {
 
     const actualBucketMin =
       i === K
-        ? Math.min(BucketMin, BucketMax - 0.001)
+        ? // A lone tier of a thousand leagues would otherwise reach zero.
+          Math.max(0.1, Math.min(BucketMin, BucketMax - 0.001))
         : Math.max(1, Math.min(BucketMin, BucketMax - 0.001));
 
     bucketBoundaries.push({ max: BucketMax, min: actualBucketMin });

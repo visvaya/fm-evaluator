@@ -651,6 +651,14 @@ describe('ldc', () => {
   });
 
   describe('basket tiers', () => {
+    it('keeps a single tier of a thousand leagues positive and in order', () => {
+      const [scores = []] = basketScoresByTier([{ count: 1000, stars: 3 }]);
+
+      expect(scores.at(-1)).toBeGreaterThan(0);
+      expect(scores).toEqual(scores.toSorted((left, right) => right - left));
+      expect(new Set(scores).size).toBe(scores.length);
+    });
+
     it.each([
       ['the built-in levels', []],
       ['two more levels above them', [5, 4.5]]
