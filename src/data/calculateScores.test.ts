@@ -81,6 +81,7 @@ import { applyLDCToStats, restoreOriginalStats } from '../computing/ldc';
 
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
 import { calculateScoresData } from './calculateScores';
+import { computeStatScore } from './computeStatScore';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -108,6 +109,23 @@ function makePlayer(name: string, mins = 500) {
 describe('calculateScoresData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('advises no purchase or scouting when nobody has a stat score', () => {
+    const noStats = {
+      missingStatCount: 1,
+      rangeStatCount: 0,
+      sD: [],
+      sScore: 0,
+      totalStatWeight: 0
+    };
+    vi.mocked(computeStatScore).mockReturnValueOnce(noStats).mockReturnValueOnce(noStats);
+
+    const { calculatedScores } = calculateScoresData(
+      makeParams({ mergedData: [makePlayer('a'), makePlayer('b')] })
+    );
+
+    expect(calculatedScores).toMatchObject([{ suggestion: 'Śledź' }, { suggestion: 'Śledź' }]);
   });
 
   it('leaves the user threshold empty when it computes the adaptive one', () => {

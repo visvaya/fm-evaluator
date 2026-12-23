@@ -264,9 +264,11 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   const pA = vA[Math.floor(vA.length * pct)] || 0;
   const pS = vS[Math.floor(vS.length * pct)] || 0;
   for (const p of calculatedScores) {
-    if (p.statScore >= pS && p.attrScore >= pA) p.suggestion = 'Kup';
-    else if (p.statScore >= pS && p.dataCategory !== 'Pełne dane') p.suggestion = 'Scoutuj';
-    else if (p.attrScore >= pA && p.statScore < pS) p.suggestion = 'Śledź';
+    // No sample, or no stat score (0), cannot meet the percentile.
+    const statMet = vS.length > 0 && p.statScore > 0 && p.statScore >= pS;
+    if (statMet && p.attrScore >= pA) p.suggestion = 'Kup';
+    else if (statMet && p.dataCategory !== 'Pełne dane') p.suggestion = 'Scoutuj';
+    else if (p.attrScore >= pA) p.suggestion = 'Śledź';
     else p.suggestion = 'Pomiń';
   }
 
