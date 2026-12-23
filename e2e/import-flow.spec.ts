@@ -131,12 +131,22 @@ test.describe('Import Flow', () => {
       return transfer;
     }, files);
     await expect(page.locator('#drop-area')).toBeVisible();
+    // A second handler of the same drop refuses the files as duplicates, if only for a moment.
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        if (document.body.textContent?.includes('Pominięto duplikat')) {
+          document.body.dataset.sawDuplicate = 'true';
+        }
+      }).observe(document.body, { characterData: true, childList: true, subtree: true });
+    });
 
-    await page.locator('#drop-area').dispatchEvent('drop', { dataTransfer });
+    // Outside #drop-area, which a second handler would not reach.
+    await page.locator('header').first().dispatchEvent('drop', { dataTransfer });
 
     await expectBothImported(page);
 
     await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
+    await expect(page.locator('body')).not.toHaveAttribute('data-saw-duplicate');
   });
 
   test('imports both files picked in the file manager', async ({ page }) => {
