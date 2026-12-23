@@ -1,3 +1,5 @@
+import { onBackdropClick } from '@/utils/backdrop';
+
 // Phase 5D: Generic modal helpers (reusable beyond LDC)
 // Extracted from main.js L9067-9120
 import { escapeHtmlAttribute } from '../utils/escapeHtmlAttribute';
@@ -80,11 +82,7 @@ export function showChoiceModal(
     });
   });
 
-  modal.addEventListener('click', (event) => {
-    if (event.target === modal) {
-      settle(onDismiss);
-    }
-  });
+  onBackdropClick(modal, () => settle(onDismiss));
 }
 
 export function showConfirmModal(
@@ -142,11 +140,7 @@ export function showModal(title: string, content: string, buttons: string): HTML
   document.body.append(modal);
 
   // Close on outside click
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      modal.remove();
-    }
-  });
+  onBackdropClick(modal, () => modal.remove());
 
   return modal;
 }

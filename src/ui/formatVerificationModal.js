@@ -1,3 +1,5 @@
+import { onBackdropClick } from '@/utils/backdrop';
+
 /**
  * FormatVerificationModal - Modal for verifying detected formats
  * Exports to: window.FormatVerificationModal
@@ -143,11 +145,7 @@ class FormatVerificationModal {
     }
 
     // Close on outside click
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        this._onCancel();
-      }
-    });
+    onBackdropClick(modal, () => this._onCancel());
   }
 
   /**

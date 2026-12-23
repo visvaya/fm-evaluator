@@ -637,4 +637,19 @@ describe('LdcModalCompat', () => {
 
     expect(useLdcStore.getState().historyIndex).toBe(to);
   });
+  it('keeps the session when a selection dragged out of the panel ends on the backdrop', () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    const backdrop = container.querySelector<HTMLDivElement>('#ldc-modal');
+
+    act(() => {
+      container
+        .querySelector('#ldc-base-league')
+        ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      backdrop?.click();
+    });
+
+    expect(useWorkspaceStore.getState().isLdcOpen).toBe(true);
+  });
 });

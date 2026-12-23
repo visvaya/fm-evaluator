@@ -25,6 +25,7 @@ import {
   openLdcImportFilePicker,
   openLdcImportMappingsFilePicker
 } from '@/ui/ldcModalImportExport';
+import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
 import { isTextEntryTarget } from '@/utils/isTextEntryTarget';
 
 import { LdcAlphaInput } from './LdcAlphaInput';
@@ -362,8 +363,9 @@ export function LdcModalCompat() {
       role="dialog"
       aria-modal="true"
       aria-hidden={!isLdcOpen}
+      onPointerDown={trackBackdropPress}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (isBackdropClick(event)) {
           handleCancel();
         }
       }}

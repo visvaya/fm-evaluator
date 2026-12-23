@@ -1,3 +1,5 @@
+import { onBackdropClick } from '@/utils/backdrop';
+
 import i18n from './i18n';
 import { setupScrollInput } from './ui/filters';
 
@@ -67,9 +69,10 @@ function bindLanguageButton() {
 function bindModalBackdropListeners() {
   // The possession dialog closes itself: it has unsaved changes to ask about.
   ['settings-modal', 'columns-modal'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) (e.currentTarget as HTMLElement).classList.add('hidden');
-    });
+    const modal = document.getElementById(id);
+    if (modal) {
+      onBackdropClick(modal, () => modal.classList.add('hidden'));
+    }
   });
 }
 

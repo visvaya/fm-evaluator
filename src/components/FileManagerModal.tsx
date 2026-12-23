@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useTableStore } from '@/store/useTableStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { fileStack } from '@/ui/fileStack';
+import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
 
 interface FileStackItem {
   cutCells?: CutCellCount[];
@@ -221,8 +222,9 @@ export function FileManagerModal() {
     <div
       data-testid="file-manager-modal-backdrop"
       className="fixed inset-0 z-[135] flex items-center justify-center bg-background/70 px-4"
+      onPointerDown={trackBackdropPress}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (isBackdropClick(event)) {
           closeFileManager();
         }
       }}

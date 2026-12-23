@@ -12,6 +12,7 @@ import { type LdcMappingTarget } from '@/config/ldcConfig';
 import { cn } from '@/lib/utils';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { showConfirmModal } from '@/ui/ldcModalHelpers';
+import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
 import { normalizeDiacritics } from '@/utils/helpers';
 
 import { LdcMappingColumnFilterPopover, LdcMappingFilterTrigger } from './LdcMappingFilters';
@@ -225,8 +226,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
   return (
     <div
       id="ldc-mappings-modal"
+      onPointerDown={trackBackdropPress}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (isBackdropClick(event)) {
           requestClose();
         }
       }}

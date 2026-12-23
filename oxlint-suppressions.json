@@ -709,7 +709,7 @@
       "count": 8
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 10
+      "count": 9
     }
   },
   "src/components/ColumnFilterPopover.test.tsx": {

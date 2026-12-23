@@ -1,3 +1,5 @@
+import { onBackdropClick } from '@/utils/backdrop';
+
 /**
  * HeaderMappingModal - Modal for mapping unmapped headers
  * Exports to: window.HeaderMappingModal
@@ -251,11 +253,7 @@ class HeaderMappingModal {
     document.querySelector('#cancel-header-btn').addEventListener('click', () => this._onCancel());
 
     // Close on outside click - check for unsaved changes first
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        this._onOutsideClick();
-      }
-    });
+    onBackdropClick(modal, () => this._onOutsideClick());
   }
 
   /**
