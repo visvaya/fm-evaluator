@@ -1,5 +1,3 @@
-import { Sparkles } from 'lucide-react';
-
 import { getRailItemsModel } from '@/features/workspace/railModel';
 import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
@@ -13,14 +11,12 @@ export function LeftRail() {
   const t = useUiText();
   const {
     activeRailSection,
-    graphicsEnabled,
     isDiagnosticsOpen,
     isFileManagerOpen,
     isLdcOpen,
     isSettingsOpen,
     openLdc,
     setActiveRailSection,
-    setGraphicsEnabled,
     toggleDiagnostics,
     toggleFileManager
   } = useWorkspaceStore();
@@ -48,9 +44,7 @@ export function LeftRail() {
         clickButton('#settings-btn');
         break;
       }
-      case 'graphics':
       case 'none': {
-        // Not rail items: the graphics toggle below has its own handler.
         break;
       }
     }
@@ -86,25 +80,6 @@ export function LeftRail() {
           </button>
         );
       })}
-
-      <div className="my-2 h-px w-8 bg-border" />
-
-      <button
-        type="button"
-        onClick={() => {
-          setActiveRailSection('graphics');
-          setGraphicsEnabled(!graphicsEnabled);
-        }}
-        className={cn(
-          'inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-transparent text-text-muted transition',
-          'hover:border-border hover:bg-surface hover:text-text-primary',
-          graphicsEnabled && 'border-positive/20 bg-positive/10 text-positive shadow-sm'
-        )}
-        aria-label={t('graphics')}
-        title={t('graphics')}
-      >
-        <Sparkles className="h-4 w-4" />
-      </button>
     </aside>
   );
 }

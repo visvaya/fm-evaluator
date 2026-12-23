@@ -4,7 +4,6 @@ import {
   Globe,
   RefreshCcw,
   Settings,
-  Sparkles,
   Stethoscope,
   Volleyball
 } from 'lucide-react';
@@ -13,7 +12,6 @@ import { ENGINE_OPTIONS, type EngineId } from '@/config/engines';
 import { ALL_ROLES } from '@/config/scoreConfig';
 import { runHardReset, useDiagnosticsStore } from '@/features/diagnostics/runtimeDiagnostics';
 import { useUiText } from '@/hooks/useUiText';
-import { cn } from '@/lib/utils';
 import { useTableStore } from '@/store/useTableStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 
@@ -22,8 +20,7 @@ import { Button } from './ui/button';
 const Header = () => {
   const t = useUiText();
   const { currentEngine, currentPosition, setEngine, setPosition } = useTableStore();
-  const { graphicsEnabled, openLdc, setGraphicsEnabled, toggleDiagnostics, toggleFileManager } =
-    useWorkspaceStore();
+  const { openLdc, toggleDiagnostics, toggleFileManager } = useWorkspaceStore();
   const tabRole = useDiagnosticsStore((state) => state.tabRole);
 
   return (
@@ -95,22 +92,6 @@ const Header = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 xl:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="default"
-            onClick={() => setGraphicsEnabled(!graphicsEnabled)}
-            className={cn(
-              'gap-2 rounded-2xl px-4',
-              graphicsEnabled &&
-                'border-positive/20 bg-positive/10 text-positive hover:bg-positive/15 hover:text-positive'
-            )}
-            aria-pressed={graphicsEnabled}
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>{graphicsEnabled ? t('graphics_enabled') : t('graphics_disabled')}</span>
-          </Button>
-
           <Button
             id="hard-reset-button"
             type="button"

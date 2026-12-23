@@ -55,7 +55,6 @@ describe('useAppShortcuts', () => {
     });
     useWorkspaceStore.setState({
       activeRailSection: 'none',
-      graphicsEnabled: true,
       isDiagnosticsOpen: false,
       isFileManagerOpen: false,
       isLdcOpen: false,
