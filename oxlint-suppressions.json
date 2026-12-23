@@ -2596,11 +2596,6 @@
       "count": 3
     }
   },
-  "src/lib/playerRowsRuntime.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "src/lib/playerRuntimeCache.ts": {
     "fp/no-let": {
       "count": 1
@@ -3956,7 +3951,7 @@
   },
   "src/ui/possessionClubList.ts": {
     "typescript/no-unsafe-assignment": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-call": {
       "count": 7
@@ -4025,16 +4020,13 @@
   },
   "src/ui/possessionModal.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
+      "count": 4
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 4
     }
   },
   "src/ui/possessionModal.ts": {
