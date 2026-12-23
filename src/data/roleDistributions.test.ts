@@ -15,6 +15,10 @@ function cleanValue(value: unknown) {
   return Number.isNaN(parsed) ? value : parsed;
 }
 
+function strikerShots(rate: number, shots: number) {
+  return { Position: 'STC', 'ShT %': rate, Shots: shots };
+}
+
 describe('ensureRoleDistributions', () => {
   it('builds and caches stat and filter distributions for a role', () => {
     const statDistributionCache = new Map();
@@ -105,5 +109,24 @@ describe('ensureRoleDistributions', () => {
 
     expect(result.statDist).toMatchObject({ 'Shot/90': { median: 2 } });
     expect(result.filterDist).toMatchObject({ 'Shot/90': { values: [1, 2] } });
+  });
+
+  it('leaves a rate without attempts out of the distributions, as scoring does', () => {
+    const statDistributionCache = new Map<string, unknown>();
+    ensureRoleDistributions({
+      cleanValue,
+      keyStats: ['ShT %'],
+      mergedData: [
+        strikerShots(0, 0),
+        strikerShots(0, 0),
+        strikerShots(40, 10),
+        strikerShots(60, 10)
+      ],
+      role: 'STC',
+      statDistributionCache,
+      threshold: null
+    });
+
+    expect(statDistributionCache.get('STC')).toEqual({ 'ShT %': { iqr: 20, median: 60 } });
   });
 });

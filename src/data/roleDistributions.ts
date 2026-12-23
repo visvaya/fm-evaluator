@@ -1,6 +1,7 @@
 /* eslint-disable sonarjs/cognitive-complexity, sonarjs/no-duplicated-branches */
 import { POSITION_FILTERS } from '../config/scoreConfig';
 
+import { isSkippedStat } from './computeStatScore';
 import { isInRoleGroup } from './roleGroup';
 
 interface EnsureRoleDistributionsArgs {
@@ -32,12 +33,14 @@ export function ensureRoleDistributions({
         (threshold === null || (cleanValue(player.Mins) ?? 0) >= threshold)
     ));
 
+  // A row that scoring skips for a stat does not shape its distribution either.
   let statDist = statDistributionCache.get(role);
   if (!statDist) {
     statDist = {};
     keyStats.forEach((key) => {
       const vals = [];
       for (const filteredDatum of pool()) {
+        if (isSkippedStat(key, filteredDatum, cleanValue)) continue;
         const v = cleanValue(filteredDatum[key]);
         if (v !== null && !isNaN(v)) {
           vals.push(v);
@@ -84,6 +87,7 @@ export function ensureRoleDistributions({
     for (const [filterKey] of Object.entries(filters)) {
       const vals = [];
       for (const filteredDatum of pool()) {
+        if (isSkippedStat(filterKey, filteredDatum, cleanValue)) continue;
         const v = cleanValue(filteredDatum[filterKey]);
         if (v !== null && !isNaN(v)) {
           vals.push(v);
