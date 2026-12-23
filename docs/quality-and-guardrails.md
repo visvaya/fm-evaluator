@@ -37,10 +37,10 @@ This document is the active source of truth for quality expectations and their e
 
 ### Package-age safety policy
 
-- New `npm` and `pnpm` package releases are not adopted until they are at least 3 days old; `minimumReleaseAge: 4320` in `pnpm-workspace.yaml` enforces this during resolution, and the Dependabot cooldown (7 days) is longer.
-- This 3-day buffer exists as a supply-chain safety guard against freshly published compromised packages.
+- New `npm` and `pnpm` package releases are not adopted until they are at least 7 days old; `minimumReleaseAge: 10080` in `pnpm-workspace.yaml` enforces this during resolution, and the Dependabot cooldown matches it (7 days).
+- This 7-day buffer exists as a supply-chain safety guard against freshly published compromised packages.
 - A critical security fix younger than that goes in through a per-package `minimumReleaseAgeExclude` entry that names the advisory and a removal date.
-- “latest” does not automatically mean “recommended”; dependency reviews should distinguish registry latest from the newest version old enough to satisfy the 3-day policy.
+- “latest” does not automatically mean “recommended”; dependency reviews should distinguish registry latest from the newest version old enough to satisfy the 7-day policy.
 
 ### Critical-path expectation
 
