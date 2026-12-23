@@ -70,7 +70,6 @@
    },
    "fileId": "sample-attributes-en.html_1767225600000",
    "thousandSeparator": ",",
-   "unknownUnits": [],
    "wageFrequencies": {
     "<Set>": [
      "weekly"
@@ -734,7 +733,6 @@
    },
    "fileId": "sample-stats-en.html_1767225600000",
    "thousandSeparator": ",",
-   "unknownUnits": [],
    "wageFrequencies": {
     "<Set>": []
    }

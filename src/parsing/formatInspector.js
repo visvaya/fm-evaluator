@@ -41,10 +41,9 @@ class FormatInspector {
    * @param columnMap - Map of column index to schema ID
    * @param schemaRegistry - Schema registry instance
    * @param fileId - Unique file identifier
-   * @param languageConfig - Language configuration
    * @returns FormatContext object
    */
-  analyze(fileData, columnMap, schemaRegistry, fileId, languageConfig = {}) {
+  analyze(fileData, columnMap, schemaRegistry, fileId) {
     const sample = this.smartSample(fileData, columnMap, schemaRegistry);
     const cells = (matches) => this.columnCells(fileData, columnMap, schemaRegistry, matches);
     const numbers = cells((schema) => NUMERIC_TYPES.has(schema.type));
@@ -58,7 +57,6 @@ class FormatInspector {
       distanceUnits: this.detectDistanceUnits(sample),
       fileId: fileId, // Per-file identifier
       thousandSeparator,
-      unknownUnits: this.scanForUnknownUnits(sample, languageConfig),
       wageFrequencies: this.detectWageFrequencies(cells((schema) => schema.supportsFrequency))
     };
 
@@ -304,61 +302,6 @@ class FormatInspector {
         .replaceAll(/[^\d.-]/g, '')
     );
     return !isNaN(num);
-  }
-
-  /**
-   * Scan for unknown units
-   * @param sample - Sample data
-   * @param languageConfig - Language configuration
-   * @returns Array of unknown unit objects
-   */
-  scanForUnknownUnits(sample, languageConfig) {
-    const knownUnits = new Set();
-    const multipliers = languageConfig.multipliers || {};
-
-    // Add known multipliers
-    for (const key of Object.keys(multipliers)) {
-      knownUnits.add(key.toLowerCase());
-    }
-
-    // Add known distance units
-    knownUnits.add('km');
-    knownUnits.add('m');
-    knownUnits.add('mi');
-    knownUnits.add('yd');
-
-    // Add known frequency units
-    knownUnits.add('p/w');
-    knownUnits.add('p/m');
-    knownUnits.add('p/a');
-    knownUnits.add('weekly');
-    knownUnits.add('monthly');
-    knownUnits.add('yearly');
-
-    const unknownUnits = new Map();
-
-    for (const item of sample) {
-      const str = String(item.value);
-      // Extract potential unit tokens (short, < 5 chars, alphanumeric)
-      const tokens = str.match(/\b[a-z]{1,4}\b/gi);
-
-      if (tokens) {
-        for (const token of tokens) {
-          const lowerToken = token.toLowerCase();
-          if (!knownUnits.has(lowerToken) && !unknownUnits.has(lowerToken)) {
-            unknownUnits.set(lowerToken, {
-              count: 1,
-              example: str,
-              unit: lowerToken
-            });
-          } else if (unknownUnits.has(lowerToken)) {
-            unknownUnits.get(lowerToken).count++;
-          }
-        }
-      }
-    }
-
-    return [...unknownUnits.values()];
   }
 
   /**

@@ -19,7 +19,7 @@ describe('FormatVerificationModal', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the file name and detected units as text, not markup', async () => {
+  it('renders the file name and wage periods as text, not markup', async () => {
     const { FormatVerificationModal } = window as unknown as {
       FormatVerificationModal: FormatVerificationModalCtor;
     };
@@ -27,7 +27,6 @@ describe('FormatVerificationModal', () => {
       decimalSeparator: '.',
       fileId: `${HOSTILE}_123`,
       thousandSeparator: ',',
-      unknownUnits: [{ example: `12 ${HOSTILE}`, unit: HOSTILE }],
       wageFrequencies: new Set([HOSTILE])
     });
 
@@ -35,7 +34,6 @@ describe('FormatVerificationModal', () => {
     expect(root).not.toBeNull();
     expect(root?.querySelector('[data-injected]')).toBeNull();
     expect(root?.textContent).toContain(HOSTILE);
-    expect(root?.textContent).toContain(`12 ${HOSTILE}`);
 
     document.querySelector<HTMLButtonElement>('#cancel-btn')?.click();
     await expect(choice).resolves.toBeNull();

@@ -22,7 +22,6 @@ export interface FormatContext {
   distanceUnits: Set<string>;
   fileId: string;
   thousandSeparator: null | string;
-  unknownUnits: { count: number; example: string; unit: string }[];
   wageFrequencies: Set<string>;
 }
 
@@ -38,7 +37,6 @@ export interface LanguageConfig {
 export interface NormalizationConfig {
   targetDistanceUnit?: 'km' | 'm' | 'mi' | 'yd';
   targetWageFrequency?: 'monthly' | 'weekly' | 'yearly';
-  unknownUnitMultipliers?: Record<string, number>;
 }
 
 export interface ParseResult {

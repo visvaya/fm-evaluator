@@ -42,12 +42,10 @@ describe('NormalizationConfig', () => {
     it('should override defaults from settings', () => {
       const config = NormalizationConfig.fromSettings({
         targetDistanceUnit: 'mi',
-        targetWageFrequency: 'monthly',
-        unknownUnitMultipliers: { foo: 2 }
+        targetWageFrequency: 'monthly'
       });
       expect(config.targetWageFrequency).toBe('monthly');
       expect(config.targetDistanceUnit).toBe('mi');
-      expect(config.unknownUnitMultipliers.foo).toBe(2);
     });
 
     it('should use defaults when settings is empty', () => {
@@ -117,20 +115,6 @@ describe('NormalizationConfig', () => {
     it('should convert km→mi when target is mi', () => {
       const config = NormalizationConfig.fromSettings({ targetDistanceUnit: 'mi' });
       expect(config.getDistanceMultiplier('km')).toBeCloseTo(1 / 1.60934, 3);
-    });
-  });
-
-  describe('getUnknownUnitMultiplier', () => {
-    it('should return null for undefined unit', () => {
-      const config = new NormalizationConfig();
-      expect(config.getUnknownUnitMultiplier('foo')).toBeNull();
-    });
-
-    it('should return multiplier for configured unit', () => {
-      const config = NormalizationConfig.fromSettings({
-        unknownUnitMultipliers: { foo: 3.5 }
-      });
-      expect(config.getUnknownUnitMultiplier('foo')).toBe(3.5);
     });
   });
 });
@@ -428,6 +412,11 @@ describe('FormatInspector.analyze', () => {
     ['DD/MM', '25/6/2000']
   ])('detects the %s date order from any row', (format, date) => {
     expect(analyze({ basic_dob: date }).dateFormat.format).toBe(format);
+  });
+
+  it('asks nothing about the letters of a wage period', () => {
+    const context = analyze({}, { basic_wage: '1,700 \u20AC p/a' });
+    expect(context).not.toHaveProperty('unknownUnits');
   });
 
   it('finds a second wage period after the first rows', () => {

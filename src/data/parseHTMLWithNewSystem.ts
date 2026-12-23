@@ -373,13 +373,7 @@ export async function parseHTMLWithNewSystemData(
   } else {
     updateProgress('analyzing', { rowCount: fileData.length, stage: 'format_analysis' });
     console.log(`[DataProcessor] Analyzing format for ${fileData.length} rows...`);
-    formatContext = formatInspector.analyze(
-      fileData,
-      columnMap,
-      schemaRegistry,
-      fileId,
-      languageConfig
-    );
+    formatContext = formatInspector.analyze(fileData, columnMap, schemaRegistry, fileId);
     console.log(
       `[DataProcessor] Format analysis complete. Confidence: ${formatContext.confidence}`
     );
@@ -414,11 +408,6 @@ export async function parseHTMLWithNewSystemData(
       shouldShowModal = true;
       skipFormatModal = false;
       console.log('[DataProcessor] Mixed wage frequencies detected - showing modal');
-    }
-    if (formatContext.unknownUnits && formatContext.unknownUnits.length > 0) {
-      shouldShowModal = true;
-      skipFormatModal = false;
-      console.log('[DataProcessor] Unknown units detected - showing modal');
     }
     if (
       !shouldShowModal &&

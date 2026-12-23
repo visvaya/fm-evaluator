@@ -88,8 +88,7 @@ describe('worker parseBatch in the node environment', () => {
   it('rebuilds the plain normalisation config and normalises wages to yearly', () => {
     const plain = {
       targetDistanceUnit: 'km',
-      targetWageFrequency: 'yearly',
-      unknownUnitMultipliers: {}
+      targetWageFrequency: 'yearly'
     };
     expect(batch(['£1,700 p/a', '£100 p/w'], WAGE, { normalizationConfig: plain })).toEqual([
       { value: 1700 },

@@ -1,17 +1,10 @@
 /**
- * NormalizationConfig - Configuration for normalizing wages, distances, and unknown units
+ * NormalizationConfig - Configuration for normalizing wages and distances
  */
 export class NormalizationConfig {
   targetDistanceUnit = 'km';
 
   targetWageFrequency = 'yearly';
-
-  constructor() {
-    // Default configuration
-    // yearly, monthly, weekly
-    // km, m, mi, yd
-    this.unknownUnitMultipliers = {}; // unit -> multiplier
-  }
 
   /**
    * Create from user settings
@@ -27,10 +20,6 @@ export class NormalizationConfig {
 
     if (settings.targetDistanceUnit) {
       config.targetDistanceUnit = settings.targetDistanceUnit;
-    }
-
-    if (settings.unknownUnitMultipliers) {
-      config.unknownUnitMultipliers = { ...settings.unknownUnitMultipliers };
     }
 
     return config;
@@ -54,14 +43,6 @@ export class NormalizationConfig {
     const toTarget = 1 / (toKm[this.targetDistanceUnit] || 1);
 
     return fromKm * toTarget;
-  }
-  /**
-   * Get unknown unit multiplier
-   * @param unit - Unknown unit identifier
-   * @returns Multiplier or null if not defined
-   */
-  getUnknownUnitMultiplier(unit) {
-    return this.unknownUnitMultipliers[unit] || null;
   }
   /**
    * Get wage frequency multiplier

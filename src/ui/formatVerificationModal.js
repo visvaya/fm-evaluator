@@ -109,34 +109,6 @@ class FormatVerificationModal {
                     `
                         : ''
                     }
-                    
-                    ${
-                      formatContext.unknownUnits && formatContext.unknownUnits.length > 0
-                        ? `
-                        <div class="format-item">
-                            <label class="block font-semibold mb-2 text-ink">Nieznane jednostki:</label>
-                            <div class="space-y-2">
-                                ${formatContext.unknownUnits
-                                  .map(
-                                    (unit, idx) => `
-                                    <div class="p-2 border-2 border-ink">
-                                        <div class="font-semibold text-ink">${esc(String(unit.unit))}</div>
-                                        <div class="text-xs text-gray-600 font-mono">Przykład: ${esc(String(unit.example))}</div>
-                                        <select id="unknown-unit-${idx}" class="input-paper w-full p-1 mt-1">
-                                            <option value="ignore">Ignoruj</option>
-                                            <option value="1000">Tysiące (x1000)</option>
-                                            <option value="1000000">Miliony (x1000000)</option>
-                                            <option value="custom">Ręczny mnożnik</option>
-                                        </select>
-                                    </div>
-                                `
-                                  )
-                                  .join('')}
-                            </div>
-                        </div>
-                    `
-                        : ''
-                    }
                 </div>
                 
                 <div class="mt-6 flex justify-end space-x-3">
@@ -231,22 +203,8 @@ class FormatVerificationModal {
       },
       decimalSeparator: document.querySelector('#decimal-separator').value,
       targetWageFrequency: document.querySelector('#target-wage-frequency')?.value || 'yearly',
-      thousandSeparator: document.querySelector('#thousand-separator').value || null,
-      unknownUnitMultipliers: {}
+      thousandSeparator: document.querySelector('#thousand-separator').value || null
     };
-
-    // Collect unknown unit multipliers
-    const unknownUnits = this.modalElement.querySelectorAll('[id^="unknown-unit-"]');
-    unknownUnits.forEach((select, idx) => {
-      const value = select.value;
-      if (value !== 'ignore') {
-        const unit = this.modalElement
-          .querySelector(`#unknown-unit-${idx}`)
-          .closest('.p-2')
-          .querySelector('.font-semibold').textContent;
-        choices.unknownUnitMultipliers[unit] = value === 'custom' ? 1 : parseFloat(value);
-      }
-    });
 
     this._hideModal();
     if (this.resolveCallback) {

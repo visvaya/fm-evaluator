@@ -1717,7 +1717,7 @@
       "count": 1
     },
     "no-console": {
-      "count": 40
+      "count": 39
     },
     "no-restricted-globals": {
       "count": 15
@@ -1753,7 +1753,7 @@
       "count": 13
     },
     "typescript/no-unsafe-member-access": {
-      "count": 57
+      "count": 55
     },
     "typescript/no-unsafe-return": {
       "count": 2
@@ -3005,9 +3005,6 @@
     },
     "max-depth": {
       "count": 3
-    },
-    "max-params": {
-      "count": 1
     },
     "no-restricted-globals": {
       "count": 2

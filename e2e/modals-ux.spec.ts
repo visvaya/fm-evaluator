@@ -88,8 +88,7 @@ test.describe('Modals UX', () => {
   });
 
   test('should support cancel all from format verification modal', async ({ page }) => {
-    // Create a mock file with ambiguous format (unknown units) to force modal
-    // Using a SHORT unit 'xyz' that satisfies FormatInspector regex /\b[a-zA-Z]{1,4}\b/
+    // Two wage cells alone give the format detection too little to be sure, which forces the modal
     // Adding UID to avoid missing column errors
     const ambiguousHtml = `
       <!-- unique_test_run_${Date.now()} -->
