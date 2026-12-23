@@ -141,7 +141,7 @@ export function setupPossessionModalFocusTrap(): void {
           activePossessionTrap = null;
         },
         onEscape: () => {
-          modal.classList.add('hidden');
+          document.querySelector<HTMLButtonElement>('#possession-close-x')?.click();
         },
         returnFocus: true
       });

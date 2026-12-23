@@ -75,7 +75,6 @@ export function bindPossessionModalListeners(): void {
 
   const globalDefaultInput = document.querySelector<HTMLInputElement>('#possession-default-value');
   if (globalDefaultInput) {
-    globalDefaultInput.value = String(useSettingsStore.getState().settings.defaultPossession || 50);
     globalDefaultInput.addEventListener('change', (e) => {
       let val = parseInt((e.target as HTMLInputElement).value, 10);
       if (isNaN(val)) val = 50;
@@ -215,7 +214,8 @@ export function bindPossessionModalListeners(): void {
     }
   });
 
-  document.querySelector('#possession-close')?.addEventListener('click', () => {
+  // Every way out except Save: ask, then restore what the dialog showed when it opened.
+  const closeWithoutSaving = () => {
     if (hasUnsavedPossessionChanges()) {
       if (!confirm('Masz niezapisane zmiany. Czy na pewno chcesz je porzucić?')) return;
       if (proc && initialPossessionSnapshot) {
@@ -223,12 +223,13 @@ export function bindPossessionModalListeners(): void {
         proc.teamPossessionMap.clear();
         Object.entries(initial.map).forEach(([key, val]) => proc.teamPossessionMap.set(key, val));
         useSettingsStore.getState().applySettings({ defaultPossession: initial.defaultPossession });
-        const di = document.querySelector<HTMLInputElement>('#possession-default-value');
-        if (di) di.value = String(initial.defaultPossession);
+        showDefaultPossession();
       }
     }
     document.querySelector('#possession-modal')?.classList.add('hidden');
-  });
+  };
+
+  document.querySelector('#possession-close')?.addEventListener('click', closeWithoutSaving);
 
   document.querySelector('#possession-save')?.addEventListener('click', () => {
     persistUIState();
@@ -243,9 +244,7 @@ export function bindPossessionModalListeners(): void {
     }
   });
 
-  document.querySelector('#possession-close-x')?.addEventListener('click', () => {
-    document.querySelector('#possession-modal')?.classList.add('hidden');
-  });
+  document.querySelector('#possession-close-x')?.addEventListener('click', closeWithoutSaving);
 
   document.querySelector('#possession-btn')?.addEventListener('click', () => {
     if (!hasActivePlayerRows()) {
@@ -257,8 +256,15 @@ export function bindPossessionModalListeners(): void {
 
   const possessionModal = document.querySelector('#possession-modal');
   possessionModal?.addEventListener('click', (e) => {
-    if (e.target === possessionModal) possessionModal.classList.add('hidden');
+    if (e.target === possessionModal) closeWithoutSaving();
   });
+}
+
+function showDefaultPossession(): void {
+  const input = document.querySelector<HTMLInputElement>('#possession-default-value');
+  if (input) {
+    input.value = String(useSettingsStore.getState().settings.defaultPossession || 50);
+  }
 }
 
 export function openPossessionModal(): void {
@@ -266,6 +272,8 @@ export function openPossessionModal(): void {
   if (!modal) return;
 
   initialPossessionSnapshot = getPossessionSnapshot();
+  // Settings load after the listeners bind, so the field is filled on every open.
+  showDefaultPossession();
   const hasAreas = loadOCRAreas();
   const changeBtn = document.querySelector('#change-ocr-areas');
   if (changeBtn) {

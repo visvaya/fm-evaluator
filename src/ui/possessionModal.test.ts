@@ -55,7 +55,7 @@ import { useTableStore } from '@/store/useTableStore';
 import { saveSettings } from '../storage/db';
 
 import { renderPossessionClubList } from './possessionClubList';
-import { bindPossessionModalListeners } from './possessionModal';
+import { bindPossessionModalListeners, openPossessionModal } from './possessionModal';
 
 describe('possessionModal', () => {
   beforeEach(() => {
@@ -84,6 +84,45 @@ describe('possessionModal', () => {
     document.querySelector<HTMLButtonElement>('#possession-save')?.click();
 
     expect(saveSettings).toHaveBeenCalledWith(expect.objectContaining({ defaultPossession: 62 }));
+  });
+
+  it.each(['#possession-close', '#possession-close-x', '#possession-modal'])(
+    'restores the default possession when closed without saving (%s)',
+    (target) => {
+      document.body.innerHTML = `
+        <div id="possession-modal" class="hidden">
+          <input id="possession-default-value" />
+          <button id="possession-close"></button>
+          <button id="possession-close-x"></button>
+          <div id="possession-club-list"></div>
+        </div>`;
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      useSettingsStore.getState().applySettings({ defaultPossession: 62 });
+      bindPossessionModalListeners();
+      openPossessionModal();
+      const input = document.querySelector<HTMLInputElement>('#possession-default-value');
+      if (!input) throw new Error('default possession input is missing');
+      input.value = '70';
+      input.dispatchEvent(new Event('change'));
+
+      document.querySelector<HTMLElement>(target)?.click();
+
+      expect(useSettingsStore.getState().settings.defaultPossession).toBe(62);
+      expect(document.querySelector('#possession-modal')?.classList.contains('hidden')).toBe(true);
+    }
+  );
+
+  it('shows the current default possession when the dialog opens', () => {
+    document.body.innerHTML = `
+      <div id="possession-modal" class="hidden">
+        <input id="possession-default-value" />
+        <div id="possession-club-list"></div>
+      </div>`;
+    useSettingsStore.getState().applySettings({ defaultPossession: 64 });
+
+    openPossessionModal();
+
+    expect(document.querySelector<HTMLInputElement>('#possession-default-value')?.value).toBe('64');
   });
 
   it('renders clubs from shared runtime rows before analysis', () => {
