@@ -1122,7 +1122,7 @@
   },
   "src/data/bestRoleSelection.ts": {
     "typescript/no-explicit-any": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
@@ -1213,10 +1213,10 @@
       "count": 13
     },
     "typescript/no-unsafe-argument": {
-      "count": 9
+      "count": 8
     },
     "typescript/no-unsafe-assignment": {
-      "count": 19
+      "count": 17
     },
     "typescript/no-unsafe-member-access": {
       "count": 56

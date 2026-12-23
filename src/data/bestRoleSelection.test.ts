@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  buildPlayerBestRoleDetails,
-  inferMostCommonPrimaryRole,
-  normalizeRoleScoresMap
-} from './bestRoleSelection';
+import { buildPlayerBestRoleDetails, normalizeRoleScoresMap } from './bestRoleSelection';
 
 describe('bestRoleSelection', () => {
   it('normalizes each role independently so the best player per role reaches 20', () => {
@@ -130,7 +126,7 @@ describe('bestRoleSelection', () => {
     expect(roleScoresMap.get('a')?.[0].totalScore).toBe(20);
   });
 
-  it('builds best-role details with tied roles and infers the dominant primary role', () => {
+  it('builds best-role details with tied roles', () => {
     const playerBestRoles = buildPlayerBestRoleDetails(
       new Map([
         [
@@ -183,6 +179,5 @@ describe('bestRoleSelection', () => {
       totalRole: 'DC',
       totalScore: 11
     });
-    expect(inferMostCommonPrimaryRole(playerBestRoles)).toBe('DC');
   });
 });

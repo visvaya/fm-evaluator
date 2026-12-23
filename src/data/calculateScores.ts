@@ -1,17 +1,13 @@
-/* eslint-disable sonarjs/max-lines-per-function, sonarjs/cognitive-complexity, no-useless-assignment, unicorn/consistent-function-scoping -- Legacy scoring pipeline extracted from DataProcessor; slated for later decomposition. */
+/* eslint-disable sonarjs/max-lines-per-function, sonarjs/cognitive-complexity, unicorn/consistent-function-scoping -- Legacy scoring pipeline extracted from DataProcessor; slated for later decomposition. */
 import { applyLDCToStats, restoreOriginalStats } from '../computing/ldc';
 import { ATTRIBUTE_COEFFS, POSITION_FILTERS, STATS_CONFIG } from '../config/scoreConfig';
 import { useSettingsStore } from '../store/useSettingsStore';
 
-import {
-  buildPlayerBestRoleDetails,
-  inferMostCommonPrimaryRole,
-  normalizeRoleScoresMap
-} from './bestRoleSelection';
+import { buildPlayerBestRoleDetails, normalizeRoleScoresMap } from './bestRoleSelection';
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
 import { type CleanValueFn } from './cleanValue';
 import { computeAttributeScore } from './computeAttributeScore';
-import { computeStatScore } from './computeStatScore';
+import { computeStatScore, type StatDistribution } from './computeStatScore';
 import { ensureRoleDistributions } from './roleDistributions';
 import { isInRoleGroup } from './roleGroup';
 import {
@@ -90,11 +86,9 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   statDistributionCache.clear();
   filterDistributionCache.clear();
 
-  let actualPosition = position;
-  let bestRoleMap = null;
-  let playerBestRoles = null;
+  let playerBestRoles: null | ReturnType<typeof buildPlayerBestRoleDetails> = null;
   if (position === 'BEST') {
-    bestRoleMap = calculateScoresForAllRoles(engine);
+    const bestRoleMap = calculateScoresForAllRoles(engine);
     normalizeRoleScoresMap({
       normalizeAttr: useSettingsStore.getState().settings.normalizeAttr,
       normalizeStat: useSettingsStore.getState().settings.normalizeStat,
@@ -102,22 +96,22 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       roleScoresMap: bestRoleMap
     });
     playerBestRoles = buildPlayerBestRoleDetails(bestRoleMap);
-    actualPosition = inferMostCommonPrimaryRole(playerBestRoles);
   }
 
-  const keyStats = STATS_CONFIG[actualPosition] || [];
-  const { statDist } = ensureRoleDistributions({
-    cleanValue,
-    filterDistributionCache,
-    keyStats,
-    mergedData,
-    role: actualPosition,
-    statDistributionCache,
-    threshold
-  });
-  const coeffs = ATTRIBUTE_COEFFS[engine][actualPosition] || {};
-  const reqAttrKeys = Object.keys(coeffs);
-  const filters = POSITION_FILTERS[actualPosition] || {};
+  const resolveRole = (role: string) => {
+    const keyStats = STATS_CONFIG[role] || [];
+    const { statDist }: { statDist: Record<string, StatDistribution> } = ensureRoleDistributions({
+      cleanValue,
+      filterDistributionCache,
+      keyStats,
+      mergedData,
+      role,
+      statDistributionCache,
+      threshold
+    });
+    const coeffs = ATTRIBUTE_COEFFS[engine][role] || {};
+    return { coeffs, filters: POSITION_FILTERS[role] || {}, keyStats, role, statDist };
+  };
 
   // A ranking for one role lists only its group; the best-role view lists everyone.
   const rankedPlayers =
@@ -125,8 +119,19 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       ? mergedData
       : mergedData.filter((player: Record<string, unknown>) => isInRoleGroup(player, position));
 
+  const ownBestRoles = new Map<unknown, string | undefined>(
+    mergedData.map((player: Record<string, unknown>) => [
+      player,
+      playerBestRoles?.get(player.UID)?.role.split('/')[0]
+    ])
+  );
+
   const calculatedScores: any[] = rankedPlayers.map((p) => {
     const mins = (cleanValue(p.Mins) as null | number) ?? 0;
+    // In the best-role view every player is described by their own best role.
+    const { coeffs, filters, keyStats, role, statDist } = resolveRole(
+      ownBestRoles.get(p) ?? position
+    );
     const {
       aD,
       aScore,
@@ -141,7 +146,7 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       missingStatCount,
       rangeStatCount,
       totalStatWeight: sW
-    } = computeStatScore(p, keyStats, { isLow, position: actualPosition, statDist }, cleanValue);
+    } = computeStatScore(p, keyStats, { isLow, position: role, statDist }, cleanValue);
     const name = p.basic_name || p.Name || p.Nazwisko || p['Nazwisko i imię'] || 'Unknown';
     const club = p.basic_club || p.Club || p.Klub || '-';
     const league = p.basic_division || p.Division || p.Liga || '-';
@@ -152,7 +157,7 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       attrScore: aScore,
       cleanValue,
       club,
-      coeffKeys: reqAttrKeys,
+      coeffKeys: Object.keys(coeffs),
       filters,
       isLow,
       league,
@@ -171,14 +176,14 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
     });
   });
 
-  if (position === 'BEST' && playerBestRoles) {
+  if (playerBestRoles) {
     applyBestRoleViewScores({
       calculatedScores,
       cleanValue,
       playerBestRoles,
       positionFilters: POSITION_FILTERS
     });
-  } else if (position !== 'BEST') {
+  } else {
     const allScores = calculateScoresForAllRoles(engine);
     normalizeRoleScoresMap({
       normalizeAttr: useSettingsStore.getState().settings.normalizeAttr,
@@ -188,7 +193,7 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
     });
     const allPlayerBestRoles = buildPlayerBestRoleDetails(allScores);
     applySelectedRoleBestScores({
-      actualPosition,
+      actualPosition: position,
       allPlayerBestRoles,
       allScores,
       calculatedScores

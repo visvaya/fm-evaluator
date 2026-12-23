@@ -3,7 +3,6 @@ import { resolveTotalScore } from './scorePostProcessing';
 import type { ScoreEntry } from './calculateScoresForAllRoles';
 
 const SCORE_EPSILON = 0.001;
-const DEFAULT_ROLE = 'DC';
 
 export interface BestRoleDetails {
   attrRole: string;
@@ -224,23 +223,4 @@ export function buildPlayerBestRoleDetails(roleScoresMap: Map<any, ScoreEntry[]>
   }
 
   return playerBestRoles;
-}
-
-export function inferMostCommonPrimaryRole(playerBestRoles: Map<any, BestRoleDetails>) {
-  const roleCounts = new Map<string, number>();
-  let mostCommonRole = DEFAULT_ROLE;
-  let maxCount = 0;
-
-  for (const bestRole of playerBestRoles.values()) {
-    const primaryRole = bestRole.role.split('/')[0];
-    const nextCount = (roleCounts.get(primaryRole) || 0) + 1;
-    roleCounts.set(primaryRole, nextCount);
-
-    if (nextCount > maxCount) {
-      maxCount = nextCount;
-      mostCommonRole = primaryRole;
-    }
-  }
-
-  return mostCommonRole;
 }

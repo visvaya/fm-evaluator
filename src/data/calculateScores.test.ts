@@ -28,8 +28,7 @@ vi.mock('../config/settings', () => ({
 }));
 
 vi.mock('./bestRoleSelection', () => ({
-  buildPlayerBestRoleDetails: vi.fn(() => ({})),
-  inferMostCommonPrimaryRole: vi.fn(() => 'GK'),
+  buildPlayerBestRoleDetails: vi.fn(() => new Map()),
   normalizeRoleScoresMap: vi.fn()
 }));
 
@@ -79,6 +78,7 @@ vi.mock('./scorePostProcessing', () => ({
 
 import { applyLDCToStats, restoreOriginalStats } from '../computing/ldc';
 
+import { buildPlayerBestRoleDetails, type BestRoleDetails } from './bestRoleSelection';
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
 import { calculateScoresData } from './calculateScores';
 import { computeStatScore } from './computeStatScore';
@@ -102,6 +102,19 @@ function makeParams(overrides: Partial<Parameters<typeof calculateScoresData>[0]
 
 function makePlayer(name: string, mins = 500) {
   return { Name: name, Mins: mins, Position: 'GK' };
+}
+
+function bestRole(role: string): BestRoleDetails {
+  const score = 10;
+  return {
+    attrRole: role,
+    attrScore: score,
+    role,
+    statRole: role,
+    statScore: score,
+    totalRole: role,
+    totalScore: score
+  };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -136,6 +149,28 @@ describe('calculateScoresData', () => {
     );
 
     expect(calculatedScores).toMatchObject([{ name: 'keeper' }]);
+  });
+
+  it('describes each player by their own best role in the best-role view', () => {
+    vi.mocked(buildPlayerBestRoleDetails).mockReturnValueOnce(
+      new Map([
+        ['1', bestRole('DC')],
+        ['2', bestRole('GK/MC')]
+      ])
+    );
+
+    calculateScoresData(
+      makeParams({
+        position: 'BEST',
+        mergedData: [
+          { ...makePlayer('a'), UID: '1' },
+          { ...makePlayer('b'), UID: '2' }
+        ]
+      })
+    );
+
+    const roles = vi.mocked(computeStatScore).mock.calls.map((call) => call[2].position);
+    expect(roles).toEqual(['DC', 'GK']);
   });
 
   it('leaves the user threshold empty when it computes the adaptive one', () => {
