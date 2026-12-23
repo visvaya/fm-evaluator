@@ -1,6 +1,8 @@
 import { IMPORT_LIMITS } from '@/config/importLimits';
 import { removeUntilStable } from '@/utils/removeUntilStable';
 
+import { t } from '../lib/i18nBridge';
+
 import { isImportCancelledError, isImportRowLimitError } from './importErrors';
 
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
@@ -368,7 +370,7 @@ export async function processImportedFilesBatch({
     } catch (error) {
       if (isImportCancelledError(error)) {
         cancelled = true;
-        onStatus('Anulowano przetwarzanie pozostałych plików', null, null);
+        onStatus(t('import_remaining_cancelled', 'ui'), null, null);
         break;
       }
 

@@ -98,8 +98,10 @@ describe('parse dialogs', () => {
     const modal = stubModal('FormatVerificationModal');
     setConfidence(0.85);
     modal.resolve({ cancelled: true });
+    // The catalog lookup echoes the key, so the message shows where the text comes from.
+    vi.stubGlobal('i18n', { t: (key: string) => key });
 
-    await expect(load('cancelled.html')).rejects.toThrow('Anulowano weryfikację formatu');
+    await expect(load('cancelled.html')).rejects.toThrow('import_format_cancelled');
     expect(processor.fileStack).toEqual([]);
   });
 

@@ -274,9 +274,7 @@ export async function parseHTMLWithNewSystemData(
           '[DataProcessor] Required columns (UID, Name) still present after removing ambiguous mappings. Allowing file processing.'
         );
       } else {
-        throw new Error(
-          'Anulowano mapowanie nagłówków. Plik nie został wczytany. Wymagane kolumny (UID i Name) nie zostały zmapowane.'
-        );
+        throw new Error(t('import_mapping_cancelled', 'ui'));
       }
     } else if (userMappings) {
       for (const [columnIndexStr, schemaId] of Object.entries(
@@ -455,7 +453,7 @@ export async function parseHTMLWithNewSystemData(
           console.log('[DataProcessor] User cancelled all remaining files');
           throw createImportCancelledError();
         }
-        throw new Error('Anulowano weryfikację formatu. Plik nie został wczytany.');
+        throw new Error(t('import_format_cancelled', 'ui'));
       }
 
       if (userChoices) {

@@ -133,6 +133,8 @@
     "hide_comparison": "Hide comparison",
     "import_cells_cut": "{file}: cells longer than {limit} characters were cut. Columns (cut cells): {columns}",
     "import_file_too_large": "{file}: the file is larger than the {limit} MiB import limit and was skipped.",
+    "import_format_cancelled": "Format verification was cancelled. The file was not loaded.",
+    "import_mapping_cancelled": "Header mapping was cancelled. The file was not loaded. The required columns (UID and Name) were not mapped.",
     "import_remaining_cancelled": "The remaining files were cancelled.",
     "import_too_many_rows": "The table has {rows} rows; the import limit is {limit} rows.",
     "imported_player_rows": "Imported {count} player rows.",
