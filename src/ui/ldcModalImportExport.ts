@@ -224,7 +224,14 @@ export async function importLdcSettingsFileAction(
     const existingLeagueKeys = new Set(ldcSettings.leagues.map((league) => leagueKey(league)));
     const newLeagues = leagues.filter((league) => !existingLeagueKeys.has(leagueKey(league)));
 
-    applyImportedLeagues([...ldcSettings.leagues, ...newLeagues], settings, mappings, options);
+    // Model, alpha and base league come from the file only on "replace".
+    const { enabled } = settings;
+    applyImportedLeagues(
+      [...ldcSettings.leagues, ...newLeagues],
+      enabled === undefined ? {} : { enabled },
+      mappings && { ...loadLeagueMappings(), ...mappings },
+      options
+    );
   };
 
   showChoiceModal(t('ldc_import_custom_title'), t('ldc_import_custom_msg'), [

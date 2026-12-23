@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadLeagueMappings } from '@/computing/ldcMappings';
+import { loadLeagueMappings, saveLeagueMappings } from '@/computing/ldcMappings';
 import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 
 import {
@@ -31,8 +31,17 @@ const leagueNames = () => ldcSettings.leagues.map((entry) => entry.name);
 
 const importWithCustomLeague = async () => {
   ldcSettings.leagues = [league('Premier League', 1), league('Custom X', 2)];
+  saveLeagueMappings({ Old: 'Custom X' });
   const file = new File(
-    [JSON.stringify({ alphaBasket: 3, leagues: [league('Premier League', 1), league('Y', 2)] })],
+    [
+      JSON.stringify({
+        alphaBasket: 3,
+        baseLeague: 'Y',
+        leagues: [league('Premier League', 1), league('Y', 2)],
+        mappings: { New: 'Y' },
+        model: 'simple'
+      })
+    ],
     'ldc-settings.json'
   );
   await importLdcSettingsFileAction(file, actions());
@@ -219,7 +228,19 @@ describe('ldcModalImportExport actions', () => {
     clickElement('#modal-merge-btn');
 
     expect(leagueNames()).toEqual(['Premier League', 'Custom X', 'Y']);
-    expect(ldcSettings.alphaBasket).toBe(3);
+  });
+
+  it('merge adds the mappings and keeps the current model, alpha and base league', async () => {
+    await importWithCustomLeague();
+
+    clickElement('#modal-merge-btn');
+
+    expect(Object.keys(loadLeagueMappings())).toEqual(['Old', 'New']);
+    expect(ldcSettings).toMatchObject({
+      alphaBasket: 1.7,
+      baseLeague: 'Premier League',
+      model: 'basket'
+    });
   });
 
   it('replace takes the imported list', async () => {
@@ -228,6 +249,7 @@ describe('ldcModalImportExport actions', () => {
     clickElement('#modal-replace-btn');
 
     expect(leagueNames()).toEqual(['Premier League', 'Y']);
+    expect(ldcSettings.alphaBasket).toBe(3);
   });
 
   it.each([
