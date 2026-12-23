@@ -154,8 +154,11 @@ test.describe('PlayerDetails metric comparison', () => {
 
     await expect.soft(drawer.getByText('LS', { exact: true })).toBeVisible();
 
-    // Luan Silva's Aer A/90 minimum (1.7) lies below the whole distribution, at the left end.
-    const labels = drawer.getByText(/^(min|max) [\d.]+$/);
+    // The min, max and player value labels of every chart. Luan Silva has a minimum below the whole
+    // distribution (left end) and a value at the top of one (right end).
+    const labels = drawer.locator(
+      '[data-testid="player-details-role-requirements"] .h-9 > div > span'
+    );
     await expect(labels.first()).toBeVisible();
     for (const label of await labels.all()) {
       const [labelBox, trackBox] = await Promise.all([
