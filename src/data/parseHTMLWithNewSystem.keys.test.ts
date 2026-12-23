@@ -84,4 +84,21 @@ describe('parsed row keys', () => {
       basic_transfer_value_low: 9000
     });
   });
+
+  // "Drb" is also the English key of the dribbles statistic, absent from this export.
+  it("never writes a header that is another field's English key", async () => {
+    const html =
+      '<table><tr><th>UID</th><th>Name</th><th>Drb</th></tr>' +
+      '<tr><td>1</td><td>Player</td><td>12</td></tr></table>';
+    processor.fileStack = [];
+    await processor.parseHTML(html, null, false, new File([html], 'drb.html'), {
+      0: 'basic_uid',
+      1: 'basic_name',
+      2: 'attribute_dribbling'
+    });
+
+    const entry = (processor.fileStack as unknown[])[0] as undefined | ParsedEntry;
+    expect(entry?.parsedData?.[0]).toMatchObject({ attribute_dribbling: 12 });
+    expect(entry?.parsedData?.[0]).not.toHaveProperty('Drb');
+  });
 });

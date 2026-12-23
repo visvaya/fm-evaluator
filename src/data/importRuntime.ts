@@ -1,7 +1,9 @@
 import { IMPORT_LIMITS } from '@/config/importLimits';
 import { removeUntilStable } from '@/utils/removeUntilStable';
 
-import { isImportRowLimitError } from './importErrors';
+import { t } from '../lib/i18nBridge';
+
+import { isImportCancelledError, isImportRowLimitError } from './importErrors';
 
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
 const FILE_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-file-language-choice';
@@ -75,10 +77,8 @@ export interface ProcessImportedFilesBatchResult {
   cancelled: boolean;
   errors: string[];
   failedFiles: File[];
-  filesWithErrors: Map<string, File>;
   /** Files whose parse succeeded; only these imports are recorded as completed. */
   importedFiles: File[];
-  loadedTypes: string[];
   /** Parse refusals that retrying the same file cannot fix (for example the row limit). */
   nonRetryableErrors: string[];
   processedCount: number;
@@ -87,11 +87,7 @@ export interface ProcessImportedFilesBatchResult {
 }
 
 export interface PrepareImportedFilesResult {
-  /** Rejected files that can be retried (duplicates; retry bypasses duplicate checks). */
-  failedFiles: File[];
   newFiles: File[];
-  /** Every rejected file, including those over the import size limit. */
-  rejectedFiles: File[];
 }
 
 export type PostImportLanguageDecision =
@@ -201,20 +197,15 @@ export async function prepareImportedFiles({
   onFileAccepted,
   onFileRejected
 }: PrepareImportedFilesArgs): Promise<PrepareImportedFilesResult> {
-  const failedFiles: File[] = [];
-  const rejectedFiles: File[] = [];
   const newFiles: File[] = [];
 
   for (const file of files) {
     if (file.size > IMPORT_LIMITS.importFileSizeBytes) {
-      rejectedFiles.push(file);
       onFileRejected?.(file, 'file-too-large');
       continue;
     }
 
     if (!force && isKnownDuplicateName(file)) {
-      failedFiles.push(file);
-      rejectedFiles.push(file);
       onFileRejected?.(file, 'duplicate-name');
       continue;
     }
@@ -222,8 +213,6 @@ export async function prepareImportedFiles({
     if (!force && isKnownDuplicateHash) {
       try {
         if (await isKnownDuplicateHash(file)) {
-          failedFiles.push(file);
-          rejectedFiles.push(file);
           onFileRejected?.(file, 'duplicate-hash');
           continue;
         }
@@ -236,11 +225,7 @@ export async function prepareImportedFiles({
     onFileAccepted?.(file);
   }
 
-  return {
-    failedFiles,
-    newFiles,
-    rejectedFiles
-  };
+  return { newFiles };
 }
 
 export async function recordImportedFilesMetadata({
@@ -344,13 +329,11 @@ export async function processImportedFilesBatch({
 }: ProcessImportedFilesBatchArgs): Promise<ProcessImportedFilesBatchResult> {
   const errors: string[] = [];
   const failedFiles: File[] = [];
-  const filesWithErrors = new Map<string, File>();
   const importedFiles: File[] = [];
-  const loadedTypes: string[] = [];
   const nonRetryableErrors: string[] = [];
   const structureHashes = new Map<File, string>();
   const failureTargets: ParseFailureTargets = { failedFiles, nonRetryableErrors };
-  const successTargets: ParseSuccessTargets = { importedFiles, loadedTypes, structureHashes };
+  const successTargets: ParseSuccessTargets = { importedFiles, structureHashes };
   const totalFiles = files.length;
   let cancelled = false;
   let processedCount = 0;
@@ -367,7 +350,6 @@ export async function processImportedFilesBatch({
       const errorMsg = `${file.name}: Błąd odczytu pliku`;
       errors.push(errorMsg);
       failedFiles.push(file);
-      filesWithErrors.set(errorMsg, file);
       onReadError?.(file);
       onStatus(`Błąd odczytu: ${file.name}`, fileNumber, totalFiles);
       continue;
@@ -386,9 +368,9 @@ export async function processImportedFilesBatch({
       });
       recordParseSuccess(result, file, successTargets);
     } catch (error) {
-      if (error instanceof Error && error.message.includes('Anuluj wszystkie')) {
+      if (isImportCancelledError(error)) {
         cancelled = true;
-        onStatus('Anulowano przetwarzanie pozostałych plików', null, null);
+        onStatus(t('import_remaining_cancelled', 'ui'), null, null);
         break;
       }
 
@@ -396,7 +378,6 @@ export async function processImportedFilesBatch({
       const message = error instanceof Error ? error.message : String(error);
       const errorMsg = `${file.name}: ${message}`;
       errors.push(errorMsg);
-      filesWithErrors.set(errorMsg, file);
       recordParseFailure(error, file, errorMsg, failureTargets);
       onParseError?.(file, error);
       onStatus(`Błąd: ${file.name}`, fileNumber, totalFiles);
@@ -407,9 +388,7 @@ export async function processImportedFilesBatch({
     cancelled,
     errors,
     failedFiles,
-    filesWithErrors,
     importedFiles,
-    loadedTypes,
     nonRetryableErrors,
     processedCount,
     structureHashes
@@ -418,16 +397,12 @@ export async function processImportedFilesBatch({
 
 interface ParseSuccessTargets {
   importedFiles: File[];
-  loadedTypes: string[];
   structureHashes: Map<File, string>;
 }
 
 function recordParseSuccess(result: unknown, file: File, targets: ParseSuccessTargets): void {
   targets.importedFiles.push(file);
   if (!result || typeof result !== 'object') return;
-  if ('type' in result) {
-    targets.loadedTypes.push((result as { type: string }).type);
-  }
   if ('structureHash' in result && typeof result.structureHash === 'string') {
     targets.structureHashes.set(file, result.structureHash);
   }

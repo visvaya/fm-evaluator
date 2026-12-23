@@ -1,13 +1,11 @@
 // Global augmentations for legacy scripts that attach to window.
+import type { FileMetaHelper } from '../uploadMeta';
+
 declare global {
   interface Window {
     computeStructureHash: (headers: string[]) => string;
     ContextResolver: any;
-    fileMetaHelper?: {
-      isDuplicateOrClaim: (file: File) => Promise<boolean>;
-      recordFile: (file: File, structureHash?: string) => Promise<void>;
-      releaseClaim: (file: File) => void;
-    };
+    fileMetaHelper?: FileMetaHelper;
     FormatInspector: any;
     FormatVerificationModal: any;
     HeaderMappingModal: any;

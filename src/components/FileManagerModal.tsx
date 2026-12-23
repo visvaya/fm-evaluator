@@ -274,6 +274,8 @@ export function FileManagerModal() {
               }}
               onDrop={async (event) => {
                 event.preventDefault();
+                // Taken here; the page drop handler must not import the same files again.
+                event.stopPropagation();
                 setIsDragOver(false);
                 await onFilesPicked(event.dataTransfer.files);
               }}

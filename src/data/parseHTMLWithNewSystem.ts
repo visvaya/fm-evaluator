@@ -10,14 +10,19 @@ import { computeStructureHash } from './computeStructureHash';
 import { detectFileType } from './detectFileType';
 import { extractAgeFromDob } from './extractAgeFromDob';
 import { readImportedRows, type CutCellCount } from './importedCellText';
-import { createImportRowLimitError } from './importErrors';
+import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
 const moneyParser = new CurrencyParser();
 
+export interface ParseSchemaRegistry {
+  get: (schemaId: unknown) => { type?: unknown } | undefined;
+  getAllIds: () => string[];
+  getLegacyHeaderName: (schemaId: unknown) => null | string;
+}
+
 export interface ParseSessionState {
   bulkFormatSettings: any;
-  fileStack: any[];
   formatContexts: Map<string, any>;
 }
 
@@ -30,7 +35,7 @@ export interface ParseHTMLWithNewSystemDeps {
   languageConfigLoader: any;
   preMappedColumnMap?: any;
   progressCallback?: ((stage: string, details?: any) => void) | null;
-  schemaRegistry: any;
+  schemaRegistry: ParseSchemaRegistry;
   sessionState: ParseSessionState;
   smartHeaderMapper: any;
   universalParser: any;
@@ -216,7 +221,7 @@ export async function parseHTMLWithNewSystemData(
 
     const headerModal = new window.HeaderMappingModal();
     const headerFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-    const modalPromise = headerModal.show(
+    const userMappings = await headerModal.show(
       allHeadersToMap,
       schemaRegistry,
       headers,
@@ -224,14 +229,6 @@ export async function parseHTMLWithNewSystemData(
       columnMap,
       headerFileName
     );
-    const timeoutPromise = new Promise<any>((resolve) => {
-      setTimeout(() => {
-        console.warn('[DataProcessor] Header mapping modal timeout - using empty mappings');
-        resolve({});
-      }, 30000);
-    });
-
-    const userMappings = await Promise.race([modalPromise, timeoutPromise]);
 
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
@@ -277,9 +274,7 @@ export async function parseHTMLWithNewSystemData(
           '[DataProcessor] Required columns (UID, Name) still present after removing ambiguous mappings. Allowing file processing.'
         );
       } else {
-        throw new Error(
-          'Anulowano mapowanie nagłówków. Plik nie został wczytany. Wymagane kolumny (UID i Name) nie zostały zmapowane.'
-        );
+        throw new Error(t('import_mapping_cancelled', 'ui'));
       }
     } else if (userMappings) {
       for (const [columnIndexStr, schemaId] of Object.entries(
@@ -443,28 +438,22 @@ export async function parseHTMLWithNewSystemData(
 
       const formatModal = new (window as any).FormatVerificationModal();
       const formatFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-      const modalPromise = formatModal.show(
+      const userChoices = await formatModal.show(
         formatContext,
         fileData.slice(0, 10),
         fileQueueLength,
         formatFileName,
         showOptionalModal
       );
-      const timeoutPromise = new Promise<any>((resolve) => {
-        setTimeout(() => {
-          console.warn('[DataProcessor] Format verification modal timeout - using defaults');
-          resolve(null);
-        }, 30000);
-      });
-
-      const userChoices = await Promise.race([modalPromise, timeoutPromise]);
 
       if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
-      if (userChoices?.cancelled && userChoices.cancelAll) {
-        console.log('[DataProcessor] User cancelled all remaining files');
-        sessionState.fileStack.splice(0);
-        throw new Error('Przetwarzanie zostało anulowane przez użytkownika (Anuluj wszystkie).');
+      if (userChoices?.cancelled) {
+        if (userChoices.cancelAll) {
+          console.log('[DataProcessor] User cancelled all remaining files');
+          throw createImportCancelledError();
+        }
+        throw new Error(t('import_format_cancelled', 'ui'));
       }
 
       if (userChoices) {
@@ -485,12 +474,9 @@ export async function parseHTMLWithNewSystemData(
         };
         localStorage.setItem(`structureHash_${hashForSave}`, JSON.stringify(settingsToSave));
       } else {
-        if (showOptionalModal) {
-          console.log('[DataProcessor] Optional modal skipped - using detected formats');
-          normalizationConfig = new NormalizationConfig();
-        } else {
-          throw new Error('Anulowano weryfikację formatu. Plik nie został wczytany.');
-        }
+        // Only the optional dialog has "Skip", which keeps the detected formats.
+        console.log('[DataProcessor] Optional modal skipped - using detected formats');
+        normalizationConfig = new NormalizationConfig();
       }
     } else {
       if (!normalizationConfig) {
@@ -552,15 +538,20 @@ export async function parseHTMLWithNewSystemData(
 
   await Promise.all(parsingPromises);
 
-  // English keys of the mapped columns. A localized header equal to one of them (Polish "Str" is
-  // Long Shots, English "Str" is Strength) is not written, so it cannot overwrite that column.
+  // A localized header equal to the English key of another field (Polish "Str" is Long Shots,
+  // English "Str" is Strength) is not written, so it cannot pose as that field.
   const legacyNames = new Map<string, null | string>(
     Object.values(columnMap).map((schemaId: string) => [
       schemaId,
-      schemaRegistry.getLegacyHeaderName(schemaId) as null | string
+      schemaRegistry.getLegacyHeaderName(schemaId)
     ])
   );
-  const canonicalKeys = new Set([...legacyNames.values()].filter(Boolean));
+  const canonicalKeys = new Set(
+    schemaRegistry
+      .getAllIds()
+      .map((schemaId) => schemaRegistry.getLegacyHeaderName(schemaId))
+      .filter(Boolean)
+  );
 
   const data: any[] = [];
   for (const [i, row] of fileData.entries()) {

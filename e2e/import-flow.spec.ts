@@ -1,10 +1,31 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const PAIR = ['sample-attributes-en.html', 'sample-stats-en.html'];
+const DIALOG_BUTTONS = ['#language-choice-file-btn', '#confirm-btn', '#confirm-header-btn'];
+
+// Which dialogs an import raises depends on the file, so each one is answered as it appears.
+async function expectBothImported(page: Page) {
+  const manager = page.getByTestId('file-manager-modal');
+  const list = manager.locator('article');
+  await expect(async () => {
+    for (const selector of DIALOG_BUTTONS) {
+      const button = page.locator(selector);
+      if (await button.isVisible()) await button.click();
+    }
+    // A dialog or the loading overlay can cover the opener for a moment, hence the short timeout.
+    if (!(await manager.isVisible()))
+      await page.locator('#manage-files-btn').click({ timeout: 500 });
+    await expect(list).toHaveCount(PAIR.length, { timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  for (const name of PAIR) await expect(list.filter({ hasText: name })).toHaveCount(1);
+}
 
 test.describe('Import Flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -95,6 +116,49 @@ test.describe('Import Flow', () => {
 
     const dbHealth = page.locator('#db-health-version');
     await expect(dbHealth).toBeAttached({ timeout: 3000 });
+  });
+
+  test('imports both files dropped on the page', async ({ page }) => {
+    const files = PAIR.map((name) => ({
+      html: readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'),
+      name
+    }));
+    const dataTransfer = await page.evaluateHandle((dropped) => {
+      const transfer = new DataTransfer();
+      for (const { html, name } of dropped) {
+        transfer.items.add(new File([html], name, { type: 'text/html' }));
+      }
+      return transfer;
+    }, files);
+    await expect(page.locator('#drop-area')).toBeVisible();
+    // A second handler of the same drop refuses the files as duplicates, if only for a moment.
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        if (document.body.textContent?.includes('Pominięto duplikat')) {
+          Object.assign(document.body.dataset, { sawDuplicate: 'true' });
+        }
+      }).observe(document.body, { characterData: true, childList: true, subtree: true });
+    });
+
+    // Outside #drop-area, which a second handler would not reach.
+    await page.locator('header').first().dispatchEvent('drop', { dataTransfer });
+
+    await expectBothImported(page);
+
+    await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
+    await expect(page.locator('body')).not.toHaveAttribute('data-saw-duplicate');
+  });
+
+  test('imports both files picked in the file manager', async ({ page }) => {
+    await page.locator('#manage-files-btn').click();
+
+    await page
+      .locator('#react-files-input-modal')
+      .setInputFiles(PAIR.map((name) => path.join(__dirname, 'fixtures', name)));
+
+    await expectBothImported(page);
+
+    await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
   });
 });
 

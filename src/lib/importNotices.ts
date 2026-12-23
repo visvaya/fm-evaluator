@@ -10,9 +10,12 @@ export interface PendingImportNotices {
   /** Whether any pending notice came from a retryable import failure. */
   canRetry: boolean;
   notices: string[];
+  /** The files that retry imports again; absent when there are none. */
+  retryFiles?: File[];
 }
 
 let pendingImportNotices: PendingImportNotice[] = [];
+let pendingRetryFiles: File[] = [];
 
 /**
  * Keeps refusal messages and retryable errors until the final import status shows them. Notices
@@ -22,8 +25,10 @@ let pendingImportNotices: PendingImportNotice[] = [];
  */
 export function addPendingImportNotices(
   notices: readonly string[],
-  retryableNotices: readonly string[]
+  retryableNotices: readonly string[],
+  retryFiles: readonly File[] = []
 ): void {
+  pendingRetryFiles = [...pendingRetryFiles, ...retryFiles];
   pendingImportNotices = [
     ...pendingImportNotices,
     ...notices.map((message) => ({ message, retryable: false })),
@@ -32,7 +37,11 @@ export function addPendingImportNotices(
 }
 
 /** Removes one entry per given notice, so a failed run withdraws its own notices only. */
-export function dropPendingImportNotices(notices: readonly string[]): void {
+export function dropPendingImportNotices(
+  notices: readonly string[],
+  retryFiles: readonly File[] = []
+): void {
+  pendingRetryFiles = pendingRetryFiles.filter((file) => !retryFiles.includes(file));
   let remaining = pendingImportNotices;
   for (const notice of notices) {
     const index = remaining.findIndex((entry) => entry.message === notice);
@@ -44,9 +53,12 @@ export function dropPendingImportNotices(notices: readonly string[]): void {
 /** Returns the collected notices and clears them for the next final import status. */
 export function takePendingImportNotices(): PendingImportNotices {
   const entries = pendingImportNotices;
+  const retryFiles = pendingRetryFiles;
   pendingImportNotices = [];
+  pendingRetryFiles = [];
   return {
     canRetry: entries.some((entry) => entry.retryable),
-    notices: entries.map((entry) => entry.message)
+    notices: entries.map((entry) => entry.message),
+    ...(retryFiles.length > 0 && { retryFiles })
   };
 }

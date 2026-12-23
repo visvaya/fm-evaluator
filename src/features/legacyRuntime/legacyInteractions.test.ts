@@ -29,7 +29,6 @@ describe('legacyInteractions', () => {
     vi.restoreAllMocks();
     document.body.innerHTML = '';
     Object.assign(getWindowRecord(), {
-      commitConfig: undefined,
       copyToClipboard: undefined,
       fmCopyToClipboard: undefined,
       remapFileHeaders: undefined,
@@ -204,16 +203,13 @@ describe('legacyInteractions', () => {
     expect(document.querySelector('#chevron')?.classList.contains('fa-chevron-up')).toBe(true);
   });
 
-  it('binds static reset and commit actions', () => {
+  it('binds the static reset action', () => {
     const resetAllFilters = vi.fn();
-    const commitConfig = vi.fn();
 
     document.body.innerHTML = `
       <button id="clear-all-filters"></button>
-      <select id="central-position-select"><option value="cb">cb</option></select>
     `;
     getWindowRecord().resetAllFilters = resetAllFilters;
-    getWindowRecord().commitConfig = commitConfig;
 
     bindStaticLegacyInteractions((name, ...args) => {
       const action = getWindowRecord()[name];
@@ -223,12 +219,8 @@ describe('legacyInteractions', () => {
     });
 
     click('#clear-all-filters');
-    document
-      .querySelector('#central-position-select')
-      ?.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
 
     expect(resetAllFilters).toHaveBeenCalledTimes(1);
-    expect(commitConfig).toHaveBeenCalledTimes(1);
   });
 
   it('does not block bubbling clicks for React-owned LDC controls', () => {

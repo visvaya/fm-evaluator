@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
-import { createImportRowLimitError } from './importErrors';
+import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -65,16 +65,8 @@ function oversizedFile(name: string): File {
   return file;
 }
 
-const { MockDataTransfer, processorMock } = vi.hoisted(() => {
-  class MockDataTransferImpl {
-    private addedFiles: File[] = [];
-    items = { add: (file: File) => this.addedFiles.push(file) };
-    get files() {
-      return this.addedFiles;
-    }
-  }
+const { processorMock } = vi.hoisted(() => {
   return {
-    MockDataTransfer: MockDataTransferImpl,
     processorMock: {
       attributes: [] as unknown[],
       detectedFileLanguages: [] as string[],
@@ -89,34 +81,6 @@ const { MockDataTransfer, processorMock } = vi.hoisted(() => {
 });
 
 vi.mock('./dataProcessor', () => ({ processor: processorMock }));
-
-vi.mock('../ui/tableOrchestrator', () => ({
-  changePage: vi.fn(),
-  runAnalysis: vi.fn(),
-  scheduleTableRender: vi.fn()
-}));
-
-vi.mock('../ui/filterData', () => ({
-  getFilteredData: vi.fn(() => [])
-}));
-
-vi.mock('../ui/dragDrop', () => ({
-  setupFileStackDragAndDrop: vi.fn()
-}));
-
-vi.mock('../ui/fileStackCards', () => ({
-  fileStackTypeLabels: { modal: {} },
-  renderFileStackCards: vi.fn(() => '')
-}));
-
-vi.mock('../ui/fileStackState', () => ({
-  reorderFileStackItems: vi.fn()
-}));
-
-vi.mock('../ui/fileStackUi', () => ({
-  attachFileStackDragDrop: vi.fn(),
-  renderActiveFileStackState: vi.fn()
-}));
 
 async function loadImportFlow() {
   const { registerLegacyActionBridge } = await import('../lib/legacyActionBridge');
@@ -149,13 +113,9 @@ describe('handleFiles import flow', () => {
     processorMock.mergedData = [];
     processorMock.parseHTML = vi.fn().mockResolvedValue({ type: 'attr' });
     processorMock.stats = [];
-    vi.stubGlobal('DataTransfer', MockDataTransfer);
     document.body.innerHTML = `
-      <div id="file-stack-modal"></div>
-      <div id="merge-mode-selection-modal" class="hidden"></div>
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
     `;
-    (window as unknown as { persistUIState?: () => void }).persistUIState = vi.fn();
     (window as unknown as { i18n?: { t: typeof translate } }).i18n = { t: translate };
     delete (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper;
   });
@@ -200,13 +160,63 @@ describe('handleFiles import flow', () => {
     );
   });
 
+  it('shows the files read before the remaining ones were cancelled', async () => {
+    processorMock.parseHTML = vi
+      .fn()
+      .mockResolvedValueOnce({ type: 'attr' })
+      .mockRejectedValueOnce(createImportCancelledError());
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([
+      new File(['<table></table>'], 'first.html'),
+      new File(['<table></table>'], 'second.html')
+    ]);
+
+    expect(useTableStore.getState().data).toEqual([
+      expect.objectContaining({ name: 'Imported Player', uid: '1' })
+    ]);
+    expect(useTableStore.getState().importStatus.details).toEqual([
+      translate('import_remaining_cancelled')
+    ]);
+  });
+
+  it('keeps the earlier errors and their retry when the rest is cancelled', async () => {
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('parse failed'))
+      .mockRejectedValueOnce(createImportCancelledError());
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([
+      new File(['<table></table>'], 'broken.html'),
+      new File(['<table></table>'], 'second.html')
+    ]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: true,
+      details: [translate('import_remaining_cancelled'), 'broken.html: parse failed'],
+      kind: 'error'
+    });
+  });
+
+  it('marks the running import as processing in any interface language', async () => {
+    const { handleFiles, useTableStore } = await loadImportFlow();
+    const kinds: string[] = [];
+    const stop = useTableStore.subscribe(({ importStatus }) => kinds.push(importStatus.kind));
+
+    await handleFiles([new File(['<table></table>'], 'first.html')]);
+    stop();
+
+    expect(kinds[0]).toBe('processing');
+  });
+
   it('imports the valid file when the selection also has an oversized and a duplicate file', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const oversized = oversizedFile('oversized.html');
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
     const recordFile = vi.fn().mockResolvedValue(undefined);
-    const isDuplicateOrClaim = vi.fn().mockResolvedValue(false);
+    const isDuplicateOrClaim = vi.fn((file: File) => Promise.resolve(file === duplicate));
     (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
       isDuplicateOrClaim,
       recordFile,
@@ -220,7 +230,7 @@ describe('handleFiles import flow', () => {
 
     expect(recordFile).toHaveBeenCalledTimes(1);
     expect(recordFile).toHaveBeenCalledWith(valid, undefined);
-    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid);
+    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid, expect.any(Function));
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);
@@ -301,6 +311,54 @@ describe('handleFiles import flow', () => {
     });
     firstParse.resolve({ type: 'attr' });
     await firstRun;
+  });
+
+  it('parses a second selection only after the running one, appending to it', async () => {
+    const first = new File(['<table></table>'], 'players.html', { type: 'text/html' });
+    const other = new File(['<table></table>'], 'other.html', { type: 'text/html' });
+    const firstParse = Promise.withResolvers<unknown>();
+    processorMock.parseHTML = vi
+      .fn()
+      .mockImplementation(async (_html, _type, _append, file?: File) => {
+        if (file === first) await firstParse.promise;
+        processorMock.fileStack = [{ file, name: file?.name }, ...processorMock.fileStack];
+        return { type: 'attr' };
+      });
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles } = await loadImportFlow();
+
+    const firstRun = handleFiles([first]);
+    const secondRun = handleFiles([other]);
+    await vi.waitFor(() => {
+      expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
+    });
+    firstParse.resolve(undefined);
+    await Promise.all([firstRun, secondRun]);
+
+    expect(processorMock.parseHTML.mock.calls.map((call) => call[2] as unknown)).toEqual([
+      false,
+      true
+    ]);
+  });
+
+  it('imports every picked file when the caller clears its live list', async () => {
+    const picked = [
+      new File(['<table>a</table>'], 'a.html', { type: 'text/html' }),
+      new File(['<table>b</table>'], 'b.html', { type: 'text/html' })
+    ];
+    (window as unknown as { fileMetaHelper?: unknown }).fileMetaHelper = {
+      isDuplicateOrClaim: vi.fn().mockResolvedValue(false),
+      recordFile: vi.fn().mockResolvedValue(undefined),
+      releaseClaim: vi.fn()
+    };
+    (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
+    const { handleFiles } = await loadImportFlow();
+
+    const run = handleFiles(picked);
+    picked.length = 0;
+    await run;
+
+    expect(processorMock.parseHTML).toHaveBeenCalledTimes(2);
   });
 
   it('imports a file again once its earlier import of the same name has ended', async () => {
@@ -408,6 +466,7 @@ describe('handleFiles import flow', () => {
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: true,
+      retryFiles: [broken],
       details: ['broken.html: parse failed'],
       kind: 'success',
       message: translate('imported_player_rows', 'ui', { count: 1 })
@@ -417,7 +476,7 @@ describe('handleFiles import flow', () => {
     );
   });
 
-  it('retries the failed files of the error path with force so a duplicate in the selection passes', async () => {
+  it('retries only the failed files, not a duplicate skipped in the same selection', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const broken = new File(['<table></table>'], 'broken.html', { type: 'text/html' });
@@ -446,6 +505,6 @@ describe('handleFiles import flow', () => {
         const file: unknown = call[3];
         return file instanceof File ? file.name : undefined;
       })
-    ).toEqual(['broken.html', 'duplicate.html', 'broken.html']);
+    ).toEqual(['broken.html', 'broken.html']);
   });
 });

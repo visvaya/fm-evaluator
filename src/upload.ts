@@ -1,16 +1,9 @@
 /**
- * ARCHITECTURE NOTE: Upload "Split Brain"
+ * Drag highlight of the drop area, the legacy `#files-input` picker and drops outside the page.
  *
- * This file handles UI events (Drag & Drop) but still delegates file processing
- * through the compatibility bridge exposed as `window.handleFiles`.
- *
- * Relationship between `processor` and `parserBridge`:
- * - `processor`: The legacy-compatible global `DataProcessor` singleton handling
- *   parsing, merging, and analysis side effects.
- * - `parserBridge`: The modern worker-based parsing infrastructure (in `src/workerBridge`).
- *
- * CURRENT FLOW:
- * UI Event -> `handleFiles` (global) -> `processor.parseHTML` -> `parserBridge.parseHtml` (Worker)
+ * Dropped files are imported by the React handlers (the page in `App.tsx` and the file manager drop
+ * zone). A drop they never see, such as one on a dialog mounted on the body, is imported here. The
+ * picker and such drops go to `window.handleFiles` (`data/handleFiles.ts`).
  */
 
 // Define global interface extensions
@@ -22,6 +15,10 @@ declare global {
 
 const dragCounter = { value: 0 };
 const legacyUploadBinding = { bound: false };
+
+function importFiles(files: File[]): void {
+  if (files.length > 0) void window.handleFiles?.(files);
+}
 
 /**
  * Handles drag enter event
@@ -74,20 +71,19 @@ function handleDragOver(e: DragEvent): void {
 }
 
 /**
- * Handles file drop event
- * Passes files to the legacy global handler
+ * Ends the highlight after a drop, stops the browser from opening the files and imports those that no
+ * React handler took: React cancels the default action of every drop it handles.
  */
 function handleDrop(e: DragEvent): void {
+  const handled = e.defaultPrevented;
   preventDefaults(e);
   const dropArea = document.querySelector('#drop-area');
   dragCounter.value = 0;
 
   if (dropArea) dropArea.classList.remove('dragover');
 
-  if (e.dataTransfer?.files?.length && (window as any).handleFiles) {
-    const filesArray = [...e.dataTransfer.files];
-    (window as any).handleFiles(filesArray);
-  }
+  const files = [...(e.dataTransfer?.files ?? [])];
+  if (!handled) importFiles(files);
 }
 
 /**
@@ -97,11 +93,8 @@ function handleInputChange(e: Event): void {
   const target = e.target as HTMLInputElement;
   const files = target.files;
 
-  if (files && files.length > 0 && (window as any).handleFiles) {
-    // Convert FileList to Array to prevent race condition when resetting input
-    const filesArray = [...files];
-    (window as any).handleFiles(filesArray);
-  }
+  // Copied to an array to prevent a race condition when resetting the input.
+  if (files) importFiles([...files]);
 
   // Reset input so same files can be selected again if needed
   if (target) {
@@ -122,14 +115,14 @@ export function bindLegacyUpload(): boolean {
     return true;
   }
 
-  const dropArea = document.querySelector('#drop-area');
   const fileInput = document.querySelector('#files-input');
 
-  if (!dropArea || !fileInput) {
+  if (!fileInput) {
     return false;
   }
 
-  const events = ['dragenter', 'dragover', 'dragleave', 'drop'];
+  // Not 'drop': handleDrop has to see whether something else took it first.
+  const events = ['dragenter', 'dragover', 'dragleave'];
   events.forEach((eventName) => {
     document.addEventListener(eventName, preventDefaults, false);
   });
@@ -138,7 +131,6 @@ export function bindLegacyUpload(): boolean {
   document.addEventListener('dragleave', handleDragLeave, false);
   document.addEventListener('dragover', handleDragOver, false);
   document.addEventListener('drop', handleDrop, false);
-  dropArea.addEventListener('drop', handleDrop, false);
   (fileInput as HTMLInputElement).multiple = true;
   fileInput.addEventListener('change', handleInputChange, false);
 

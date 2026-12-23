@@ -143,7 +143,7 @@ test.describe('Modals UX', () => {
     // Status text should show cancellation message
     const statusText = page.locator('#upload-status-text');
     await expect(statusText).toBeVisible();
-    await expect(statusText).toContainText('Anulowano przetwarzanie');
+    await expect(statusText).toContainText('The remaining files were cancelled.');
 
     // Error log should NOT be visible or should be empty (cancellation is not an error)
     const errorLog = page.locator('#error-log');

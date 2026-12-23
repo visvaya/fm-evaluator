@@ -92,8 +92,8 @@ export function showLanguageChoiceModal(fileLang: string, uiLang: string): void 
   const title = document.querySelector('#language-choice-title');
   const message = document.querySelector('#language-choice-message');
   const question = document.querySelector('#language-choice-question');
-  const uiBtn = document.querySelector('#language-choice-ui-btn');
-  const fileBtn = document.querySelector('#language-choice-file-btn');
+  const uiBtn = document.querySelector<HTMLButtonElement>('#language-choice-ui-btn');
+  const fileBtn = document.querySelector<HTMLButtonElement>('#language-choice-file-btn');
   const rememberCheckbox = document.querySelector('#language-choice-remember');
 
   if (!modal || !title || !message || !question || !uiBtn || !fileBtn) return;
@@ -144,18 +144,18 @@ export function showLanguageChoiceModal(fileLang: string, uiLang: string): void 
     continueFileProcessing();
   };
 
-  // Setup button handlers
-  uiBtn.addEventListener('click', () => {
+  // Assigned, not added: the buttons persist, and an earlier call's languages must not stay bound.
+  uiBtn.onclick = () => {
     modal.classList.add('hidden');
     if (pendingFileProcessing) pendingFileProcessing(uiLang);
     pendingFileProcessing = null;
-  });
+  };
 
-  fileBtn.addEventListener('click', () => {
+  fileBtn.onclick = () => {
     modal.classList.add('hidden');
     if (pendingFileProcessing) pendingFileProcessing(fileLang);
     pendingFileProcessing = null;
-  });
+  };
 
   modal.classList.remove('hidden');
 }

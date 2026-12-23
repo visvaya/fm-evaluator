@@ -53,9 +53,9 @@ const App: React.FC = () => {
 
   const handleDrop = async (event: React.DragEvent) => {
     event.preventDefault();
-    setIsDragging(false);
 
-    if (!bootstrap.ready || !event.dataTransfer.files) {
+    // Dragged text, column headers and file cards arrive with an empty file list.
+    if (!bootstrap.ready || event.dataTransfer.files.length === 0) {
       return;
     }
 
@@ -67,7 +67,10 @@ const App: React.FC = () => {
       return;
     }
 
-    await processFiles(event.target.files);
+    // Copied first: resetting the input empties its list. The reset lets the same file fire again.
+    const files = [...event.target.files];
+    event.target.value = '';
+    await processFiles(files);
   };
 
   const showLoadingOverlay = isProcessing || importStatus.kind === 'processing';
@@ -85,6 +88,8 @@ const App: React.FC = () => {
         }
       }}
       onDragLeave={() => setIsDragging(false)}
+      // On capture, so the highlight also ends when the file manager keeps the drop to itself.
+      onDropCapture={() => setIsDragging(false)}
       onDrop={handleDrop}
     >
       <CompatibilityHost />

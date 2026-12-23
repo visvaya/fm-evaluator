@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,37 +56,13 @@ function translate(
   });
 }
 
-const {
-  attachFileStackDragDropMock,
-  changePageMock,
-  getFilteredDataMock,
-  MockDataTransfer,
-  processImportedFilesBatchMock,
-  processorMock,
-  renderActiveFileStackStateMock,
-  fileStackReorderMock,
-  runAnalysisMock,
-  scheduleTableRenderMock
-} = vi.hoisted(() => {
-  class MockDataTransferImpl {
-    private _files: File[] = [];
-    items = { add: (f: File) => this._files.push(f) };
-    get files() {
-      return this._files;
-    }
-  }
+const { processImportedFilesBatchMock, processorMock } = vi.hoisted(() => {
   return {
-    attachFileStackDragDropMock: vi.fn(),
-    changePageMock: vi.fn(),
-    getFilteredDataMock: vi.fn(() => Array.from({ length: 40 }, () => ({}))),
-    MockDataTransfer: MockDataTransferImpl,
     processImportedFilesBatchMock: vi.fn().mockResolvedValue({
       cancelled: false,
       errors: [],
       failedFiles: [],
-      filesWithErrors: new Map(),
       importedFiles: [],
-      loadedTypes: [],
       nonRetryableErrors: [],
       processedCount: 0,
       structureHashes: new Map()
@@ -97,23 +74,9 @@ const {
       fileStack: [] as Record<string, unknown>[],
       parseHTML: vi.fn().mockResolvedValue({}),
       stats: []
-    },
-    renderActiveFileStackStateMock: vi.fn(),
-    fileStackReorderMock: vi.fn(),
-    runAnalysisMock: vi.fn(),
-    scheduleTableRenderMock: vi.fn()
+    }
   };
 });
-
-vi.mock('../ui/tableOrchestrator', () => ({
-  changePage: changePageMock,
-  runAnalysis: runAnalysisMock,
-  scheduleTableRender: scheduleTableRenderMock
-}));
-
-vi.mock('../ui/filterData', () => ({
-  getFilteredData: getFilteredDataMock
-}));
 
 vi.mock('./dataProcessor', () => ({
   processor: processorMock
@@ -130,34 +93,18 @@ vi.mock('./importRuntime', async (importOriginal) => {
   };
 });
 
-vi.mock('../ui/dragDrop', () => ({
-  setupFileStackDragAndDrop: vi.fn()
-}));
-
-vi.mock('../ui/fileStackCards', () => ({
-  fileStackTypeLabels: { modal: {} },
-  renderFileStackCards: vi.fn(() => '<div class="file-card"></div>')
-}));
-
-vi.mock('../ui/fileStack', () => ({
-  fileStack: { reorder: fileStackReorderMock }
-}));
-
-vi.mock('../ui/fileStackUi', () => ({
-  attachFileStackDragDrop: attachFileStackDragDropMock,
-  renderActiveFileStackState: renderActiveFileStackStateMock
-}));
-
 vi.mock('../lib/legacyActionBridge', () => ({
-  continueImportFlowProcessing: vi.fn(),
-  rerunCurrentAnalysis: vi.fn()
+  continueImportFlowProcessing: vi.fn()
 }));
 
 // The first import of handleFiles transforms its whole module graph; under machine load that took
 // longer than the default test timeout, so the import is warmed once with its own hook timeout.
 const MODULE_IMPORT_TIMEOUT_MS = 60_000;
 
-describe('handleFiles pagination bridge', () => {
+const html = (name: string, body = '') =>
+  new File([`<table>${body}</table>`], name, { type: 'text/html' });
+
+describe('handleFiles', () => {
   beforeAll(async () => {
     await import('./handleFiles');
   }, MODULE_IMPORT_TIMEOUT_MS);
@@ -170,76 +117,10 @@ describe('handleFiles pagination bridge', () => {
     processorMock.fileStack = [];
     processorMock.parseHTML = vi.fn().mockResolvedValue({});
     processorMock.stats = [];
-    (global as any).DataTransfer = MockDataTransfer;
+    Reflect.deleteProperty(window, 'fileMetaHelper');
     document.body.innerHTML = `
-      <select id="position-select"><option value="BEST">BEST</option></select>
-      <select id="engine-select"><option value="FMTweak">FMTweak</option></select>
-      <input id="rows-per-page" type="number" value="10" />
-      <input id="page-number" type="number" value="1" />
-      <button id="page-first"></button>
-      <button id="page-prev"></button>
-      <button id="page-next"></button>
-      <button id="page-last"></button>
       <div id="retry-error-container" class="hidden"><button id="retry-files-btn"></button></div>
-      <div id="file-stack-modal"></div>
-      <div id="merge-mode-selection-modal" class="hidden"></div>
     `;
-    (window as any).persistUIState = vi.fn();
-  });
-
-  it('routes page button clicks through imported changePage', async () => {
-    await import('./handleFiles');
-
-    document.getElementById('page-next')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    expect(changePageMock).toHaveBeenCalledWith('next');
-  });
-
-  it('uses imported getFilteredData and scheduleTableRender for page input changes', async () => {
-    const { store } = await import('../store/tableStore');
-    store.rowsPerPage = 10;
-    await import('./handleFiles');
-
-    const pageNumberInput = document.getElementById('page-number') as HTMLInputElement;
-    pageNumberInput.value = '3';
-    pageNumberInput.dispatchEvent(new Event('blur', { bubbles: true }));
-
-    expect(getFilteredDataMock).toHaveBeenCalled();
-    expect(scheduleTableRenderMock).toHaveBeenCalled();
-    expect(store.currentPage).toBe(3);
-  });
-
-  it('routes engine and position changes through imported runAnalysis', async () => {
-    await import('./handleFiles');
-
-    document
-      .getElementById('position-select')
-      ?.dispatchEvent(new Event('change', { bubbles: true }));
-    document.getElementById('engine-select')?.dispatchEvent(new Event('change', { bubbles: true }));
-
-    expect(runAnalysisMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('routes file-stack modal reorder through shared file stack helpers', async () => {
-    processorMock.fileStack = [
-      { name: 'a.html', type: 'attr' },
-      { name: 'b.html', type: 'stats' }
-    ];
-    let reorderCallback: null | ((from: number, to: number) => void) = null;
-    attachFileStackDragDropMock.mockImplementation((_containerId, onReorder) => {
-      reorderCallback = onReorder;
-    });
-
-    const module = await import('./handleFiles');
-    module.renderFileStackModal();
-    reorderCallback?.(0, 1);
-
-    expect(renderActiveFileStackStateMock).toHaveBeenCalled();
-    expect(attachFileStackDragDropMock).toHaveBeenCalledWith(
-      'file-stack-modal',
-      expect.any(Function)
-    );
-    expect(fileStackReorderMock).toHaveBeenCalledWith(0, 1);
   });
 
   it('keeps "apply to all" and the detected languages for one batch only', async () => {
@@ -272,9 +153,7 @@ describe('handleFiles pagination bridge', () => {
         cancelled: false,
         errors: [],
         failedFiles: [],
-        filesWithErrors: new Map(),
         importedFiles: [],
-        loadedTypes: [],
         nonRetryableErrors: [],
         processedCount: 1,
         structureHashes: new Map()
@@ -408,9 +287,7 @@ describe('handleFiles pagination bridge', () => {
       cancelled: false,
       errors: [error],
       failedFiles: [],
-      filesWithErrors: new Map([[error, rowLimited]]),
       importedFiles: [],
-      loadedTypes: [],
       nonRetryableErrors: [error],
       processedCount: 1,
       structureHashes: new Map()
@@ -447,9 +324,7 @@ describe('handleFiles pagination bridge', () => {
       cancelled: false,
       errors: ['rejected.html: too many rows'],
       failedFiles: [rejected],
-      filesWithErrors: new Map(),
       importedFiles: [accepted],
-      loadedTypes: ['attr'],
       nonRetryableErrors: [],
       processedCount: 2,
       structureHashes: new Map([[accepted, 'hash-accepted']])
@@ -471,9 +346,7 @@ describe('handleFiles pagination bridge', () => {
       cancelled: false,
       errors: [error],
       failedFiles: [rejected],
-      filesWithErrors: new Map([[error, rejected]]),
       importedFiles: [accepted],
-      loadedTypes: ['attr'],
       nonRetryableErrors: [],
       processedCount: 2,
       structureHashes: new Map()
@@ -485,37 +358,127 @@ describe('handleFiles pagination bridge', () => {
 
     expect(takePendingImportNotices()).toEqual({
       canRetry: true,
-      notices: [error]
+      notices: [error],
+      retryFiles: [rejected]
     });
   });
 
-  it('retries duplicate files through exported retryFailedFiles with force flag', async () => {
+  it('does not offer retry for a duplicate, which a retry would load twice', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
-    const addAudit = vi.fn();
-    const auditWindow = window as unknown as { addAudit?: typeof addAudit };
-    auditWindow.addAudit = addAudit;
-    const finishedRuns = () =>
-      addAudit.mock.calls.filter(([event]) => event === 'files_processing_finished').length;
     const module = await import('./handleFiles');
     const { useTableStore } = await import('../store/useTableStore');
 
     await module.handleFiles([
       new File(['<table></table>'], 'duplicate.html', { type: 'text/html' })
     ]);
-
-    expect(useTableStore.getState().importStatus.canRetry).toBe(true);
-    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
-      false
-    );
-
-    // Retrying triggers handleFiles again with force=true, bypassing duplicate check
     processImportedFilesBatchMock.mockClear();
     module.retryFailedFiles();
-    // The retry starts handleFiles without returning its promise. Wait until the retried run has
-    // finished, so it cannot touch window after the test environment is torn down.
-    await vi.waitFor(() => expect(finishedRuns()).toBe(2));
 
-    expect(processImportedFilesBatchMock).toHaveBeenCalledTimes(1);
-    delete auditWindow.addAudit;
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      kind: 'error'
+    });
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      true
+    );
+    expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
+  });
+
+  /** A loaded `report.html`, with the real content checks installed. */
+  async function loadReport() {
+    const { createFileMetaHelper } = await import('../uploadMeta');
+    const fileMetaHelper = createFileMetaHelper();
+    Object.assign(window, { fileMetaHelper });
+    processorMock.fileStack = [
+      { file: html('report.html', 'loaded'), name: 'report.html', type: 'attr' }
+    ];
+    return fileMetaHelper;
+  }
+
+  it('offers retry for a file refused by name whose content is not loaded', async () => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+    const changed = html('report.html', 'changed');
+
+    await module.handleFiles([changed]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({ canRetry: true, kind: 'error' });
+    module.retryFailedFiles();
+    await vi.waitFor(() => expect(processImportedFilesBatchMock).toHaveBeenCalled());
+    expect(processImportedFilesBatchMock.mock.calls[0]?.[0]).toMatchObject({ files: [changed] });
+  });
+
+  it('keeps that retry in the final status when another file is imported', async () => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { takePendingImportNotices } = await import('../lib/importNotices');
+
+    await module.handleFiles([html('report.html', 'changed'), html('other.html', 'other')]);
+
+    expect(takePendingImportNotices().canRetry).toBe(true);
+  });
+
+  it.each([
+    ['the loaded file', [html('report.html', 'loaded')]],
+    ['also selected under another name', [html('report.html', 'new'), html('copy.html', 'new')]]
+  ])('does not offer retry when the refused content is %s', async (_case, files) => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { takePendingImportNotices } = await import('../lib/importNotices');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles(files);
+    processImportedFilesBatchMock.mockClear();
+    module.retryFailedFiles();
+
+    expect(useTableStore.getState().importStatus.canRetry).toBe(false);
+    expect(takePendingImportNotices().canRetry).toBe(false);
+    expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not offer that retry when contents cannot be compared', async () => {
+    await loadReport();
+    vi.spyOn(crypto, 'subtle', 'get').mockReturnValue(undefined!);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles([html('report.html', 'loaded')]);
+    vi.restoreAllMocks();
+
+    expect(useTableStore.getState().importStatus.canRetry).toBe(false);
+  });
+
+  it('retries the files of the status that offers it, not of the latest selection', async () => {
+    await loadReport();
+    const module = await import('./handleFiles');
+    const { continueImportFlowProcessing } = await import('../lib/importFlowBridge');
+    Object.assign(processorMock, { mergeData: vi.fn(), mergedData: [{ Name: 'Player', UID: 1 }] });
+    const changed = html('report.html', 'changed');
+    // The first run's final status waits, as it does behind the language choice.
+    await module.handleFiles([changed, html('other.html', 'other')]);
+    await module.handleFiles([
+      new File([new Uint8Array(IMPORT_LIMITS.importFileSizeBytes + 1)], 'huge.html')
+    ]);
+    processImportedFilesBatchMock.mockClear();
+
+    continueImportFlowProcessing();
+    module.retryFailedFiles();
+
+    await vi.waitFor(() => expect(processImportedFilesBatchMock).toHaveBeenCalled());
+    expect(processImportedFilesBatchMock.mock.calls[0]?.[0]).toMatchObject({ files: [changed] });
+  });
+
+  it('keeps the claim of a file that another run is still importing', async () => {
+    const fileMetaHelper = await loadReport();
+    const running = html('report.html', 'running');
+    await fileMetaHelper.isDuplicateOrClaim(running, () => []);
+    const module = await import('./handleFiles');
+
+    await module.handleFiles([running]);
+
+    const copy = html('copy.html', 'running');
+    expect(await fileMetaHelper.isDuplicateOrClaim(copy, () => [])).toBe(true);
   });
 });

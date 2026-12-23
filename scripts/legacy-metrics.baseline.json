@@ -1,10 +1,10 @@
 {
   "metrics": {
-    "windowBridges": 148,
-    "windowBridgeWrites": 158,
-    "windowGlobalReads": 155,
+    "windowBridges": 145,
+    "windowBridgeWrites": 155,
+    "windowGlobalReads": 151,
     "jsFilesInSrc": 15,
-    "innerHtmlWrites": 25,
+    "innerHtmlWrites": 24,
     "largestFileLines": 1039
   },
   "largestFile": "src/schema/schemaRegistry.js"

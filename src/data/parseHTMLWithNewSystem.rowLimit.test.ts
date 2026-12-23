@@ -80,8 +80,12 @@ function parseRows(html: string): Promise<unknown> {
     formatInspector: {},
     html,
     languageConfigLoader: {},
-    schemaRegistry: {},
-    sessionState: { bulkFormatSettings: null, fileStack: [], formatContexts: new Map() },
+    schemaRegistry: {
+      get: () => undefined,
+      getAllIds: () => [],
+      getLegacyHeaderName: () => null
+    },
+    sessionState: { bulkFormatSettings: null, formatContexts: new Map() },
     smartHeaderMapper: {},
     universalParser: {}
   };
