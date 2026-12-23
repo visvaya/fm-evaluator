@@ -611,6 +611,16 @@ describe('ldc', () => {
     });
   });
 
+  describe('mapping lookup by grouped name', () => {
+    it('sees a mapping added after an earlier lookup', () => {
+      expect(getMappingTarget(loadLeagueMappings(), 'Liga - Grupa 2')).toBeNull();
+
+      addLeagueMapping('Liga - Grupa 1', { name: 'Target', nation: '' });
+
+      expect(getMappingTarget(loadLeagueMappings(), 'Liga - Grupa 2')?.name).toBe('Target');
+    });
+  });
+
   describe('basket tiers', () => {
     it.each([
       ['the built-in levels', []],

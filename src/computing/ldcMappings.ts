@@ -147,11 +147,13 @@ export function addLeagueMapping(
   nation?: string
 ): void {
   const mappings = loadLeagueMappings();
-  mappings[createLeagueIdentityKey(source)] =
-    typeof target === 'string'
-      ? normalizeMappingTarget({ name: target, nation: nation ?? '' })
-      : normalizeMappingTarget(target);
-  saveLeagueMappings(mappings);
+  saveLeagueMappings({
+    ...mappings,
+    [createLeagueIdentityKey(source)]:
+      typeof target === 'string'
+        ? normalizeMappingTarget({ name: target, nation: nation ?? '' })
+        : normalizeMappingTarget(target)
+  });
 }
 
 export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
@@ -202,19 +204,32 @@ export function getMappingTarget(
     }
   }
 
-  const normalizedSourceNation = normalizeNation(sourceNation);
-  const matches = Object.entries(mappings).filter(([key]) => {
-    const source = parseLeagueIdentityKey(key);
-    if (normalizeLeagueNameForGrouping(source.name) !== normalizedSourceName) {
-      return false;
-    }
+  const matches = indexByGroupedSource(mappings).get(
+    groupedSourceKey(sourceLeagueName, sourceNation)
+  );
 
-    return normalizedSourceNation.length === 0
-      ? normalizeNation(source.nation).length === 0
-      : normalizeNation(source.nation) === normalizedSourceNation;
-  });
+  return matches?.length === 1 ? (matches[0]?.[1] ?? null) : null;
+}
 
-  return matches.length === 1 ? matches[0][1] : null;
+function groupedSourceKey(name: string, nation: string): string {
+  return `${normalizeLeagueNameForGrouping(name)}${LEAGUE_IDENTITY_SEPARATOR}${normalizeNation(nation)}`;
+}
+
+// A mappings object is replaced on change, never edited, so its index stays valid.
+const groupedSourceIndexes = new WeakMap<
+  LeagueMappings,
+  Map<string, [string, LdcMappingTarget][]>
+>();
+
+function indexByGroupedSource(mappings: LeagueMappings) {
+  const index =
+    groupedSourceIndexes.get(mappings) ??
+    Map.groupBy(Object.entries(mappings), ([key]) => {
+      const source = parseLeagueIdentityKey(key);
+      return groupedSourceKey(source.name, source.nation);
+    });
+  groupedSourceIndexes.set(mappings, index);
+  return index;
 }
 
 export function getMappingTargetName(target: LdcMappingTarget | null | undefined): string {
