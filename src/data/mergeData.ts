@@ -3,8 +3,11 @@
 import { getFeetStars } from '@/utils/helpers';
 
 import { readImportedCellText } from './importedCellText';
+import { createColumnKind, mergeStatRows, type ColumnSchema } from './mergeStatRows';
 
 interface FileMeta {
+  columnMap?: Record<number, null | string>;
+  headers?: readonly string[];
   html?: string;
   parsedData?: any[];
   type?: string;
@@ -17,16 +20,8 @@ interface MergeDataDependencies {
   fileStack: FileMeta[];
   parseFeet: (player: any) => { left: number; right: number };
   parsePositions: (position: string) => any;
+  schemaRegistry: ColumnSchema;
   stats: any[];
-}
-
-// The production cleanValue (src/data/cleanValue.ts) returns the original
-// string for text it cannot parse (e.g. "Premier League"), not null - so
-// `value !== null && !Number.isNaN(value)` is true for arbitrary strings too
-// (Number.isNaN only ever returns true for the literal NaN value). Every
-// numeric check below must go through this instead.
-function toFiniteNumber(value: unknown): null | number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 // A row "has" a key meaningfully only if cleanValue doesn't consider it a
@@ -43,16 +38,9 @@ function hasMeaningfulValue(row: any, key: string, cleanValue: (value: any) => a
 
 const MONEY_RANGE_FIELDS = ['basic_transfer_value', 'basic_wage'] as const;
 
-const moneyNumber = (value: unknown): null | number =>
-  typeof value === 'string' && value.trim() !== ''
-    ? toFiniteNumber(Number(value))
-    : toFiniteNumber(value);
-
 // Each field is merged on its own, so the bounds of a money range could come from another export
 // than the value. Take them only from the row that supplied the value, picked as the merge picks
-// it: the first attribute row with a value, otherwise the only statistics row with one. A value
-// averaged over several statistics rows has no single source and loses its bounds. Values are
-// compared as numbers, because merge mode writes a statistics-only value as text.
+// it: the first attribute row with a value, otherwise the first statistics row with one.
 function keepRangeBoundsOfValue(
   merged: Record<string, unknown>,
   attrRows: readonly Record<string, unknown>[],
@@ -61,11 +49,8 @@ function keepRangeBoundsOfValue(
 ): void {
   for (const field of MONEY_RANGE_FIELDS) {
     const hasValue = (row: Record<string, unknown>) => hasMeaningfulValue(row, field, cleanValue);
-    const statSources = statRows.filter(hasValue);
-    const supplier = attrRows.find(hasValue) ?? (statSources.length === 1 ? statSources[0] : null);
-    const value = moneyNumber(merged[field]);
-    const source =
-      supplier && value !== null && moneyNumber(supplier[field]) === value ? supplier : null;
+    const supplier = attrRows.find(hasValue) ?? statRows.find(hasValue);
+    const source = supplier && supplier[field] === merged[field] ? supplier : null;
     for (const bound of ['low', 'high'] as const) {
       const key = `${field}_${bound}`;
       const sourceBound = source?.[key];
@@ -79,7 +64,15 @@ function keepRangeBoundsOfValue(
 }
 
 export function mergeProcessorData(
-  { attributes, cleanValue, fileStack, parseFeet, parsePositions, stats }: MergeDataDependencies,
+  {
+    attributes,
+    cleanValue,
+    fileStack,
+    parseFeet,
+    parsePositions,
+    schemaRegistry,
+    stats
+  }: MergeDataDependencies,
   mergeMode = false
 ): any[] {
   if (mergeMode) {
@@ -108,81 +101,13 @@ export function mergeProcessorData(
 
     const allUIDs = new Set([...attrGroups.keys(), ...statGroups.keys()]);
     const mergedData = [];
-    // Field names below must match the canonical/legacy names the parser
-    // actually writes onto player rows (src/schema/schemaRegistry.js's
-    // getLegacyHeaderName map), NOT guessed abbreviations - a mismatch here
-    // means the sum/rate is silently never recomputed in merge mode.
-    // 'Ast' (not 'As'), 'Pas A' (not 'Ps A'), 'Hdrs' (not 'Hdrs W'),
-    // 'Clear' (not 'Clr') were previously wrong and always skipped.
-    const sumStats = [
-      'Mins',
-      'Gls',
-      'Ast',
-      'Shots',
-      'xG',
-      'xA',
-      'Pens',
-      'Pens S',
-      'Fls',
-      'FA',
-      'CCC',
-      'Distance',
-      'Pr Passes',
-      'OP-KP',
-      'OP-Crs C',
-      'OP-Crs A',
-      'Tck A',
-      'Tck C',
-      'Hdrs',
-      'Hdrs A',
-      'Pres A',
-      'Pres C',
-      'Itc',
-      'Blk',
-      'Clear',
-      'Pas A',
-      'Ps C'
-    ];
-    const sumStatsSet = new Set(sumStats);
-    // 'Poss Won/90', 'Poss Lost/90' and 'Shts In/90' have no raw (non-per-90)
-    // source field in the schema at all - FM exports/derives them directly
-    // as per-90 rates - so they cannot be recomputed from a summed total.
-    // They fall through to the generic minutes-weighted average below instead.
-    const per90FromSum: Record<string, string> = {
-      'CCC/90': 'CCC',
-      'Dist/90': 'Distance',
-      'Gls/90': 'Gls',
-      'OP-KP/90': 'OP-KP',
-      'Pres A/90': 'Pres A',
-      'Pr Passes/90': 'Pr Passes',
-      'Shots/90': 'Shots',
-      'xA/90': 'xA',
-      'xG/90': 'xG'
-    };
-    const pctFromParts: [string, string, string][] = [
-      ['Pas %', 'Ps C', 'Pas A'],
-      ['Hdr %', 'Hdrs', 'Hdrs A'],
-      ['Tck R', 'Tck C', 'Tck A'],
-      // OP-KP % = OP-KP / Pas A (see deriveStats.ts), not OP-Crs A.
-      ['OP-KP %', 'OP-KP', 'Pas A'],
-      ['OP-Crs C %', 'OP-Crs C', 'OP-Crs A'],
-      ['Pres C %', 'Pres C', 'Pres A']
-    ];
-    const pctKeySet = new Set(pctFromParts.map(([key]) => key));
-    const derivedLater = new Set([
-      'CCC %',
-      'Conv %',
-      'Net Fouls/90',
-      'NP-Gls-NP-xG/90',
-      'NP-xG/90',
-      'Poss+/-/90',
-      'Shts Out/90'
-    ]);
+    const kindOf = createColumnKind(schemaRegistry, fileStack);
 
     for (const uid of allUIDs) {
       const attrList = attrGroups.get(uid) || [];
       const statList = statGroups.get(uid) || [];
       const merged = { UID: uid } as any;
+      const statKeys = new Set<string>(statList.flatMap((row) => Object.keys(row)));
 
       if (attrList.length > 0) {
         // Union of keys across ALL attribute rows for this UID, not just
@@ -192,7 +117,8 @@ export function mergeProcessorData(
         // LDC falls back to a neutral 1.000 multiplier when it's missing.
         const allAttrKeys = new Set<string>(attrList.flatMap((row) => Object.keys(row)));
         for (const key of allAttrKeys) {
-          if (key === 'UID') {
+          // Statistics rows own the statistic columns they carry.
+          if (key === 'UID' || (statKeys.has(key) && kindOf(key) !== 'copy')) {
             continue;
           }
           // Prefer the first row with a genuinely non-empty value for this
@@ -209,103 +135,15 @@ export function mergeProcessorData(
       }
 
       if (statList.length > 0) {
-        const firstStat = statList[0];
-        const totalMins = statList.reduce(
-          (sum, row) => sum + (toFiniteNumber(cleanValue(row.Mins)) ?? 0),
-          0
-        );
-        // Union of keys across ALL stat rows for this UID - a column that
-        // only appears starting from the second file must still be summed
-        // / averaged, not skipped because row 0 didn't have it.
-        const allStatKeys = new Set<string>(statList.flatMap((row) => Object.keys(row)));
-
-        for (const key of sumStats) {
-          if (!allStatKeys.has(key)) {
-            continue;
-          }
-          const values = statList
-            .map((row) => toFiniteNumber(cleanValue(row[key])))
-            .filter((value): value is number => value !== null);
-          merged[key] =
-            values.length > 0 ? values.reduce((left, right) => left + right, 0) : firstStat[key];
-        }
-
-        for (const [statKey, rawKey] of Object.entries(per90FromSum)) {
-          if (!allStatKeys.has(statKey)) {
-            continue;
-          }
-          const rawSum = toFiniteNumber(cleanValue(merged[rawKey]));
-          if (rawSum !== null && totalMins > 0) {
-            merged[statKey] = ((rawSum / totalMins) * 90).toFixed(2);
+        const { statMinutes, values } = mergeStatRows(statList, cleanValue, kindOf);
+        for (const [key, value] of Object.entries(values)) {
+          // Attribute rows keep priority for the copied columns.
+          if (kindOf(key) !== 'copy' || !(key in merged)) {
+            merged[key] = value;
           }
         }
-
-        for (const [statKey, numeratorKey, denominatorKey] of pctFromParts) {
-          if (!allStatKeys.has(statKey)) {
-            continue;
-          }
-          const numerator = toFiniteNumber(cleanValue(merged[numeratorKey])) ?? 0;
-          const denominator = toFiniteNumber(cleanValue(merged[denominatorKey])) ?? 0;
-          if (denominator > 0) {
-            merged[statKey] = ((numerator / denominator) * 100).toFixed(1);
-          }
-        }
-
-        for (const key of allStatKeys) {
-          if (key === 'UID') {
-            continue;
-          }
-          if (
-            sumStatsSet.has(key) ||
-            key in per90FromSum ||
-            pctKeySet.has(key) ||
-            derivedLater.has(key)
-          ) {
-            continue;
-          }
-          if (key in merged) {
-            continue;
-          }
-
-          // Only rows that actually carry this key contribute to the
-          // weighted average - a row missing the stat must not drag the
-          // result toward zero by still counting its Mins in the shared
-          // denominator (totalMins is deliberately NOT used here).
-          const rowsWithKey = statList.filter((row) => key in row);
-
-          // Whether this key is numeric is decided across ALL rows, not
-          // just the first one - a blank/text first row (common when a
-          // stat is only reported starting from a later file) must not
-          // misclassify an otherwise-numeric column as text.
-          let weightedSum = 0;
-          let keyMins = 0;
-          let hasNumericValue = false;
-          for (const row of rowsWithKey) {
-            const value = toFiniteNumber(cleanValue(row[key]));
-            if (value === null) {
-              continue;
-            }
-            hasNumericValue = true;
-            const mins = toFiniteNumber(cleanValue(row.Mins)) ?? 0;
-            weightedSum += value * mins;
-            keyMins += mins;
-          }
-
-          if (hasNumericValue) {
-            if (keyMins > 0) {
-              merged[key] = (weightedSum / keyMins).toFixed(2);
-            } else {
-              const firstNumericRow = rowsWithKey.find(
-                (row) => toFiniteNumber(cleanValue(row[key])) !== null
-              );
-              merged[key] = firstNumericRow?.[key];
-            }
-          } else {
-            const firstMeaningfulRow = rowsWithKey.find((row) =>
-              hasMeaningfulValue(row, key, cleanValue)
-            );
-            merged[key] = (firstMeaningfulRow ?? rowsWithKey.at(-1))?.[key];
-          }
+        if (Object.keys(statMinutes).length > 0) {
+          merged.statMinutes = statMinutes;
         }
       }
 
@@ -336,9 +174,8 @@ export function mergeProcessorData(
   const attrMap = new Map();
   const statMap = new Map();
 
-  for (let i = 0; i < fileStack.length; i += 1) {
-    const fileMeta = fileStack[i];
-
+  // The stack is newest first; read it oldest first so the newest upload wins.
+  for (const fileMeta of fileStack.toReversed()) {
     if (fileMeta.parsedData && fileMeta.parsedData.length > 0) {
       for (const row of fileMeta.parsedData) {
         if (!row.UID) {

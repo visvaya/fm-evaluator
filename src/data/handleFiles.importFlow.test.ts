@@ -78,6 +78,7 @@ const { MockDataTransfer, processorMock } = vi.hoisted(() => {
     processorMock: {
       attributes: [] as unknown[],
       detectedFileLanguages: [] as string[],
+      forgetBulkFormatSettings: vi.fn(),
       fileStack: [] as Record<string, unknown>[],
       mergeData: vi.fn(),
       mergedData: [] as Record<string, unknown>[],

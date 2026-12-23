@@ -7,6 +7,7 @@ import { continueImportFlowProcessing, rerunCurrentAnalysis } from '../lib/legac
 import { persistUIState } from '../lib/uiBridge';
 import { DEFAULT_ROWS_PER_PAGE, store } from '../store/tableStore';
 import { useTableStore } from '../store/useTableStore';
+import { fileStack } from '../ui/fileStack';
 import { fileStackTypeLabels, renderFileStackCards } from '../ui/fileStackCards';
 import {
   getExistingFileStackNames,
@@ -14,7 +15,6 @@ import {
   hasFileStackItems,
   shouldAppendToFileStack
 } from '../ui/fileStackRuntime';
-import { reorderFileStackItems } from '../ui/fileStackState';
 import { attachFileStackDragDrop, renderActiveFileStackState } from '../ui/fileStackUi';
 import { getFilteredData } from '../ui/filterData';
 import { changePage, runAnalysis, scheduleTableRender } from '../ui/tableOrchestrator';
@@ -218,6 +218,10 @@ export async function handleFiles(files: any, force = false) {
       updateUIState('status', true, statusMsg);
     };
 
+    // "Apply to all" and the detected languages belong to this batch only.
+    processor.forgetBulkFormatSettings();
+    processor.detectedFileLanguages = [];
+
     // Store files for potential retry
     // failedFiles = []; // Initialized at start
     const batchResult = await processImportedFilesBatch({
@@ -234,6 +238,7 @@ export async function handleFiles(files: any, force = false) {
       parseHTML: processor.parseHTML.bind(processor),
       shouldAppendAtIndex: (index) => shouldAppendToFileStack(processor, index)
     });
+    processor.forgetBulkFormatSettings();
     processedCount = batchResult.processedCount;
     errors.push(...batchResult.errors);
     refusalMessages.push(...batchResult.nonRetryableErrors);
@@ -489,9 +494,8 @@ export function renderFileStackModal() {
 
   // Setup drag and drop
   attachFileStackDragDrop('file-stack-modal', (from, to) => {
-    reorderFileStackItems(processor, from, to);
+    fileStack.reorder(from, to);
     renderFileStackModal();
-    scheduleTableRender();
   });
 }
 

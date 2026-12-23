@@ -12,17 +12,26 @@ type DeriveStatsArgs = {
   getTeamPossession: (clubName: unknown) => number | null;
   player: Record<string, any>;
 };
+// A merged total that only some exports carry covers fewer minutes than the player's total.
+// Scaled to the total, every rate derived from it divides by the right minutes.
+function toFullMinutes(value: unknown, covered: number | undefined, mins: number): unknown {
+  return covered && typeof value === 'number' ? (value * mins) / covered : value;
+}
+
 export function deriveProcessorStats({
   cleanValue,
   defaultPossession,
   getTeamPossession,
   player
 }: DeriveStatsArgs) {
-  const getV = (k) => cleanValue(player[k]);
-  const mins = getV('Mins') || 0;
+  const { Mins: rawMins, statMinutes }: { Mins?: unknown; statMinutes?: Record<string, number> } =
+    player;
+  const mins = Number(cleanValue(rawMins)) || 0;
   if (mins < 1) return;
   const factor90 = 90 / mins;
-  const getN = (k) => getV(k) || 0;
+  const getV = (k: string) =>
+    cleanValue(toFullMinutes(cleanValue(player[k]), statMinutes?.[k], mins));
+  const getN = (k: string) => getV(k) || 0;
   const hasValue = (k) => player[k] !== undefined && player[k] !== null && player[k] !== '';
 
   // Helper function to check if raw value from file is empty ('-', null, 0)
