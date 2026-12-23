@@ -26,19 +26,12 @@ interface FormDraft {
 }
 
 function toDraft(settings: AppSettings, rememberLang: boolean): FormDraft {
-  const displayedMinMins =
-    settings.minMins === null
-      ? settings.adaptiveMinMins == null
-        ? ''
-        : String(settings.adaptiveMinMins)
-      : String(settings.minMins);
-
   return {
     ldcFilterEnabled: settings.ldcFilterEnabled,
     ldcFilterMax: String(settings.ldcFilterMax),
     ldcFilterMin: String(settings.ldcFilterMin),
     maxBeeswarmPlayers: String(settings.maxBeeswarmPlayers),
-    minMins: displayedMinMins,
+    minMins: settings.minMins === null ? '' : String(settings.minMins),
     normalizeAttr: settings.normalizeAttr,
     normalizeStat: settings.normalizeStat,
     normalizeTotal: settings.normalizeTotal,
@@ -169,6 +162,7 @@ export function SettingsShell() {
               id="setting-min-minutes"
               type="number"
               value={draft.minMins}
+              placeholder={String(settings.adaptiveMinMins ?? '')}
               onChange={(e) => setDraft((d) => ({ ...d, minMins: e.target.value }))}
               className="rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-accent"
             />
@@ -176,13 +170,7 @@ export function SettingsShell() {
               id="reset-min-minutes"
               type="button"
               className="text-left text-xs text-text-muted hover:text-text-secondary transition"
-              onClick={() => {
-                const s = useSettingsStore.getState().settings;
-                setDraft((d) => ({
-                  ...d,
-                  minMins: s.adaptiveMinMins == null ? '' : String(s.adaptiveMinMins)
-                }));
-              }}
+              onClick={() => setDraft((d) => ({ ...d, minMins: '' }))}
             >
               Reset
             </button>

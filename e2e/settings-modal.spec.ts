@@ -121,8 +121,9 @@ test.describe('Settings Modal', () => {
     const minMinsInput = page.locator('#setting-min-minutes');
     await expect(minMinsInput).toBeVisible();
 
-    const value = await minMinsInput.inputValue();
-    expect(Number(value)).toBeGreaterThanOrEqual(0);
+    // Empty means automatic: the computed threshold is only shown as the placeholder.
+    await expect(minMinsInput).toHaveValue('');
+    await expect(minMinsInput).toHaveAttribute('placeholder', /^\d+(\.\d+)?$/);
   });
 
   test('should save settings and close modal', async ({ page }) => {

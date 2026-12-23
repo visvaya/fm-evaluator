@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { defaultSettings } from '../config/settingsModel';
+import { useSettingsStore } from '../store/useSettingsStore';
+
 // ── Mock heavy dependencies ───────────────────────────────────────────────────
 
 vi.mock('../computing/ldc', () => ({
@@ -140,6 +143,21 @@ describe('calculateScoresData', () => {
     );
     // No players with Mins > 0, so adaptive threshold branch is skipped
     expect(isFirstCalculation).toBe(false);
+  });
+
+  it('keeps the minimum-minutes setting automatic on the first calculation', () => {
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+
+    calculateScoresData(
+      makeParams({
+        isFirstCalculation: true,
+        mergedData: [makePlayer('A', 1000)],
+        cleanValue: (v: unknown) => (typeof v === 'number' ? v : null)
+      })
+    );
+
+    expect(useSettingsStore.getState().settings.adaptiveMinMins).toBe(300);
+    expect(useSettingsStore.getState().settings.minMins).toBeNull();
   });
 
   // ── output shape ──────────────────────────────────────────────────────────
