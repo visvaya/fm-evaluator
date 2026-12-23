@@ -366,7 +366,6 @@
     "sonarjs/no-hardcoded-passwords": "error",
     "sonarjs/no-useless-increment": "error",
     "sonarjs/no-globals-shadowing": "error",
-    "sonarjs/no-empty-test-file": "error",
     "sonarjs/arguments-order": "error",
     "sonarjs/pseudo-random": "error",
     "sonarjs/for-loop-increment-sign": "error",
@@ -547,6 +546,14 @@
     ] // Replaces zod/no-any-schema (eslint-plugin-zod is removed: it kept eslint in the tree).
   },
   "overrides": [
+    {
+      // Scoped by filename: since eslint-plugin-sonarjs 4.2.3 the rule no longer checks the file
+      // name itself and reports every module without a test call.
+      "files": ["**/*.{test,spec,cy}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],
+      "rules": {
+        "sonarjs/no-empty-test-file": "error"
+      }
+    },
     {
       // Unit tests (Vitest).
       "files": ["**/*.test.ts", "**/*.spec.ts", "**/*.test.tsx", "**/*.spec.tsx"],

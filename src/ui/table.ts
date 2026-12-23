@@ -195,7 +195,7 @@ export function renderPagedRows(
   const start = (actualPage - 1) * rowsPerPage;
   const slice = sorted.slice(start, start + rowsPerPage);
 
-  const positionSelect = document.querySelector('#position-select') as HTMLSelectElement | null;
+  const positionSelect = document.querySelector<HTMLSelectElement>('#position-select');
   const isBestModeActive = positionSelect?.value === 'BEST';
 
   tableBody.innerHTML = slice
@@ -265,7 +265,7 @@ export function renderVirtualRows(
   const beforeHeight = Math.max(0, start * virtualRowHeight);
   const afterHeight = Math.max(0, (sortedRows.length - end) * virtualRowHeight);
 
-  const positionSelect = document.querySelector('#position-select') as HTMLSelectElement | null;
+  const positionSelect = document.querySelector<HTMLSelectElement>('#position-select');
   const isBestModeActive = positionSelect?.value === 'BEST';
 
   const slice = sortedRows.slice(start, end);
