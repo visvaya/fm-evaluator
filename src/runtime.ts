@@ -20,16 +20,11 @@ import {
   setupSettingsModalFocusTrap
 } from './features/runtime/runtimeUiBindings';
 import i18n from './i18n';
-import { useSettingsStore } from './store/useSettingsStore';
 import { createFocusTrap } from './ui/focusTrap';
 import { getStartupReport, initHealthCheck } from './ui/healthCheck';
 import { getOfflineIndicator, initOfflineIndicator } from './ui/offlineIndicator';
 
-// Bridge legacy globals – getter ensures always-current store state
-Object.defineProperty(window, 'APP_SETTINGS', {
-  configurable: true,
-  get: () => useSettingsStore.getState().settings
-});
+// Bridge legacy globals
 (window as any).LDC_SETTINGS = ldcSettings;
 (window as any).LDC_CACHE = ldcCache;
 (window as any).FEET_MAPPING = FEET_MAPPING;

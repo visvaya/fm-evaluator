@@ -5,14 +5,12 @@ import { defaultSettings, type AppSettings } from '../config/settingsModel';
 interface SettingsStore {
   applySettings: (patch: Partial<AppSettings>) => void;
   initFromLoaded: (loaded: Partial<AppSettings>) => void;
-  resetSettings: () => void;
   settings: AppSettings;
 }
 
 export const useSettingsStore = create<SettingsStore>((set) => ({
   applySettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
   initFromLoaded: (loaded) => set((s) => ({ settings: { ...s.settings, ...loaded } })),
-  resetSettings: () => set({ settings: { ...defaultSettings } }),
   settings: { ...defaultSettings }
 }));
 

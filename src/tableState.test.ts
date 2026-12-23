@@ -3,16 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { store } from './store/tableStore';
 
-// Mock storage/state – persist() calls saveUIState
-vi.mock('./storage/state', () => ({
-  saveUIState: vi.fn()
-}));
-
 // Mock window globals used by tableState
 beforeEach(() => {
   (window as any).COLUMNS = [];
-  (window as any).APP_SETTINGS = {};
-  (window as any).processor = null;
+  (window as any).persistUIState = vi.fn();
   (window as any).scheduleTableRender = vi.fn();
 
   // Reset store
@@ -69,6 +63,11 @@ describe('tableState', () => {
       store.pinnedColumns = ['basic_name'];
       togglePinned('basic_name');
       expect(store.pinnedColumns).not.toContain('basic_name');
+    });
+
+    it('should persist the UI state', () => {
+      togglePinned('basic_name');
+      expect((window as any).persistUIState).toHaveBeenCalledOnce();
     });
 
     it('should reset currentPage to 1', () => {

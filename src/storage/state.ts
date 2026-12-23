@@ -1,5 +1,3 @@
-import { type AppSettings } from '../config/settingsModel';
-
 import { clearAll as clearDb, loadUIStateDb, saveUIStateDb } from './db';
 
 interface UIState {
@@ -11,7 +9,6 @@ interface UIState {
   pinnedColumns: string[];
   positionFilterMode: 'and' | 'or';
   possessionMap: [string, number][];
-  rememberLanguageChoice: boolean;
   roleFiltersEnabled: boolean;
   rowsPerPage: number;
 }
@@ -49,19 +46,7 @@ export function loadUIState() {
   }
 }
 
-// Legacy sync path (sync) retained for older callers
-export function loadUIStateSync() {
-  try {
-    const raw = localStorage.getItem(STATE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (error) {
-    console.warn('[State] Load failed', error);
-    return null;
-  }
-}
-
-export function saveUIState(partial: Partial<UIState>, appSettings: AppSettings, processor: any) {
+export function saveUIState(partial: Partial<UIState>, processor: any) {
   try {
     const state: UIState = {
       activeFilters: partial.activeFilters || {},
@@ -74,27 +59,11 @@ export function saveUIState(partial: Partial<UIState>, appSettings: AppSettings,
       possessionMap:
         partial.possessionMap ||
         (processor?.teamPossessionMap ? [...processor.teamPossessionMap.entries()] : []),
-      rememberLanguageChoice: partial.rememberLanguageChoice ?? false,
       roleFiltersEnabled: partial.roleFiltersEnabled ?? false,
       rowsPerPage: partial.rowsPerPage ?? 50
     };
 
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({
-        defaultPossession: appSettings.defaultPossession,
-        maxBeeswarmPlayers: appSettings.maxBeeswarmPlayers,
-        minMins: appSettings.minMins,
-        normalizeAttr: appSettings.normalizeAttr,
-        normalizeStat: appSettings.normalizeStat,
-        normalizeTotal: appSettings.normalizeTotal,
-        penaltyXGFactor: appSettings.penaltyXGFactor,
-        percentile: appSettings.percentile
-      })
-    );
-    localStorage.setItem(REMEMBER_LANG_KEY, (state.rememberLanguageChoice || false).toString());
-    localStorage.setItem(POSSESSION_KEY, JSON.stringify({ map: state.possessionMap }));
 
     // Also persist to Dexie (best-effort)
     saveUIStateDb(state).catch((error: unknown) =>

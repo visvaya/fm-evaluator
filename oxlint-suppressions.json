@@ -1009,7 +1009,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-argument": {
       "count": 3
@@ -2660,22 +2660,22 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-argument": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unsafe-member-access": {
-      "count": 12
+      "count": 10
     },
     "typescript/no-unsafe-return": {
       "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "src/lib/playerRowsRuntime.test.ts": {
@@ -3352,10 +3352,10 @@
   },
   "src/storage/state.test.ts": {
     "typescript/no-unsafe-assignment": {
-      "count": 6
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 18
+      "count": 13
     }
   },
   "src/storage/state.ts": {
@@ -3372,7 +3372,7 @@
       "count": 2
     },
     "typescript/no-unsafe-return": {
-      "count": 4
+      "count": 3
     }
   },
   "src/store/tableStore.ts": {
@@ -3422,29 +3422,6 @@
     },
     "vitest/no-duplicate-hooks": {
       "count": 1
-    }
-  },
-  "src/tableState.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 13
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/telemetry/webVitals.ts": {

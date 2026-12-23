@@ -53,24 +53,6 @@ describe('useSettingsStore', () => {
     });
   });
 
-  describe('resetSettings', () => {
-    it('restores all fields to defaultSettings', () => {
-      useSettingsStore
-        .getState()
-        .applySettings({ minMins: 999, normalizeTotal: true, percentile: 50 });
-      useSettingsStore.getState().resetSettings();
-
-      expect(useSettingsStore.getState().settings).toEqual(defaultSettings);
-    });
-
-    it('produces a new object reference', () => {
-      const before = useSettingsStore.getState().settings;
-      useSettingsStore.getState().resetSettings();
-
-      expect(useSettingsStore.getState().settings).not.toBe(before);
-    });
-  });
-
   describe('initFromLoaded', () => {
     it('merges loaded partial into current settings', () => {
       useSettingsStore.getState().initFromLoaded({ percentile: 75, normalizeTotal: true });
