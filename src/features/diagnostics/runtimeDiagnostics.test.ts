@@ -28,6 +28,10 @@ function stubBrowser({ confirmed = true, onLine = true, serviceWorker = undefine
   };
   vi.stubGlobal('window', browser);
   vi.stubGlobal('navigator', { onLine, serviceWorker });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(null)))
+  );
   return browser;
 }
 
@@ -62,6 +66,20 @@ describe('runHardReset', () => {
 
   it('refuses offline, because the reload could not load the app again', async () => {
     const browser = stubBrowser({ onLine: false });
+
+    await runHardReset('Continue?');
+
+    expect(browser.alert).toHaveBeenCalledWith('hard_reset_offline');
+    expect(clearAllState).not.toHaveBeenCalled();
+    expect(browser.location.reload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is unreachable', () => Promise.reject(new TypeError('refused'))],
+    ['answers with an error', () => Promise.resolve(new Response(null, { status: 502 }))]
+  ])('refuses when the server %s', async (_case, answer) => {
+    const browser = stubBrowser({});
+    vi.mocked(fetch).mockImplementationOnce(answer);
 
     await runHardReset('Continue?');
 
@@ -108,6 +126,16 @@ describe('restoreBackup', () => {
     expect(browser.confirm).toHaveBeenCalledWith('restore_backup_confirm');
     expect(createDbBackup).not.toHaveBeenCalled();
     expect(restoreState).not.toHaveBeenCalled();
+  });
+
+  it('writes the backup date in the language of the interface', async () => {
+    stubBrowser({ confirmed: false });
+    const format = vi.spyOn(Date.prototype, 'toLocaleString');
+
+    await restoreBackup(record);
+
+    expect(format).toHaveBeenCalledWith('en');
+    format.mockRestore();
   });
 
   it('saves the current data, restores, then reloads the page', async () => {
@@ -167,6 +195,21 @@ describe('applyServiceWorkerUpdate', () => {
     await expect(applyServiceWorkerUpdate()).resolves.toBe(false);
 
     expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('sw_update_check_failed');
+  });
+
+  it('reports an update that failed to install', async () => {
+    const worker = Object.assign(new EventTarget(), { state: 'installing' });
+    stubRegistration({ installing: worker, update: vi.fn(), waiting: null });
+
+    const applied = applyServiceWorkerUpdate();
+    await vi.waitFor(() =>
+      expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('sw_update_downloading')
+    );
+    worker.state = 'redundant';
+    worker.dispatchEvent(new Event('statechange'));
+
+    await expect(applied).resolves.toBe(false);
+    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('sw_update_install_failed');
   });
 
   it('waits for an update that is still installing', async () => {

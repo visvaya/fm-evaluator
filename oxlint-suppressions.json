@@ -505,11 +505,6 @@
       "count": 1
     }
   },
-  "public/service-worker.js": {
-    "unicorn/no-array-sort": {
-      "count": 1
-    }
-  },
   "scripts/check-dist.mjs": {
     "sonarjs/no-nested-template-literals": {
       "count": 1
@@ -785,7 +780,7 @@
       "count": 1
     },
     "i18next/no-literal-string": {
-      "count": 39
+      "count": 37
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
