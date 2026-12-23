@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { ldcSettings } from '@/config/ldcConfig';
+import { getDefaultBasketStars } from '@/features/ldc/missingLeaguesModel';
 import {
   useLdcMissingStore,
   type LdcMissingAddDialogPayload,
@@ -22,15 +23,6 @@ function buildSelectableLeagues() {
     );
 }
 
-function getDefaultBasketStars() {
-  const lastLeague = ldcSettings.leagues.at(-1);
-  if (lastLeague?.stars !== null && lastLeague?.stars !== undefined && lastLeague.stars >= 0.5) {
-    return String(lastLeague.stars);
-  }
-
-  return '0.5';
-}
-
 function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
   const [, dialogRef] = useDialogFocusTrap(closeDialog);
@@ -40,7 +32,9 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
   const [nation, setNation] = useState(league.nation || '');
   const [rank, setRank] = useState(String(league.suggestedRank || ldcSettings.leagues.length + 1));
   const [stars, setStars] = useState(
-    league.suggestedStars === null ? getDefaultBasketStars() : String(league.suggestedStars)
+    league.suggestedStars === null
+      ? String(getDefaultBasketStars(ldcSettings.leagues))
+      : String(league.suggestedStars)
   );
 
   return (
@@ -158,7 +152,10 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
       name: league.name,
       nation: league.nation || payload.country || '',
       rank: String(league.suggestedRank || ldcSettings.leagues.length + index + 1),
-      stars: league.suggestedStars == null ? getDefaultBasketStars() : String(league.suggestedStars)
+      stars:
+        league.suggestedStars == null
+          ? String(getDefaultBasketStars(ldcSettings.leagues))
+          : String(league.suggestedStars)
     }))
   );
 

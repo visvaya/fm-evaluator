@@ -85,6 +85,12 @@ function sortDisplayNames(a: string, b: string) {
   return a.localeCompare(b);
 }
 
+/** Stars for a league added without a suggestion: those of the last listed league. */
+export function getDefaultBasketStars(leagues: readonly { stars: null | number }[]): number {
+  const stars = leagues.at(-1)?.stars;
+  return typeof stars === 'number' && stars >= 0.5 ? stars : 0.5;
+}
+
 export function buildMissingLeagueCandidates(
   players: readonly DetectMissingLeaguePlayer[],
   ldcLeagues: LdcLeagueMatch[],
