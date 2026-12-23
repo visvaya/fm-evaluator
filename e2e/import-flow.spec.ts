@@ -12,12 +12,16 @@ const DIALOG_BUTTONS = ['#language-choice-file-btn', '#confirm-btn', '#confirm-h
 
 // Which dialogs an import raises depends on the file, so each one is answered as it appears.
 async function expectBothImported(page: Page) {
-  const list = page.getByTestId('file-manager-modal').locator('article');
+  const manager = page.getByTestId('file-manager-modal');
+  const list = manager.locator('article');
   await expect(async () => {
     for (const selector of DIALOG_BUTTONS) {
       const button = page.locator(selector);
       if (await button.isVisible()) await button.click();
     }
+    // A dialog or the loading overlay can cover the opener for a moment, hence the short timeout.
+    if (!(await manager.isVisible()))
+      await page.locator('#manage-files-btn').click({ timeout: 500 });
     await expect(list).toHaveCount(PAIR.length, { timeout: 500 });
   }).toPass({ timeout: 30_000 });
   for (const name of PAIR) await expect(list.filter({ hasText: name })).toHaveCount(1);
@@ -129,7 +133,6 @@ test.describe('Import Flow', () => {
     await expect(page.locator('#drop-area')).toBeVisible();
 
     await page.locator('#drop-area').dispatchEvent('drop', { dataTransfer });
-    await page.locator('#manage-files-btn').click();
 
     await expectBothImported(page);
 
