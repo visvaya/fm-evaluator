@@ -433,4 +433,17 @@ describe('handleFiles', () => {
     expect(takePendingImportNotices().canRetry).toBe(false);
     expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
   });
+
+  it('does not offer that retry when contents cannot be compared', async () => {
+    await loadReport();
+    vi.spyOn(crypto, 'subtle', 'get').mockReturnValue(undefined!);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const module = await import('./handleFiles');
+    const { useTableStore } = await import('../store/useTableStore');
+
+    await module.handleFiles([html('report.html', 'loaded')]);
+    vi.restoreAllMocks();
+
+    expect(useTableStore.getState().importStatus.canRetry).toBe(false);
+  });
 });

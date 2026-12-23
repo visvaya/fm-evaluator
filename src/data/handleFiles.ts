@@ -88,6 +88,8 @@ function releaseNameClaim(name: string, claimedNames: string[]): void {
  * be retried without loading the same players twice. A file that cannot be checked is left out.
  */
 async function withNewContent(files: readonly File[], metaHelper: FileMetaHelper): Promise<File[]> {
+  // Without hashing every file would look new.
+  if (!crypto.subtle) return [];
   const verdicts = await Promise.all(
     files.map(async (file) => {
       try {
