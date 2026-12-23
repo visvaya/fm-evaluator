@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
 import {
-  isLdcMatchedLeague,
+  getLdcMatchedDivisions,
   sortPositionsIntelligently,
   STANDARD_POSITION_ORDER
 } from '@/ui/filterModel';
@@ -27,7 +27,9 @@ interface ColumnFilterPopoverProps {
 }
 
 function getLdcSettings() {
-  return (window as any).LDC_SETTINGS as { leagues?: { name: string }[] } | undefined;
+  return (window as any).LDC_SETTINGS as
+    | { leagues?: { name: string; nation?: string }[] }
+    | undefined;
 }
 
 function getUniqueValues(columnId: string): string[] {
@@ -60,6 +62,13 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
   const filterRuntime = getFilterRuntime();
 
   const uniqueValues = useMemo(() => getUniqueValues(columnId), [columnId, isOpen]);
+  const ldcMatchedLeagues = useMemo(
+    () =>
+      columnId === 'league' && isOpen
+        ? getLdcMatchedDivisions(getLdcSettings())
+        : new Set<string>(),
+    [columnId, isOpen]
+  );
   const selectedValues: string[] = Array.isArray(activeFilters[columnId])
     ? activeFilters[columnId].filter((value): value is string => typeof value === 'string')
     : [];
@@ -84,11 +93,7 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
       return false;
     }
 
-    if (
-      columnId === 'league' &&
-      showOnlyLdcMatched &&
-      !isLdcMatchedLeague(value, getLdcSettings())
-    ) {
+    if (columnId === 'league' && showOnlyLdcMatched && !ldcMatchedLeagues.has(value)) {
       return false;
     }
 
@@ -158,10 +163,7 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
     setColumnFilterValues(columnId, filteredValues, !allChecked);
   };
 
-  const matchedLeagueCount =
-    columnId === 'league'
-      ? uniqueValues.filter((value) => isLdcMatchedLeague(value, getLdcSettings())).length
-      : 0;
+  const matchedLeagueCount = uniqueValues.filter((value) => ldcMatchedLeagues.has(value)).length;
   const clubPossessionCount =
     columnId === 'club'
       ? uniqueValues.filter((value) => {
