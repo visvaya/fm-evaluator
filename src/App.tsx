@@ -52,13 +52,10 @@ const App: React.FC = () => {
   }, [setBootstrapState]);
 
   const handleDrop = async (event: React.DragEvent) => {
-    // A child that took the drop (file manager, column reorder) has already prevented the default.
-    const handled = event.nativeEvent.defaultPrevented;
     event.preventDefault();
-    setIsDragging(false);
 
-    // Dragged text or page elements arrive with an empty file list.
-    if (handled || !bootstrap.ready || event.dataTransfer.files.length === 0) {
+    // Dragged text, column headers and file cards arrive with an empty file list.
+    if (!bootstrap.ready || event.dataTransfer.files.length === 0) {
       return;
     }
 
@@ -91,6 +88,8 @@ const App: React.FC = () => {
         }
       }}
       onDragLeave={() => setIsDragging(false)}
+      // On capture, so the highlight also ends when the file manager keeps the drop to itself.
+      onDropCapture={() => setIsDragging(false)}
       onDrop={handleDrop}
     >
       <CompatibilityHost />

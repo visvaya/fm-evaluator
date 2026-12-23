@@ -138,10 +138,9 @@ vi.mock('./store/useTableStore', () => ({
     )
 }));
 
-function dropOn(container: HTMLElement, files: File[], handled = false) {
+function dropOn(container: HTMLElement, files: File[]) {
   const event = new Event('drop', { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'dataTransfer', { value: { files } });
-  if (handled) event.preventDefault();
   act(() => {
     container.firstElementChild?.dispatchEvent(event);
   });
@@ -199,7 +198,7 @@ describe('App', () => {
     expect(container.textContent).toContain('bridge failed');
   });
 
-  it('imports a file drop once and ignores drops already handled or without files', async () => {
+  it('imports a file drop once and ignores drops without files', async () => {
     initializeLegacyBootstrap.mockImplementation(() => Promise.resolve());
     const { default: App } = await import('./App');
 
@@ -213,7 +212,6 @@ describe('App', () => {
     const file = new File(['a'], 'a.html');
 
     dropOn(container, []);
-    dropOn(container, [file], true);
     expect(processFilesMock).not.toHaveBeenCalled();
 
     dropOn(container, [file]);
