@@ -222,6 +222,8 @@ jobs:
 
       # Artifacts of a public repository are downloadable by anyone signed in, so the report and
       # the traces (zip files, hence the archive depth) are scanned before they leave the runner.
+      # The HTML report keeps its data as base64 inside index.html, which gitleaks does not read,
+      # so that data is scanned from a copy; a report without it is not uploaded.
       - name: Scan the Playwright report for secrets
         id: report-scan
         if: ${{ failure() && steps.chromium.outcome == 'success' }}
@@ -229,6 +231,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           bash .github/scripts/install-gitleaks.sh
+          if [ -d playwright-report ]; then
+            node scripts/extract-report-data.mjs playwright-report/index.html "$RUNNER_TEMP/report-data.zip"
+            "$RUNNER_TEMP/gitleaks" dir "$RUNNER_TEMP/report-data.zip" --max-archive-depth 3 --redact --no-banner
+          fi
           for directory in playwright-report test-results; do
             if [ -d "$directory" ]; then
               "$RUNNER_TEMP/gitleaks" dir "$directory" --max-archive-depth 3 --redact --no-banner
@@ -257,8 +263,9 @@ jobs:
       # always on main, weekly and on manual runs. The secret
       # scan of the repository (gitleaks) runs in secrets.yml on pushes to main, pull requests,
       # weekly and on manual runs.
-      # Pinned by hand with the release asset's digest. SHELLCHECK is the binary of the ShellCheck
-      # step above; it is empty only when that step was skipped (a documentation-only change).
+      # Pinned by hand with the release asset's digest. SHELLCHECK is the binary that the ShellCheck
+      # step above downloads. It is empty when that step was skipped (documentation-only) or failed
+      # before the download finished; actionlint then runs without ShellCheck.
       - name: Workflow lint (actionlint)
         if: ${{ !cancelled() && steps.scope.outputs.security == 'true' }}
         env:
