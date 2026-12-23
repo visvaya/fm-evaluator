@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createLeagueIdentityKey } from '@/computing/ldcMappings';
+import { createLeagueIdentityKey, getMappingTarget } from '@/computing/ldcMappings';
 import { ldcMappingState } from '@/config/ldcConfig';
 import { setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 
@@ -12,6 +12,8 @@ import {
   sortPositionsIntelligently,
   toggleFilterValue
 } from './filterModel';
+
+vi.mock('@/computing/ldcMappings', { spy: true });
 
 describe('filterModel', () => {
   it('normalizes search filter values and drops empty queries', () => {
@@ -66,5 +68,34 @@ describe('filterModel', () => {
     });
 
     expect([...matched]).toEqual(['Ekstraklasa', 'Alias League']);
+  });
+
+  it('marks a name matched when only one of its countries has the league', () => {
+    setPlayerRuntimeRows([
+      { 'Based In': 'EGY', Division: 'Premier League' },
+      { 'Based In': 'ENG', Division: 'Premier League' }
+    ]);
+    ldcMappingState.cache = {};
+
+    const matched = getLdcMatchedDivisions({
+      leagues: [{ name: 'Premier League', nation: 'Anglia' }]
+    });
+
+    expect([...matched]).toEqual(['Premier League']);
+  });
+
+  it('resolves each division and country of the players once', () => {
+    setPlayerRuntimeRows(
+      Array.from({ length: 30 }, (_, index) => ({
+        'Based In': index % 2 === 0 ? 'ENG' : 'ITA',
+        Division: 'Serie A'
+      }))
+    );
+    ldcMappingState.cache = {};
+    vi.mocked(getMappingTarget).mockClear();
+
+    getLdcMatchedDivisions({ leagues: [{ name: 'Serie A', nation: 'Włochy' }] });
+
+    expect(getMappingTarget).toHaveBeenCalledTimes(2);
   });
 });

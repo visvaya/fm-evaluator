@@ -108,9 +108,16 @@ export function getLdcMatchedDivisions(
   const index = indexLeagues(ldcSettings?.leagues ?? []);
   const mappings = loadLeagueMappings();
 
-  return new Set(
+  // Thousands of players share a few hundred leagues: resolve each pair once.
+  const playerLeagues = new Map(
     getPlayerRuntimeRows().flatMap(({ 'Based In': basedIn, Division: division }: LdcPlayerRow) =>
-      division && findPlayerLeague(index, mappings, division, canonicalizeNation(basedIn ?? null))
+      division ? [[JSON.stringify([division, basedIn]), { basedIn, division }] as const] : []
+    )
+  );
+
+  return new Set(
+    [...playerLeagues.values()].flatMap(({ basedIn, division }) =>
+      findPlayerLeague(index, mappings, division, canonicalizeNation(basedIn ?? null))
         ? [division]
         : []
     )
