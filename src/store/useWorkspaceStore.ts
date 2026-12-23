@@ -3,7 +3,6 @@ import { create } from 'zustand';
 export type WorkspaceRailSection =
   | 'diagnostics'
   | 'files'
-  | 'graphics'
   | 'language'
   | 'ldc'
   | 'none'
@@ -14,7 +13,6 @@ interface WorkspaceState {
   closeDiagnostics: () => void;
   closeFileManager: () => void;
   closeLdc: () => void;
-  graphicsEnabled: boolean;
   isDiagnosticsOpen: boolean;
   isFileManagerOpen: boolean;
   isLdcOpen: boolean;
@@ -26,7 +24,6 @@ interface WorkspaceState {
   rememberFocus: (element: HTMLElement | null) => void;
   restoreFocus: () => void;
   setActiveRailSection: (section: WorkspaceRailSection) => void;
-  setGraphicsEnabled: (graphicsEnabled: boolean) => void;
   syncSurfaceState: (
     partial: Partial<
       Pick<
@@ -64,7 +61,6 @@ function persistDiagnosticsPanelPreference(isOpen: boolean) {
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeRailSection: 'none',
-  graphicsEnabled: true,
   isDiagnosticsOpen: loadDiagnosticsPanelPreference(),
   isFileManagerOpen: false,
   isLdcOpen: false,
@@ -138,7 +134,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
   setActiveRailSection: (activeRailSection) => set({ activeRailSection }),
-  setGraphicsEnabled: (graphicsEnabled) => set({ graphicsEnabled }),
   syncSurfaceState: (partial) =>
     set((state) => ({
       activeRailSection: partial.activeRailSection ?? state.activeRailSection,

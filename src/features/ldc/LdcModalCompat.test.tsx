@@ -97,7 +97,6 @@ describe('LdcModalCompat', () => {
     ldcMappingState.initPromise = null;
     useWorkspaceStore.setState({
       activeRailSection: 'none',
-      graphicsEnabled: true,
       isDiagnosticsOpen: false,
       isFileManagerOpen: false,
       isLdcOpen: true,
