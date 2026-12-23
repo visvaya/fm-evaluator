@@ -2,7 +2,7 @@ import { addAudit, type FileMetadata, saveFileMetadata } from './storage/db';
 
 export interface FileMetaHelper {
   releaseClaim: (file: File) => void;
-  isDuplicateOrClaim: (file: File, loadedFiles: readonly File[]) => Promise<boolean>;
+  isDuplicateOrClaim: (file: File, loadedFiles: () => readonly File[]) => Promise<boolean>;
   recordFile: (file: File, structureHash?: string) => Promise<void>;
 }
 
@@ -31,11 +31,18 @@ export function createFileMetaHelper(): FileMetaHelper {
   const claimedHashes = new Map<File, string>();
 
   /** Reports a loaded or running import of the same content, otherwise claims the content. */
-  const isDuplicateOrClaim = async (file: File, loadedFiles: readonly File[]): Promise<boolean> => {
+  const isDuplicateOrClaim = async (
+    file: File,
+    loadedFiles: () => readonly File[]
+  ): Promise<boolean> => {
     const h = await hashOf(file);
     if (!h) return false;
-    const loaded = await Promise.all(loadedFiles.map(hashOf));
-    if (loaded.includes(h) || [...claimedHashes.values()].includes(h)) return true;
+    // Read together: an import that ended meanwhile is in the list, a running one holds its claim.
+    const running = [...claimedHashes.values()];
+    const loaded = await Promise.all(loadedFiles().map(hashOf));
+    if (loaded.includes(h) || running.includes(h) || [...claimedHashes.values()].includes(h)) {
+      return true;
+    }
     claimedHashes.set(file, h);
     return false;
   };
@@ -54,6 +61,7 @@ export function createFileMetaHelper(): FileMetaHelper {
       size: file.size,
       structureHash
     };
+    // Not read for duplicates; the storage diagnostics count these records and backups keep them.
     await saveFileMetadata(meta);
     claimedHashes.delete(file);
     await addAudit(

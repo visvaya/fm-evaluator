@@ -85,11 +85,7 @@ export interface ProcessImportedFilesBatchResult {
 }
 
 export interface PrepareImportedFilesResult {
-  /** Rejected files that can be retried (duplicates; retry bypasses duplicate checks). */
-  failedFiles: File[];
   newFiles: File[];
-  /** Every rejected file, including those over the import size limit. */
-  rejectedFiles: File[];
 }
 
 export type PostImportLanguageDecision =
@@ -199,20 +195,15 @@ export async function prepareImportedFiles({
   onFileAccepted,
   onFileRejected
 }: PrepareImportedFilesArgs): Promise<PrepareImportedFilesResult> {
-  const failedFiles: File[] = [];
-  const rejectedFiles: File[] = [];
   const newFiles: File[] = [];
 
   for (const file of files) {
     if (file.size > IMPORT_LIMITS.importFileSizeBytes) {
-      rejectedFiles.push(file);
       onFileRejected?.(file, 'file-too-large');
       continue;
     }
 
     if (!force && isKnownDuplicateName(file)) {
-      failedFiles.push(file);
-      rejectedFiles.push(file);
       onFileRejected?.(file, 'duplicate-name');
       continue;
     }
@@ -220,8 +211,6 @@ export async function prepareImportedFiles({
     if (!force && isKnownDuplicateHash) {
       try {
         if (await isKnownDuplicateHash(file)) {
-          failedFiles.push(file);
-          rejectedFiles.push(file);
           onFileRejected?.(file, 'duplicate-hash');
           continue;
         }
@@ -234,11 +223,7 @@ export async function prepareImportedFiles({
     onFileAccepted?.(file);
   }
 
-  return {
-    failedFiles,
-    newFiles,
-    rejectedFiles
-  };
+  return { newFiles };
 }
 
 export async function recordImportedFilesMetadata({

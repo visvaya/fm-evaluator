@@ -127,7 +127,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
       files: selected,
       force,
       isKnownDuplicateHash: metaHelper
-        ? (file) => metaHelper.isDuplicateOrClaim(file, loadedFiles())
+        ? (file) => metaHelper.isDuplicateOrClaim(file, loadedFiles)
         : undefined,
       isKnownDuplicateName: (file) =>
         isNameDuplicateOrClaim(file.name, existingFileNames, claimedFileNames),
@@ -170,19 +170,8 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     });
     const newFiles = preflight.newFiles;
     admittedFiles = newFiles;
-    // Forced retry would append a loaded file again, so duplicates are offered only on their own.
-    if (newFiles.length === 0) failedFiles.push(...preflight.failedFiles);
-
-    if (newFiles.length === 0) {
-      // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
-      if (preflight.rejectedFiles.length === 0) {
-        updateUIState('info', 'Wszystkie pliki zostały już wczytane.');
-      } else if (failedFiles.length > 0) {
-        // Only failures a retry can bypass (duplicates) get the retry offer.
-        updateUIState('error', refusalMessages.join('<br>'));
-      }
-      return;
-    }
+    // Every file was refused; the status set by the refusals stays.
+    if (newFiles.length === 0) return;
 
     const plural =
       newFiles.length === 1 ? '' : (getCurrentLanguage() || 'en') === 'pl' ? 'ów' : 's';
@@ -243,20 +232,25 @@ export async function handleFiles(files: FileList | File[] | null, force = false
       });
     }
 
-    // "Cancel all" keeps the status visible; files read before it still reach the analysis below.
+    // "Cancel all" is reported with the refusals, so it stays in whatever status ends the run.
+    const nothingRead = batchResult.importedFiles.length === 0;
     if (batchResult.cancelled) {
-      updateUIState('info', 'Anulowano przetwarzanie pozostałych plików');
-      if (batchResult.importedFiles.length === 0) return;
+      const message = t('import_remaining_cancelled', 'ui');
+      if (nothingRead && errors.length === 0 && refusalMessages.length === 0) {
+        updateUIState('info', message);
+        return;
+      }
+      refusalMessages.push(message);
     }
 
     // Display errors if any occurred
-    if (errors.length > 0) {
+    if (errors.length > 0 || (batchResult.cancelled && nothingRead)) {
       updateUIState('info', 'Wystąpiły błędy podczas wczytywania plików.');
       // Duplicate refusals are not import errors, but the user still needs to see them here.
       updateUIState('error', [...new Set([...refusalMessages, ...errors])].join('<br>'));
 
       // Continue only if at least one file from this batch succeeded
-      if (batchResult.importedFiles.length === 0) {
+      if (nothingRead) {
         return;
       }
     }

@@ -1,16 +1,9 @@
 /**
- * ARCHITECTURE NOTE: Upload "Split Brain"
+ * Drag highlight of the drop area and the legacy `#files-input` picker.
  *
- * This file handles UI events (Drag & Drop) but still delegates file processing
- * through the compatibility bridge exposed as `window.handleFiles`.
- *
- * Relationship between `processor` and `parserBridge`:
- * - `processor`: The legacy-compatible global `DataProcessor` singleton handling
- *   parsing, merging, and analysis side effects.
- * - `parserBridge`: The modern worker-based parsing infrastructure (in `src/workerBridge`).
- *
- * CURRENT FLOW:
- * UI Event -> `handleFiles` (global) -> `processor.parseHTML` -> `parserBridge.parseHtml` (Worker)
+ * Dropped files are imported by the React handlers (the page in `App.tsx` and the file manager drop
+ * zone); this module only keeps the browser from opening them. The picker hands its files to
+ * `window.handleFiles` (`data/handleFiles.ts`).
  */
 
 // Define global interface extensions

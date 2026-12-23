@@ -163,9 +163,7 @@ describe('importRuntime', () => {
       onFileRejected
     });
 
-    expect(result.failedFiles).toEqual([files[0], files[1]]);
     expect(result.newFiles).toEqual([files[2]]);
-    expect(result.rejectedFiles).toEqual([files[0], files[1]]);
     expect(onFileRejected).toHaveBeenCalledWith(files[0], 'duplicate-name');
     expect(onFileRejected).toHaveBeenCalledWith(files[1], 'duplicate-hash');
     expect(onFileAccepted).toHaveBeenCalledWith(files[2]);
@@ -186,8 +184,6 @@ describe('importRuntime', () => {
     });
 
     expect(result.newFiles).toEqual([atLimit]);
-    expect(result.failedFiles).toEqual([]);
-    expect(result.rejectedFiles).toEqual([oversized]);
     expect(onFileRejected).toHaveBeenCalledWith(oversized, 'file-too-large');
     expect(isKnownDuplicateName).toHaveBeenCalledTimes(1);
     expect(isKnownDuplicateName).toHaveBeenCalledWith(atLimit);
@@ -207,8 +203,6 @@ describe('importRuntime', () => {
     });
 
     expect(result.newFiles).toEqual([]);
-    expect(result.failedFiles).toEqual([]);
-    expect(result.rejectedFiles).toEqual([oversized]);
     expect(onFileRejected).toHaveBeenCalledWith(oversized, 'file-too-large');
   });
 
@@ -225,7 +219,6 @@ describe('importRuntime', () => {
       onDuplicateHashCheckFailed
     });
 
-    expect(result.failedFiles).toEqual([]);
     expect(result.newFiles).toEqual([file]);
     expect(onDuplicateHashCheckFailed).toHaveBeenCalledWith(file, expect.any(Error));
   });

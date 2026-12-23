@@ -175,6 +175,28 @@ describe('handleFiles import flow', () => {
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);
+    expect(useTableStore.getState().importStatus.details).toEqual([
+      translate('import_remaining_cancelled')
+    ]);
+  });
+
+  it('keeps the earlier errors and their retry when the rest is cancelled', async () => {
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('parse failed'))
+      .mockRejectedValueOnce(createImportCancelledError());
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([
+      new File(['<table></table>'], 'broken.html'),
+      new File(['<table></table>'], 'second.html')
+    ]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: true,
+      details: [translate('import_remaining_cancelled'), 'broken.html: parse failed'],
+      kind: 'error'
+    });
   });
 
   it('marks the running import as processing in any interface language', async () => {
@@ -208,7 +230,7 @@ describe('handleFiles import flow', () => {
 
     expect(recordFile).toHaveBeenCalledTimes(1);
     expect(recordFile).toHaveBeenCalledWith(valid, undefined);
-    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid, []);
+    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid, expect.any(Function));
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);

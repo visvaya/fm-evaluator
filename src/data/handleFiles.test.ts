@@ -357,33 +357,24 @@ describe('handleFiles', () => {
     });
   });
 
-  it('retries duplicate files through exported retryFailedFiles with force flag', async () => {
+  it('does not offer retry for a duplicate, which a retry would load twice', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
-    const addAudit = vi.fn();
-    const auditWindow = window as unknown as { addAudit?: typeof addAudit };
-    auditWindow.addAudit = addAudit;
-    const finishedRuns = () =>
-      addAudit.mock.calls.filter(([event]) => event === 'files_processing_finished').length;
     const module = await import('./handleFiles');
     const { useTableStore } = await import('../store/useTableStore');
 
     await module.handleFiles([
       new File(['<table></table>'], 'duplicate.html', { type: 'text/html' })
     ]);
-
-    expect(useTableStore.getState().importStatus.canRetry).toBe(true);
-    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
-      false
-    );
-
-    // Retrying triggers handleFiles again with force=true, bypassing duplicate check
     processImportedFilesBatchMock.mockClear();
     module.retryFailedFiles();
-    // The retry starts handleFiles without returning its promise. Wait until the retried run has
-    // finished, so it cannot touch window after the test environment is torn down.
-    await vi.waitFor(() => expect(finishedRuns()).toBe(2));
 
-    expect(processImportedFilesBatchMock).toHaveBeenCalledTimes(1);
-    delete auditWindow.addAudit;
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      kind: 'error'
+    });
+    expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
+      true
+    );
+    expect(processImportedFilesBatchMock).not.toHaveBeenCalled();
   });
 });
