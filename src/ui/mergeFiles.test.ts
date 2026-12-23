@@ -79,6 +79,33 @@ describe('DataProcessor with several files', () => {
     expect(merged(false)).toMatchObject({ Club: 'Legia', Fin: 10, Gls: 4, Mins: 900 });
   });
 
+  it.each([
+    ['replace', false],
+    ['combine', true]
+  ])(
+    'takes a shared column from the higher statistics file in %s mode',
+    async (_mode, mergeMode) => {
+      processor.fileStack = [];
+      processor.attributes = [];
+      processor.stats = [];
+      await importHtml(
+        'attributes.html',
+        `<tr><th>UID</th><th>Name</th><th>Club</th><th>Fin</th><th>Pac</th><th>Acc</th></tr>
+      <tr><td>1</td><td>Jan</td><td>Legia</td><td>10</td><td>11</td><td>12</td></tr>`,
+        false
+      );
+      await importHtml(
+        'statistics.html',
+        `<tr><th>UID</th><th>Name</th><th>Club</th><th>Gls</th><th>Ast</th><th>Mins</th></tr>
+      <tr><td>1</td><td>Jan</td><td>Lech</td><td>3</td><td>2</td><td>900</td></tr>`,
+        true
+      );
+
+      expect(processor.fileStack.map(({ type }): unknown => type)).toEqual(['stats', 'attr']);
+      expect(merged(mergeMode)).toMatchObject({ Club: 'Lech', Fin: 10, Gls: 3 });
+    }
+  );
+
   it('keeps the players of a basic-only file that is alone', async () => {
     processor.fileStack = [];
     await importHtml(

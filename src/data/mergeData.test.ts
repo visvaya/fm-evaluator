@@ -84,7 +84,7 @@ describe('mergeProcessorData money range bounds', () => {
     basic_transfer_value_low: value - 1000
   });
 
-  it('drops the bounds of a value averaged over several statistics rows', () => {
+  it('takes money and its bounds from the newest of several statistics rows', () => {
     const [merged] = mergeProcessorData(
       {
         attributes: [],
@@ -97,7 +97,10 @@ describe('mergeProcessorData money range bounds', () => {
       },
       true
     ) as unknown[];
-    expect(merged).not.toHaveProperty('basic_transfer_value_low');
+    expect(merged).toMatchObject({
+      basic_transfer_value: 30_000,
+      basic_transfer_value_low: 29_000
+    });
   });
 
   it('drops statistics bounds when a normal merge takes the attribute value', () => {
@@ -553,13 +556,13 @@ describe('mergeProcessorData combine mode by column kind', () => {
     ).not.toHaveProperty('statistic_xgp_display');
   });
 
-  it('averages money but takes attributes of statistics rows from the newest file', () => {
+  it('takes money and attributes of statistics rows from the newest file', () => {
     const merged = combine([
       { UID: '1', Mins: 900, Fin: 10, basic_wage: 100 },
       { UID: '1', Mins: 900, Fin: 14, basic_wage: 300 }
     ]);
 
-    expect(merged).toMatchObject({ Fin: 14, basic_wage: '200.00' });
+    expect(merged).toMatchObject({ Fin: 14, basic_wage: 300 });
   });
 
   it('keeps a statistic that only the attribute rows carry', () => {
@@ -580,17 +583,17 @@ describe('mergeProcessorData combine mode by column kind', () => {
 });
 
 const replaceMode = (
-  files: { columnMap: Record<number, string>; row: Record<string, unknown> }[]
+  files: { columnMap: Record<number, string>; row: Record<string, unknown>; type?: string }[]
 ) =>
   mergeProcessorData(
     {
       attributes: [],
       cleanValue: createCleanValue(new Map()),
       // The stack is newest first.
-      fileStack: files.map(({ columnMap, row }) => ({
+      fileStack: files.map(({ columnMap, row, type = 'both' }) => ({
         columnMap,
         parsedData: [{ UID: '1', ...row }],
-        type: 'both'
+        type
       })),
       parseFeet: () => ({ left: 3, right: 4 }),
       parsePositions: (position) => [position].filter(Boolean),
@@ -611,5 +614,92 @@ describe('mergeProcessorData replace mode shown text', () => {
 
     expect(merged).toMatchObject({ attribute_pace: 15 });
     expect(merged).not.toHaveProperty('attribute_pace_display');
+  });
+});
+
+describe('mergeProcessorData with a statistics file above an attribute file', () => {
+  const older = {
+    UID: '1',
+    Mins: 500,
+    Club: 'Legia',
+    basic_transfer_value: 1000,
+    basic_transfer_value_display: '500-1500',
+    basic_transfer_value_high: 1500,
+    basic_transfer_value_low: 500
+  };
+  const newer = { UID: '1', Mins: 900, Club: 'Lech', basic_transfer_value: 2000 };
+  const mergeBoth = (mergeMode: boolean) =>
+    mergeProcessorData(
+      {
+        attributes: [older],
+        cleanValue: createCleanValue(new Map()),
+        // The stack is newest first.
+        fileStack: [
+          { parsedData: [newer], type: 'stats' },
+          { parsedData: [older], type: 'attr' }
+        ],
+        parseFeet: () => ({ left: 3, right: 4 }),
+        parsePositions: (position) => [position].filter(Boolean),
+        schemaRegistry,
+        stats: [newer]
+      },
+      mergeMode
+    )[0] as unknown;
+
+  it.each([
+    ['replace', false],
+    ['combine', true]
+  ])('takes shared columns from the higher file in %s mode', (_mode, mergeMode) => {
+    const merged = mergeBoth(mergeMode);
+
+    expect(merged).toMatchObject({ Mins: 900, Club: 'Lech', basic_transfer_value: 2000 });
+    expect(merged).not.toHaveProperty('basic_transfer_value_low');
+  });
+});
+
+describe('mergeProcessorData companions and blank statistics', () => {
+  it('drops the text of a lower row when the higher one brings the value alone', () => {
+    const merged = replaceMode([
+      { columnMap: { 0: 'attribute_pace' }, row: { attribute_pace: 15 }, type: 'attr' },
+      {
+        columnMap: { 0: 'attribute_pace' },
+        row: { attribute_pace: 13, attribute_pace_display: '12-14' },
+        type: 'stats'
+      }
+    ]);
+
+    expect(merged).toMatchObject({ attribute_pace: 15 });
+    expect(merged).not.toHaveProperty('attribute_pace_display');
+  });
+
+  it('drops the text of a basic-only row once a higher data file replaces the value', () => {
+    const merged = replaceMode([
+      { columnMap: { 0: 'attribute_pace' }, row: { attribute_pace: 15 }, type: 'stats' },
+      {
+        columnMap: { 0: 'basic_club' },
+        row: { attribute_pace: 13, attribute_pace_display: '12-14' }
+      }
+    ]);
+
+    expect(merged).toMatchObject({ attribute_pace: 15 });
+    expect(merged).not.toHaveProperty('attribute_pace_display');
+  });
+
+  it('keeps the range text of a single statistics file in combine mode', () => {
+    const row = {
+      UID: '1',
+      Mins: 900,
+      basic_asking_price: 2000,
+      basic_asking_price_display: '1K - 3K'
+    };
+
+    expect(combine([row])).toMatchObject(row);
+  });
+
+  it('does not leave older goals next to newer minutes of attribute rows', () => {
+    const older = { UID: '1', Mins: 900, Gls: 5 };
+    const newer = { UID: '1', Mins: 1800, Gls: '-' };
+
+    expect(combine([], [older, newer])).toMatchObject({ Mins: 1800, Gls: '-' });
   });
 });

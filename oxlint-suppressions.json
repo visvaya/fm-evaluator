@@ -1627,23 +1627,20 @@
     "complexity": {
       "count": 1
     },
-    "max-depth": {
-      "count": 2
-    },
     "typescript/no-explicit-any": {
-      "count": 13
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 12
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 14
     },
+    "typescript/no-unsafe-argument": {
+      "count": 11
+    },
+    "typescript/no-unsafe-assignment": {
+      "count": 17
+    },
     "typescript/no-unsafe-member-access": {
-      "count": 46
+      "count": 45
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 7
+      "count": 2
     }
   },
   "src/data/normalizeHeader.test.ts": {
