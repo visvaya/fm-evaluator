@@ -4,7 +4,11 @@ import { t, getCurrentLanguage } from '../lib/i18nBridge';
 import { addPendingImportNotices, dropPendingImportNotices } from '../lib/importNotices';
 import { continueImportFlowProcessing } from '../lib/legacyActionBridge';
 import { useTableStore } from '../store/useTableStore';
-import { getExistingFileStackNames, shouldAppendToFileStack } from '../ui/fileStackRuntime';
+import {
+  getExistingFileStackNames,
+  getFileStackItems,
+  shouldAppendToFileStack
+} from '../ui/fileStackRuntime';
 
 import { processor } from './dataProcessor';
 import { filesWithCutCells } from './importedCellText';
@@ -40,6 +44,13 @@ function auditCutCells(importedNames: ReadonlySet<string>): void {
       );
     }
   }
+}
+
+// Duplicates are judged against the files still loaded, so a removed file can be imported again.
+function loadedFiles(): File[] {
+  return getFileStackItems<{ file?: File | null }>(processor).flatMap((entry) =>
+    entry.file ? [entry.file] : []
+  );
 }
 
 const FILE_SIZE_LIMIT_MIB = Math.round(IMPORT_LIMITS.importFileSizeBytes / (1024 * 1024));
@@ -129,7 +140,9 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     const preflight = await prepareImportedFiles({
       files: selected,
       force,
-      isKnownDuplicateHash: metaHelper ? (file) => metaHelper.isDuplicateOrClaim(file) : undefined,
+      isKnownDuplicateHash: metaHelper
+        ? (file) => metaHelper.isDuplicateOrClaim(file, loadedFiles())
+        : undefined,
       isKnownDuplicateName: (file) =>
         isNameDuplicateOrClaim(file.name, existingFileNames, claimedFileNames),
       onDuplicateHashCheckFailed: (file, error) => {

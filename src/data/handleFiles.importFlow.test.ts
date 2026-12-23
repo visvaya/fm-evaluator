@@ -197,7 +197,7 @@ describe('handleFiles import flow', () => {
 
     expect(recordFile).toHaveBeenCalledTimes(1);
     expect(recordFile).toHaveBeenCalledWith(valid, undefined);
-    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid);
+    expect(isDuplicateOrClaim).toHaveBeenCalledWith(valid, []);
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);

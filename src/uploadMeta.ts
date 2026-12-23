@@ -1,8 +1,8 @@
-import { addAudit, type FileMetadata, listFiles, saveFileMetadata } from './storage/db';
+import { addAudit, type FileMetadata, saveFileMetadata } from './storage/db';
 
 export interface FileMetaHelper {
   releaseClaim: (file: File) => void;
-  isDuplicateOrClaim: (file: File) => Promise<boolean>;
+  isDuplicateOrClaim: (file: File, loadedFiles: readonly File[]) => Promise<boolean>;
   recordFile: (file: File, structureHash?: string) => Promise<void>;
 }
 
@@ -18,30 +18,24 @@ function toBase64(buffer: ArrayBuffer) {
 let hashUnavailableLogged = false;
 
 export function createFileMetaHelper(): FileMetaHelper {
-  let cache: Map<string, FileMetadata> | null = null;
-
-  const ensureCache = async () => {
-    if (cache) return cache;
-    cache = new Map();
-    try {
-      const files = await listFiles();
-      files.forEach((f) => cache.set(f.id, f));
-    } catch (error) {
-      console.warn('[FileMeta] Failed to load cache', error);
-    }
-    return cache;
+  // Hashed once per File: a loaded file may have changed on disk and no longer be readable.
+  const hashes = new WeakMap<File, Promise<null | string>>();
+  const hashOf = (file: File) => {
+    const hash = hashes.get(file) ?? hashFile(file);
+    hashes.set(file, hash);
+    return hash;
   };
 
   // Content hashes of files whose import is still running, so a renamed copy selected meanwhile is
   // refused. A claim ends when the import is recorded or when its run releases it.
   const claimedHashes = new Map<File, string>();
 
-  /** Reports a recorded or running import of the same content, otherwise claims the content. */
-  const isDuplicateOrClaim = async (file: File): Promise<boolean> => {
-    const h = await hashFile(file);
+  /** Reports a loaded or running import of the same content, otherwise claims the content. */
+  const isDuplicateOrClaim = async (file: File, loadedFiles: readonly File[]): Promise<boolean> => {
+    const h = await hashOf(file);
     if (!h) return false;
-    const c = await ensureCache();
-    if (c.has(h) || [...claimedHashes.values()].includes(h)) return true;
+    const loaded = await Promise.all(loadedFiles.map(hashOf));
+    if (loaded.includes(h) || [...claimedHashes.values()].includes(h)) return true;
     claimedHashes.set(file, h);
     return false;
   };
@@ -51,9 +45,8 @@ export function createFileMetaHelper(): FileMetaHelper {
   };
 
   const recordFile = async (file: File, structureHash?: string) => {
-    const h = await hashFile(file);
+    const h = await hashOf(file);
     if (!h) return;
-    const c = await ensureCache();
     const meta: FileMetadata = {
       id: h,
       importedAt: Date.now(),
@@ -61,7 +54,6 @@ export function createFileMetaHelper(): FileMetaHelper {
       size: file.size,
       structureHash
     };
-    c.set(h, meta);
     await saveFileMetadata(meta);
     claimedHashes.delete(file);
     await addAudit(
