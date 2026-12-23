@@ -235,6 +235,13 @@ describe('StatisticParser', () => {
     parser = new StatisticParser();
   });
 
+  it('removes dot thousands before reading the decimal comma', () => {
+    const context = { decimalSeparator: ',', thousandSeparator: '.' };
+    const typed = new StatisticParser();
+    expect(typed.parse('1.234,5', context)).toBe(1234.5);
+    expect(typed.parse('-1.234,5', context)).toBe(-1234.5);
+  });
+
   it('should parse integer', () => {
     expect(parser.parse('42')).toBe(42);
   });
