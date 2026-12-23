@@ -3665,9 +3665,6 @@
     "sonarjs/cognitive-complexity": {
       "count": 1
     },
-    "sonarjs/no-identical-functions": {
-      "count": 1
-    },
     "unicorn/prefer-ternary": {
       "count": 1
     }

@@ -92,4 +92,21 @@ describe('parse dialogs', () => {
     await expect(load('second.html')).rejects.toThrow('Anuluj wszystkie');
     expect(processor.fileStack).toMatchObject([{ name: 'first.html' }]);
   });
+
+  it('does not import a file when the optional format dialog is cancelled', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.85);
+    modal.resolve({ cancelled: true });
+
+    await expect(load('cancelled.html')).rejects.toThrow('Anulowano weryfikację formatu');
+    expect(processor.fileStack).toEqual([]);
+  });
+
+  it('imports with the detected formats when the optional format dialog is skipped', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.85);
+    modal.resolve(null);
+
+    await expect(load('skipped.html')).resolves.toMatchObject({ rowCount: 1 });
+  });
 });

@@ -164,7 +164,7 @@ class FormatVerificationModal {
   _onCancel() {
     this._hideModal();
     if (this.resolveCallback) {
-      this.resolveCallback(null);
+      this.resolveCallback({ cancelled: true });
     }
   }
 
@@ -234,7 +234,7 @@ class FormatVerificationModal {
    * @param fileQueueLength - Number of files in queue
    * @param fileName - Name of the file (for queue identification)
    * @param optional - If true, show "Skip" button (optional modal)
-   * @returns User choices with applyToAll flag, or null if skipped/cancelled
+   * @returns User choices with applyToAll flag, null if skipped, or { cancelled: true }
    */
   async show(
     formatContext,

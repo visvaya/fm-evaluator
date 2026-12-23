@@ -36,6 +36,6 @@ describe('FormatVerificationModal', () => {
     expect(root?.textContent).toContain(HOSTILE);
 
     document.querySelector<HTMLButtonElement>('#cancel-btn')?.click();
-    await expect(choice).resolves.toBeNull();
+    await expect(choice).resolves.toEqual({ cancelled: true });
   });
 });

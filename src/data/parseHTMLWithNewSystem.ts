@@ -444,9 +444,12 @@ export async function parseHTMLWithNewSystemData(
 
       if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
-      if (userChoices?.cancelled && userChoices.cancelAll) {
-        console.log('[DataProcessor] User cancelled all remaining files');
-        throw new Error('Przetwarzanie zostało anulowane przez użytkownika (Anuluj wszystkie).');
+      if (userChoices?.cancelled) {
+        if (userChoices.cancelAll) {
+          console.log('[DataProcessor] User cancelled all remaining files');
+          throw new Error('Przetwarzanie zostało anulowane przez użytkownika (Anuluj wszystkie).');
+        }
+        throw new Error('Anulowano weryfikację formatu. Plik nie został wczytany.');
       }
 
       if (userChoices) {
@@ -467,12 +470,9 @@ export async function parseHTMLWithNewSystemData(
         };
         localStorage.setItem(`structureHash_${hashForSave}`, JSON.stringify(settingsToSave));
       } else {
-        if (showOptionalModal) {
-          console.log('[DataProcessor] Optional modal skipped - using detected formats');
-          normalizationConfig = new NormalizationConfig();
-        } else {
-          throw new Error('Anulowano weryfikację formatu. Plik nie został wczytany.');
-        }
+        // Only the optional dialog has "Skip", which keeps the detected formats.
+        console.log('[DataProcessor] Optional modal skipped - using detected formats');
+        normalizationConfig = new NormalizationConfig();
       }
     } else {
       if (!normalizationConfig) {
