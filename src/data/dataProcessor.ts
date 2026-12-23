@@ -13,7 +13,7 @@ import { getNumericValue } from './getNumericValue';
 import { mergeProcessorData } from './mergeData';
 import { normalizeHeader } from './normalizeHeader';
 import { parseFeet } from './parseFeet';
-import { parseHTMLWithNewSystemData } from './parseHTMLWithNewSystem';
+import { parseHTMLWithNewSystemData, type ParseSchemaRegistry } from './parseHTMLWithNewSystem';
 import { parsePositions } from './parsePositions';
 import {
   normalizeClubName,
@@ -42,7 +42,7 @@ export class DataProcessor {
   languageConfigLoader: any;
 
   mergedData: any[];
-  schemaRegistry!: ColumnSchema;
+  schemaRegistry!: ColumnSchema & ParseSchemaRegistry;
   smartHeaderMapper: any;
   statDistributionCache: Map<any, any>;
   stats: any[];
@@ -133,7 +133,7 @@ export class DataProcessor {
     detectedLanguage,
     fileId,
     fileQueueLength = 1,
-    preMappedColumnMap = null,
+    preMappedColumnMap: null | Record<number, string> = null,
     progressCallback = null
   ) {
     const sessionState = {
@@ -279,7 +279,7 @@ export class DataProcessor {
     forceType = null,
     append = false,
     file: File | null = null,
-    preMappedColumnMap = null,
+    preMappedColumnMap: null | Record<number, string> = null,
     progressCallback = null,
     batchInfo = null
   ) {

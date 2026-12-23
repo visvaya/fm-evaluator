@@ -15,7 +15,7 @@ import { normalizeHeader } from './normalizeHeader';
 
 const moneyParser = new CurrencyParser();
 
-interface ParseSchemaRegistry {
+export interface ParseSchemaRegistry {
   get: (schemaId: unknown) => { type?: unknown } | undefined;
   getAllIds: () => string[];
   getLegacyHeaderName: (schemaId: unknown) => null | string;

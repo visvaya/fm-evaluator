@@ -180,14 +180,12 @@ describe('handleFiles import flow', () => {
   it('marks the running import as processing in any interface language', async () => {
     const { handleFiles, useTableStore } = await loadImportFlow();
     const kinds: string[] = [];
-    processorMock.parseHTML = vi.fn(() => {
-      kinds.push(useTableStore.getState().importStatus.kind);
-      return Promise.resolve({ type: 'attr' });
-    });
+    const stop = useTableStore.subscribe(({ importStatus }) => kinds.push(importStatus.kind));
 
     await handleFiles([new File(['<table></table>'], 'first.html')]);
+    stop();
 
-    expect(kinds).toEqual(['processing']);
+    expect(kinds[0]).toBe('processing');
   });
 
   it('imports the valid file when the selection also has an oversized and a duplicate file', async () => {

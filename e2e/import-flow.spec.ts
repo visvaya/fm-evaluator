@@ -113,6 +113,40 @@ test.describe('Import Flow', () => {
     const dbHealth = page.locator('#db-health-version');
     await expect(dbHealth).toBeAttached({ timeout: 3000 });
   });
+
+  test('imports both files dropped on the page', async ({ page }) => {
+    const files = PAIR.map((name) => ({
+      html: readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'),
+      name
+    }));
+    const dataTransfer = await page.evaluateHandle((dropped) => {
+      const transfer = new DataTransfer();
+      for (const { html, name } of dropped) {
+        transfer.items.add(new File([html], name, { type: 'text/html' }));
+      }
+      return transfer;
+    }, files);
+    await expect(page.locator('#drop-area')).toBeVisible();
+
+    await page.locator('#drop-area').dispatchEvent('drop', { dataTransfer });
+    await page.locator('#manage-files-btn').click();
+
+    await expectBothImported(page);
+
+    await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
+  });
+
+  test('imports both files picked in the file manager', async ({ page }) => {
+    await page.locator('#manage-files-btn').click();
+
+    await page
+      .locator('#react-files-input-modal')
+      .setInputFiles(PAIR.map((name) => path.join(__dirname, 'fixtures', name)));
+
+    await expectBothImported(page);
+
+    await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
+  });
 });
 
 test.describe('Fast Upload Bootstrap Race', () => {
@@ -205,39 +239,5 @@ test.describe('Security Headers', () => {
     // If SRI mismatches exist, Chromium will emit console errors.
     // We want 0 of them.
     expect(sriErrors).toEqual([]);
-  });
-
-  test('imports both files dropped on the page', async ({ page }) => {
-    const files = PAIR.map((name) => ({
-      html: readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'),
-      name
-    }));
-    const dataTransfer = await page.evaluateHandle((dropped) => {
-      const transfer = new DataTransfer();
-      for (const { html, name } of dropped) {
-        transfer.items.add(new File([html], name, { type: 'text/html' }));
-      }
-      return transfer;
-    }, files);
-    await expect(page.locator('#drop-area')).toBeVisible();
-
-    await page.locator('#drop-area').dispatchEvent('drop', { dataTransfer });
-    await page.locator('#manage-files-btn').click();
-
-    await expectBothImported(page);
-
-    await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
-  });
-
-  test('imports both files picked in the file manager', async ({ page }) => {
-    await page.locator('#manage-files-btn').click();
-
-    await page
-      .locator('#react-files-input-modal')
-      .setInputFiles(PAIR.map((name) => path.join(__dirname, 'fixtures', name)));
-
-    await expectBothImported(page);
-
-    await expect(page.getByTestId('file-manager-modal').locator('article')).toHaveCount(2);
   });
 });
