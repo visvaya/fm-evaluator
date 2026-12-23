@@ -1,5 +1,5 @@
 {
-  "total": 674,
+  "total": 673,
   "byCode": {
     "TS18046": 1,
     "TS18047": 42,
@@ -17,7 +17,7 @@
     "TS2538": 12,
     "TS2564": 8,
     "TS2722": 1,
-    "TS2769": 3,
+    "TS2769": 2,
     "TS4111": 198,
     "TS4114": 2,
     "TS7006": 35,
@@ -157,7 +157,7 @@
     "src/ui/table.ts": 8,
     "src/ui/tableOrchestrator.test.ts": 3,
     "src/ui/tableOrchestrator.ts": 1,
-    "src/upload.ts": 2,
+    "src/upload.ts": 1,
     "src/uploadMeta.ts": 3,
     "src/utils/escapeHtmlAttribute.ts": 1,
     "src/workerBridge/parserBridge.test.ts": 5,
