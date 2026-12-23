@@ -12,7 +12,8 @@ import { findFreePort, hasCoopHeader, parseE2eArgs } from './lib/e2e-local-core.
 
 const CONFIG = {
   firstPort: 5180,
-  host: '127.0.0.1',
+  // The app registers its service worker on https or `localhost` only.
+  host: 'localhost',
   readyTimeoutMs: 120000,
   pollIntervalMs: 500
 };
