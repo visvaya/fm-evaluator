@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { defaultSettings } from '@/config/settingsModel';
 
-import { useSettingsStore } from './useSettingsStore';
+import { getEffectiveMinMins, useSettingsStore } from './useSettingsStore';
 
 beforeEach(() => {
   useSettingsStore.setState({ settings: { ...defaultSettings } });
@@ -50,6 +50,16 @@ describe('useSettingsStore', () => {
       const settings = useSettingsStore.getState().settings;
       expect(settings.minMins).toBeNull();
       expect(settings.adaptiveMinMins).toBeNull();
+    });
+  });
+
+  describe('getEffectiveMinMins', () => {
+    it('uses the automatic threshold until the user sets one', () => {
+      useSettingsStore.getState().applySettings({ adaptiveMinMins: 270, minMins: null });
+      expect(getEffectiveMinMins()).toBe(270);
+
+      useSettingsStore.getState().applySettings({ minMins: 90 });
+      expect(getEffectiveMinMins()).toBe(90);
     });
   });
 

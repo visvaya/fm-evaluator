@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { clearAllState, saveUIState } from './state';
+import { loadUIStateDb } from './db';
+import { clearAllState, loadUIState, saveUIState } from './state';
 
 // Mock the Dexie db module – we test localStorage path only (sync)
 vi.mock('./db', () => ({
@@ -76,6 +77,26 @@ describe('storage/state', () => {
         ['Arsenal', 58],
         ['Chelsea', 52]
       ]);
+    });
+  });
+
+  describe('loadUIState', () => {
+    it('should prefer the Dexie record', async () => {
+      localStorage.setItem(STATE_KEY, '{"rowsPerPage":25}');
+      vi.mocked(loadUIStateDb).mockResolvedValueOnce({ rowsPerPage: 100 });
+
+      await expect(loadUIState()).resolves.toEqual({ rowsPerPage: 100 });
+    });
+
+    it.each([
+      ['has no record', () => Promise.resolve(null)],
+      ['fails', () => Promise.reject(new Error('blocked'))]
+    ])('should fall back to localStorage when Dexie %s', async (_name, load) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      localStorage.setItem(STATE_KEY, '{"rowsPerPage":25}');
+      vi.mocked(loadUIStateDb).mockImplementationOnce(load);
+
+      await expect(loadUIState()).resolves.toEqual({ rowsPerPage: 25 });
     });
   });
 
