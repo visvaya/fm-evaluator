@@ -422,7 +422,7 @@ describe('LdcModalCompat', () => {
     expect(container.querySelector('#ldc-repair-tiering')).not.toBeNull();
   });
 
-  it('opens the mappings modal through the React-owned button handler', () => {
+  it('opens the mappings modal through the React-owned button handler', async () => {
     act(() => {
       root.render(<LdcModalCompat />);
     });
@@ -435,6 +435,8 @@ describe('LdcModalCompat', () => {
     act(() => {
       manageMappingsButton?.click();
     });
+    // The dialog reads the saved templates after it opens.
+    await act(() => Promise.resolve());
 
     expect(container.querySelector('#ldc-mappings-modal')).not.toBeNull();
     const templateControls = [
@@ -744,11 +746,13 @@ describe('LdcModalCompat', () => {
     expect(input.value).toBe('Premier League');
   });
 
-  it('keeps a mappings filter inside the dialog, where Escape closes it first', () => {
+  it('keeps a mappings filter inside the dialog, where Escape closes it first', async () => {
     act(() => {
       root.render(<LdcModalCompat />);
     });
     click('#ldc-manage-mappings-btn');
+    // The dialog reads the saved templates after it opens.
+    await act(() => Promise.resolve());
     click('button[aria-label="Filtruj kolumnę Liga źródłowa"]');
 
     const panel = container.querySelector('#ldc-mappings-modal');
@@ -776,6 +780,8 @@ describe('LdcModalCompat', () => {
     await renderInSession(root);
     click('#ldc-enabled');
     click('#ldc-manage-mappings-btn');
+    // The dialog reads the saved templates after it opens.
+    await act(() => Promise.resolve());
     act(() => document.querySelector<HTMLElement>(':focus')?.blur());
 
     pressUndo();

@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import './goldenLegacyGlobals';
+import { silenceConsole } from '../test/silenceConsole';
+
 import { processor } from './dataProcessor';
 import { isImportRowLimitError } from './importErrors';
 
@@ -29,6 +31,7 @@ function tableWithRows(count: number): string {
 describe('DataProcessor.parseHTML row limit and detected language', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    silenceConsole('warn', '[DataProcessor] WorkerParser not found');
     vi.stubGlobal('fetch', async (input: string) => {
       const body = await readFile(path.join(PUBLIC_DIR, input), 'utf8');
       return new Response(body, { headers: { 'Content-Type': 'application/json' }, status: 200 });

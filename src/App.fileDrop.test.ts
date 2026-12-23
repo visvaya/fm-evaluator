@@ -74,13 +74,14 @@ describe('a file dropped on an element with its own drop handler', () => {
     ['a file card', 'article'],
     ['a table header', 'th[data-col-id]'],
     ['the file manager drop zone', '#react-files-input-modal']
-  ])('is imported once when it lands on %s', (_name, selector) => {
+  ])('is imported once when it lands on %s', async (_name, selector) => {
     const target = container.querySelector(selector);
     const event = new Event('drop', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
     const fallback = bindFallbackImport();
-    act(() => {
+    await act(() => {
       target?.dispatchEvent(event);
+      return Promise.resolve();
     });
 
     expect(target).not.toBeNull();

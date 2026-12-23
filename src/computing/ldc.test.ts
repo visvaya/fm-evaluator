@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ldcCache, ldcMappingState, ldcSettings } from '../config/ldcConfig';
 import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '../lib/playerRuntimeCache';
+import { silenceConsole } from '../test/silenceConsole';
 
 import {
   addLeagueMapping,
@@ -486,10 +487,12 @@ describe('ldc', () => {
     });
 
     it('should return empty object on parse error', () => {
+      const consoleWarn = silenceConsole('warn', 'LDC mappings load error:');
       ldcMappingState.cache = null;
       (localStorage.getItem as any).mockReturnValue('invalid json{');
       const result = loadLeagueMappings();
       expect(result).toEqual({});
+      expect(consoleWarn).toHaveBeenCalled();
     });
 
     it('backfills an empty target nation when the target league name is unique', () => {

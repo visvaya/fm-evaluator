@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -181,6 +183,7 @@ describe('handleFiles import flow', () => {
   });
 
   it('keeps the earlier errors and their retry when the rest is cancelled', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     processorMock.parseHTML = vi
       .fn()
       .mockRejectedValueOnce(new Error('parse failed'))
@@ -197,6 +200,7 @@ describe('handleFiles import flow', () => {
       details: [translate('import_remaining_cancelled'), 'broken.html: parse failed'],
       kind: 'error'
     });
+    expect(consoleError).toHaveBeenCalled();
   });
 
   it('marks the running import as processing in any interface language', async () => {
@@ -268,6 +272,7 @@ describe('handleFiles import flow', () => {
   });
 
   it('lists a duplicate refusal next to the errors when no file imports', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
@@ -285,6 +290,7 @@ describe('handleFiles import flow', () => {
       ],
       kind: 'error'
     });
+    expect(consoleError).toHaveBeenCalled();
   });
 
   it('refuses a file whose import of the same name is still running', async () => {
@@ -362,6 +368,7 @@ describe('handleFiles import flow', () => {
   });
 
   it('imports a file again once its earlier import of the same name has ended', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     const first = new File(['<table></table>'], 'players.html', { type: 'text/html' });
     const again = new File(['<table></table>'], 'players.html', { type: 'text/html' });
     processorMock.parseHTML = vi
@@ -375,6 +382,7 @@ describe('handleFiles import flow', () => {
     await handleFiles([again]);
 
     expect(processorMock.parseHTML).toHaveBeenCalledTimes(2);
+    expect(consoleError).toHaveBeenCalled();
   });
 
   it('refuses the second file of the same name in one selection', async () => {
@@ -426,6 +434,7 @@ describe('handleFiles import flow', () => {
   });
 
   it('does not offer retry when the selected file is rejected by the row limit', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
     const rowLimitMessage = 'The table has 50001 rows; the import limit is 50000 rows.';
     processorMock.parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError(rowLimitMessage));
@@ -448,9 +457,11 @@ describe('handleFiles import flow', () => {
       { errors: 1, processed: 1 },
       'warn'
     );
+    expect(consoleError).toHaveBeenCalled();
   });
 
   it('keeps a retryable parse error and its retry in the final success status of a mixed selection', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     const broken = new File(['<table></table>'], 'broken.html', { type: 'text/html' });
     const valid = new File(['<table></table>'], 'valid.html', { type: 'text/html' });
     processorMock.parseHTML = vi.fn().mockImplementation((_html, _type, _append, file?: File) => {
@@ -474,9 +485,11 @@ describe('handleFiles import flow', () => {
     expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
       false
     );
+    expect(consoleError).toHaveBeenCalled();
   });
 
   it('retries only the failed files, not a duplicate skipped in the same selection', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const broken = new File(['<table></table>'], 'broken.html', { type: 'text/html' });
@@ -506,5 +519,6 @@ describe('handleFiles import flow', () => {
         return file instanceof File ? file.name : undefined;
       })
     ).toEqual(['broken.html', 'broken.html']);
+    expect(consoleError).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import type { BatchParseRequest, SchemaInfo } from './parserTypes';
 
 const bridge = {
@@ -38,9 +40,11 @@ describe('parseBatch', () => {
   });
 
   it('parses every value on the main thread when a later batch fails', async () => {
+    const consoleWarn = silenceConsole('warn', '[WorkerParser] Worker batch failed');
     bridge.parseBatch.mockImplementationOnce(answer).mockRejectedValue(new Error('worker died'));
 
     await expect(parseBatch(values, STATISTIC)).resolves.toEqual(expected);
     expect(bridge.parseBatch).toHaveBeenCalledTimes(2);
+    expect(consoleWarn).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import { renderTableHeaders } from './header';
 
 import type { Column, SortState } from './types';
@@ -142,6 +144,10 @@ describe('header', () => {
     });
 
     it('should not crash when tableHead is null', () => {
+      const consoleError = silenceConsole(
+        'error',
+        '[renderTableHeaders] tableHead element is null/undefined'
+      );
       const cols = [makeColumn()];
       const sort: SortState = { col: '', dir: 'asc' };
 
@@ -150,6 +156,7 @@ describe('header', () => {
       ).not.toThrow();
 
       expect(bindListeners).not.toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
     });
 
     it('should include column fullName in title attribute', () => {

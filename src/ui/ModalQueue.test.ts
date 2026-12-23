@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import './modalQueue.js';
+import { silenceConsole } from '../test/silenceConsole';
 
 let queue: any;
 
@@ -68,11 +69,14 @@ describe('ModalQueue', () => {
     });
 
     it('should reject when modal function throws', async () => {
+      const consoleError = silenceConsole('error', '[ModalQueue] Error in');
       const modalFn = vi.fn().mockRejectedValue(new Error('modal error'));
       await expect(queue.enqueue(modalFn, 'err', 'fail.html')).rejects.toThrow('modal error');
+      expect(consoleError).toHaveBeenCalled();
     });
 
     it('should continue processing after error', async () => {
+      const consoleError = silenceConsole('error', '[ModalQueue] Error in');
       const failModal = vi.fn().mockRejectedValue(new Error('fail'));
       const okModal = vi.fn().mockResolvedValue('ok');
 
@@ -84,6 +88,7 @@ describe('ModalQueue', () => {
       expect(results[0].status).toBe('rejected');
       expect(results[1].status).toBe('fulfilled');
       expect((results[1] as PromiseFulfilledResult<string>).value).toBe('ok');
+      expect(consoleError).toHaveBeenCalled();
     });
   });
 
@@ -98,10 +103,12 @@ describe('ModalQueue', () => {
     });
 
     it('should propagate errors from immediate modals', async () => {
+      const consoleError = silenceConsole('error', '[ModalQueue] Error in');
       const modalFn = vi.fn().mockRejectedValue(new Error('immediate fail'));
       await expect(
         queue.enqueue(modalFn, 'test', 'file.html', { priority: 'immediate' })
       ).rejects.toThrow('immediate fail');
+      expect(consoleError).toHaveBeenCalled();
     });
   });
 
@@ -161,11 +168,13 @@ describe('ModalQueue', () => {
 
   describe('focus trap management', () => {
     it('should handle missing FocusTrap gracefully', () => {
+      const consoleWarn = silenceConsole('warn', '[ModalQueue] FocusTrap not available');
       // Without window.fmFocusTrap / window.FocusTrap
       delete (window as any).fmFocusTrap;
       delete (window as any).FocusTrap;
       const result = queue.activateFocusTrap(document.createElement('div'));
       expect(result).toBeNull();
+      expect(consoleWarn).toHaveBeenCalled();
     });
 
     it('should activate focus trap when available', () => {
