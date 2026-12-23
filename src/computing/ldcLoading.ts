@@ -52,7 +52,10 @@ export function parseLDCCSV(text: string): LeagueData[] {
   const lines = text.trim().split('\n');
   if (lines.length < 2) return [];
 
-  const headers = lines[0].split(',').map((header) => header.trim());
+  // Spreadsheet programs write ';' where the decimal separator is a comma.
+  const headerLine = lines[0] ?? '';
+  const delimiter = headerLine.includes(';') ? ';' : ',';
+  const headers = headerLine.split(delimiter).map((header) => header.trim());
   const nameIndex = headers.findIndex((header) => header.toLowerCase().includes('name'));
   const nationIndex = headers.findIndex((header) => header.toLowerCase().includes('nation'));
   const starsIndex = headers.findIndex(
@@ -76,7 +79,7 @@ export function parseLDCCSV(text: string): LeagueData[] {
         } else {
           inQuotes = !inQuotes;
         }
-      } else if (char === ',' && !inQuotes) {
+      } else if (char === delimiter && !inQuotes) {
         values.push(currentValue.trim());
         currentValue = '';
       } else {
