@@ -594,11 +594,12 @@ function fillDerivedStats({
     }
   }
 
-  if (useSettingsStore.getState().settings.pAdjEnabled) {
-    applyPAdjDerivations({ defaultPossession, getTeamPossession, hasValue, player });
-  }
-
   applyAttackingDerivations({ factor90, getN, getV, hasValue, isRawEmpty, mins, player });
 
   applyTailDerivations({ factor90, getN, getV, hasValue, mins, player });
+
+  // Last: possession adjustment reads per-90 values that the steps above derive.
+  if (useSettingsStore.getState().settings.pAdjEnabled) {
+    applyPAdjDerivations({ defaultPossession, getTeamPossession, hasValue, player });
+  }
 }

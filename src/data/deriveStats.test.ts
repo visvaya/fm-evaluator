@@ -147,6 +147,14 @@ describe('deriveProcessorStats', () => {
 
     expect(player['NP-xG/90']).toBe('0.11');
   });
+
+  it('adjusts derived per-90 values for possession on the first run', () => {
+    const player: Record<string, unknown> = { Mins: '180', 'Pres A': '20' };
+
+    derive(player);
+
+    expect(player['PAdj Pres A']).toBe('10.00');
+  });
 });
 
 describe('deriveProcessorStats on a merged player', () => {
