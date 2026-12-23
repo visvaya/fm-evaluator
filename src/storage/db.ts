@@ -75,6 +75,15 @@ const BROADCAST_CHANNEL = 'fm-evaluator-dexie';
 const broadcastChannel =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(BROADCAST_CHANNEL);
 
+type DbEventHandler = (message: {
+  at: number;
+  event: string;
+  payload?: PrimitiveMap | undefined;
+}) => void;
+
+// A channel does not deliver to itself, so subscribers in this tab are called directly.
+const localHandlers = new Set<DbEventHandler>();
+
 class AppDatabase extends Dexie {
   audit!: Table<AuditEntry, number>;
   backups!: Table<BackupRecord, number>;
@@ -129,8 +138,10 @@ function decodePayload(encoded: string): unknown {
 }
 
 function emitDbEvent(event: string, payload?: PrimitiveMap) {
-  if (!broadcastChannel) return;
-  broadcastChannel.postMessage({ at: Date.now(), event, payload, source: 'dexie' });
+  const message = { at: Date.now(), event, payload, source: 'dexie' };
+  // Queued, so that a failing subscriber cannot fail the write that reports here.
+  localHandlers.forEach((handler) => queueMicrotask(() => handler(message)));
+  broadcastChannel?.postMessage(message);
 }
 
 function encodePayload(input: object): string {
@@ -324,14 +335,15 @@ export async function saveUIStateDb(data: any) {
   emitDbEvent('uiState.updated');
 }
 
-export function subscribeToDbEvents(
-  handler: (payload: { at: number; event: string; payload?: PrimitiveMap }) => void
-) {
-  if (!broadcastChannel) return () => {};
+export function subscribeToDbEvents(handler: DbEventHandler) {
+  localHandlers.add(handler);
   const listener = (event: MessageEvent) => {
     if (event.data?.source !== 'dexie') return;
     handler(event.data);
   };
-  broadcastChannel.addEventListener('message', listener);
-  return () => broadcastChannel.removeEventListener('message', listener);
+  broadcastChannel?.addEventListener('message', listener);
+  return () => {
+    localHandlers.delete(handler);
+    broadcastChannel?.removeEventListener('message', listener);
+  };
 }
