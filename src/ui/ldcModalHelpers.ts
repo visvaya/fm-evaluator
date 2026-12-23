@@ -25,62 +25,83 @@ export function showAlertModal(title: string, message: string, onClose?: () => v
   });
 }
 
-export function showConfirmModal(
+export interface ModalChoice {
+  id: string;
+  isPrimary?: boolean;
+  label: string;
+  onSelect?: () => void;
+}
+
+/** A dialog with one button per choice; clicking outside it is `onDismiss`. */
+export function showChoiceModal(
   title: string,
   message: string,
-  onConfirm?: () => void,
-  onCancel?: () => void
+  choices: ModalChoice[],
+  onDismiss?: () => void
 ): void {
+  const buttons = choices
+    .map(
+      (choice) => `
+                <button
+                    id="${choice.id}"
+                    class="rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                      choice.isPrimary
+                        ? 'bg-accent text-white hover:bg-accent-hover'
+                        : 'border border-border text-text-primary hover:bg-surface'
+                    }"
+                    type="button"
+                >
+                    ${escapeHtmlAttribute(choice.label)}
+                </button>
+            `
+    )
+    .join('');
   const modal = showModal(
     title,
     `
                 <p class="text-sm leading-6 text-text-secondary">${escapeHtmlAttribute(message)}</p>
             `,
-    `
-                <button
-                    id="modal-cancel-btn"
-                    class="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
-                    type="button"
-                >
-                    Anuluj
-                </button>
-                <button
-                    id="modal-confirm-btn"
-                    class="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"
-                    type="button"
-                >
-                    OK
-                </button>
-            `
+    buttons
   );
   let isSettled = false;
-  const settle = (confirmed: boolean) => {
+  const settle = (onSelect?: () => void) => {
     if (isSettled) {
       return;
     }
 
     isSettled = true;
     modal.remove();
-    if (confirmed) {
-      onConfirm?.();
-    } else {
-      onCancel?.();
-    }
+    onSelect?.();
   };
 
-  modal.querySelector('#modal-confirm-btn')?.addEventListener('click', () => {
-    settle(true);
-  });
-
-  modal.querySelector('#modal-cancel-btn')?.addEventListener('click', () => {
-    settle(false);
+  choices.forEach((choice) => {
+    modal.querySelector(`#${choice.id}`)?.addEventListener('click', () => {
+      settle(choice.onSelect);
+    });
   });
 
   modal.addEventListener('click', (event) => {
     if (event.target === modal) {
-      settle(false);
+      settle(onDismiss);
     }
   });
+}
+
+export function showConfirmModal(
+  title: string,
+  message: string,
+  onConfirm?: () => void,
+  onCancel?: () => void
+): void {
+  showChoiceModal(
+    title,
+    message,
+    [
+      { id: 'modal-cancel-btn', label: 'Anuluj', onSelect: onCancel },
+      { id: 'modal-confirm-btn', isPrimary: true, label: 'OK', onSelect: onConfirm }
+    ],
+    onCancel
+  );
 }
 
 export function showConfirmModalAsync(title: string, message: string): Promise<boolean> {

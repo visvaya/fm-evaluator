@@ -10,6 +10,34 @@ import {
   importLdcSettingsFileAction
 } from './ldcModalImportExport';
 
+const league = (name: string, rank: number) => ({
+  inputScore: 0,
+  ldcRaw: 0,
+  multiplier: 1,
+  name,
+  nation: 'ENG',
+  rank,
+  stars: 3
+});
+
+const actions = () => ({
+  calculateLDC: vi.fn(),
+  onMappingsChanged: vi.fn(),
+  onSettingsChanged: vi.fn()
+});
+
+const clickElement = (selector: string) => document.querySelector<HTMLElement>(selector)?.click();
+const leagueNames = () => ldcSettings.leagues.map((entry) => entry.name);
+
+const importWithCustomLeague = async () => {
+  ldcSettings.leagues = [league('Premier League', 1), league('Custom X', 2)];
+  const file = new File(
+    [JSON.stringify({ alphaBasket: 3, leagues: [league('Premier League', 1), league('Y', 2)] })],
+    'ldc-settings.json'
+  );
+  await importLdcSettingsFileAction(file, actions());
+};
+
 describe('ldcModalImportExport actions', () => {
   beforeEach(() => {
     const store: Record<string, string> = {};
@@ -49,6 +77,7 @@ describe('ldcModalImportExport actions', () => {
   });
 
   afterEach(() => {
+    document.body.innerHTML = '';
     vi.unstubAllGlobals();
   });
 
@@ -183,5 +212,45 @@ describe('ldcModalImportExport actions', () => {
     expect(createObjectURL).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:test');
+  });
+  it('merge keeps every current league and adds the new ones', async () => {
+    await importWithCustomLeague();
+
+    clickElement('#modal-merge-btn');
+
+    expect(leagueNames()).toEqual(['Premier League', 'Custom X', 'Y']);
+    expect(ldcSettings.alphaBasket).toBe(3);
+  });
+
+  it('replace takes the imported list', async () => {
+    await importWithCustomLeague();
+
+    clickElement('#modal-replace-btn');
+
+    expect(leagueNames()).toEqual(['Premier League', 'Y']);
+  });
+
+  it.each([
+    ['cancel button', () => clickElement('#modal-cancel-btn')],
+    ['backdrop', () => clickElement('body > div')]
+  ])('aborts the whole import on the %s', async (_name, dismiss) => {
+    await importWithCustomLeague();
+
+    dismiss();
+
+    expect(leagueNames()).toEqual(['Premier League', 'Custom X']);
+    expect(ldcSettings.alphaBasket).toBe(1.7);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it.each([
+    ['ldc-settings.JSON', JSON.stringify({ alphaBasket: 3, leagues: [] })],
+    ['leagues.csv', 'name,nation,stars'],
+    ['leagues.HTML', '<p>no table</p>']
+  ])('reports %s as having no leagues and changes nothing', async (name, content) => {
+    await importLdcSettingsFileAction(new File([content], name), actions());
+
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(ldcSettings.alphaBasket).toBe(1.7);
   });
 });

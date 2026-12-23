@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-floating-promises, sonarjs/cognitive-complexity -- Legacy import/export flow mutates the shared LDC settings singleton by design. */
 
 import { formatLdcValidationError, parseLdcSettingsPayload } from '@/features/ldc/ldcValidation';
+import { t } from '@/i18n';
 
 import {
   loadDefaultLDCData,
@@ -14,11 +15,11 @@ import { createLeagueIdentityKey } from '../computing/ldcMappings';
 import { canonicalizeNation } from '../computing/ldcNations';
 import { ldcSettings } from '../config/ldcConfig';
 
-import { showAlertModal, showConfirmModal } from './ldcModalHelpers';
+import { showAlertModal, showChoiceModal, showConfirmModal } from './ldcModalHelpers';
 import { mergeMappingsImpl, validateMappingsJSONImpl } from './ldcModalMappings';
 import { saveLDCSettings, updateLDCUI } from './ldcSettings';
 
-import type { LegacyLeagueMappings } from '../config/ldcConfig';
+import type { LDCSettings, LegacyLeagueMappings } from '../config/ldcConfig';
 
 interface BindImportExportListenersOptions {
   calculateLDC: () => void;
@@ -135,9 +136,11 @@ export async function importLdcMappingsFileAction(
 
 function applyImportedLeagues(
   leagues: any[],
+  settings: Partial<LDCSettings>,
   mappings: LegacyLeagueMappings | null,
   options: BindImportExportListenersOptions
 ) {
+  Object.assign(ldcSettings, settings);
   ldcSettings.leagues = leagues;
   ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
   options.calculateLDC();
@@ -156,10 +159,12 @@ export async function importLdcSettingsFileAction(
   options: BindImportExportListenersOptions
 ) {
   const text = await file.text();
-  const isHTML = file.name.endsWith('.html');
-  const isJSON = file.name.endsWith('.json');
+  const fileName = file.name.toLowerCase();
+  const isHTML = fileName.endsWith('.html');
+  const isJSON = fileName.endsWith('.json');
 
   let leagues: any[] = [];
+  let settings: Partial<LDCSettings> = {};
   let mappings: LegacyLeagueMappings | null = null;
 
   if (isJSON) {
@@ -179,14 +184,17 @@ export async function importLdcSettingsFileAction(
         nation: canonicalizeNation(league.nation)
       }));
       mappings = data.mappings ?? null;
-      if (data.enabled !== undefined) ldcSettings.enabled = data.enabled;
-      if (data.model !== undefined) ldcSettings.model = data.model;
-      if (data.alphaBasket !== undefined) ldcSettings.alphaBasket = data.alphaBasket;
-      if (data.alphaSimple !== undefined) ldcSettings.alphaSimple = data.alphaSimple;
-      if (data.baseLeague !== undefined) ldcSettings.baseLeague = data.baseLeague;
-      if (data.baseLeagueNation !== undefined) {
-        ldcSettings.baseLeagueNation = canonicalizeNation(data.baseLeagueNation);
-      }
+      const { alphaBasket, alphaSimple, baseLeague, baseLeagueNation, enabled, model } = data;
+      settings = {
+        ...(enabled !== undefined && { enabled }),
+        ...(model !== undefined && { model }),
+        ...(alphaBasket !== undefined && { alphaBasket }),
+        ...(alphaSimple !== undefined && { alphaSimple }),
+        ...(baseLeague !== undefined && { baseLeague }),
+        ...(baseLeagueNation !== undefined && {
+          baseLeagueNation: canonicalizeNation(baseLeagueNation)
+        })
+      };
     } catch (error: any) {
       showAlertModal('Błąd importu', `Błąd podczas importu pliku JSON: ${error.message}`);
       return;
@@ -196,6 +204,7 @@ export async function importLdcSettingsFileAction(
   }
 
   if (leagues.length === 0) {
+    showAlertModal(t('ldc_import_no_leagues_title'), t('ldc_import_no_leagues_msg'));
     return;
   }
 
@@ -206,24 +215,24 @@ export async function importLdcSettingsFileAction(
   );
 
   if (!hasCustomLeagues) {
-    applyImportedLeagues(leagues, mappings, options);
+    applyImportedLeagues(leagues, settings, mappings, options);
     return;
   }
 
-  showConfirmModal(
-    'Wykryto wprowadzone ligi',
-    'Wykryto wprowadzone przez Ciebie ligi.\n\nKliknij "OK" aby spróbować połączyć je z importowanym plikiem.\nKliknij "Anuluj" aby usunąć wprowadzone ligi i zastąpić je importowanym plikiem.',
-    () => {
-      const existingLeagueKeys = new Set(ldcSettings.leagues.map((league) => leagueKey(league)));
-      const customLeagues = ldcSettings.leagues.filter(
-        (league) => !defaultLeagueKeys.has(leagueKey(league))
-      );
-      const newLeagues = leagues.filter((league) => !existingLeagueKeys.has(leagueKey(league)));
+  const merge = () => {
+    const existingLeagueKeys = new Set(ldcSettings.leagues.map((league) => leagueKey(league)));
+    const newLeagues = leagues.filter((league) => !existingLeagueKeys.has(leagueKey(league)));
 
-      applyImportedLeagues([...customLeagues, ...newLeagues], mappings, options);
+    applyImportedLeagues([...ldcSettings.leagues, ...newLeagues], settings, mappings, options);
+  };
+
+  showChoiceModal(t('ldc_import_custom_title'), t('ldc_import_custom_msg'), [
+    { id: 'modal-cancel-btn', label: t('ldc_import_cancel') },
+    {
+      id: 'modal-replace-btn',
+      label: t('ldc_import_replace'),
+      onSelect: () => applyImportedLeagues(leagues, settings, mappings, options)
     },
-    () => {
-      applyImportedLeagues(leagues, mappings, options);
-    }
-  );
+    { id: 'modal-merge-btn', isPrimary: true, label: t('ldc_import_merge'), onSelect: merge }
+  ]);
 }
