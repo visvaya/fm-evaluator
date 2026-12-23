@@ -185,7 +185,9 @@ describe('FeatureFlags', () => {
       ff.killSwitch(['beeswarm', 'radar']);
       expect(ff.isEnabled('beeswarm')).toBe(false);
       expect(ff.isEnabled('radar')).toBe(false);
-      expect(consoleWarn).toHaveBeenCalled();
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('[FeatureFlags] Kill-switch activated for:')
+      );
     });
 
     it('killSwitchHeavy should disable pyodide, ocr, heavyViz, beeswarm, radar, pitch', () => {
@@ -202,7 +204,9 @@ describe('FeatureFlags', () => {
       for (const name of heavyFeatures) {
         expect(ff.isEnabled(name)).toBe(false);
       }
-      expect(consoleWarn).toHaveBeenCalled();
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('[FeatureFlags] Kill-switch activated for:')
+      );
     });
   });
 

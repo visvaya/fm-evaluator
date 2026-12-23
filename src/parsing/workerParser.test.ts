@@ -45,6 +45,9 @@ describe('parseBatch', () => {
 
     await expect(parseBatch(values, STATISTIC)).resolves.toEqual(expected);
     expect(bridge.parseBatch).toHaveBeenCalledTimes(2);
-    expect(consoleWarn).toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('[WorkerParser] Worker batch failed'),
+      expect.any(Error)
+    );
   });
 });

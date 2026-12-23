@@ -492,7 +492,10 @@ describe('ldc', () => {
       (localStorage.getItem as any).mockReturnValue('invalid json{');
       const result = loadLeagueMappings();
       expect(result).toEqual({});
-      expect(consoleWarn).toHaveBeenCalled();
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('LDC mappings load error:'),
+        expect.any(SyntaxError)
+      );
     });
 
     it('backfills an empty target nation when the target league name is unique', () => {

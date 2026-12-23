@@ -187,6 +187,10 @@ describe('ImportStatusBanner', () => {
         return file instanceof File ? file.name : undefined;
       })
     ).toEqual(['broken.html']);
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 });

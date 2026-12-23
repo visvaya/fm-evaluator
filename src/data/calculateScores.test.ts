@@ -158,7 +158,9 @@ describe('calculateScoresData', () => {
     );
 
     expect(calculatedScores).toMatchObject([{ suggestion: 'Śledź' }, { suggestion: 'Śledź' }]);
-    expect(consoleWarn).toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   it('ranks only goalkeepers for the goalkeeper role', () => {
@@ -170,7 +172,9 @@ describe('calculateScoresData', () => {
     );
 
     expect(calculatedScores).toMatchObject([{ name: 'keeper' }]);
-    expect(consoleWarn).toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   it('describes each player by their own best role in the best-role view', () => {
@@ -194,7 +198,9 @@ describe('calculateScoresData', () => {
 
     const roles = vi.mocked(computeStatScore).mock.calls.map((call) => call[2].position);
     expect(roles).toEqual(['DC', 'GK']);
-    expect(consoleWarn).toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   it('leaves the user threshold empty when it computes the adaptive one', () => {
@@ -219,7 +225,9 @@ describe('calculateScoresData', () => {
 
     expect(statDistributionCache.size).toBe(0);
     expect(filterDistributionCache.size).toBe(0);
-    expect(consoleWarn).toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   // ── guard: empty position ─────────────────────────────────────────────────

@@ -200,7 +200,11 @@ describe('handleFiles import flow', () => {
       details: [translate('import_remaining_cancelled'), 'broken.html: parse failed'],
       kind: 'error'
     });
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 
   it('marks the running import as processing in any interface language', async () => {
@@ -290,7 +294,11 @@ describe('handleFiles import flow', () => {
       ],
       kind: 'error'
     });
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 
   it('refuses a file whose import of the same name is still running', async () => {
@@ -382,7 +390,11 @@ describe('handleFiles import flow', () => {
     await handleFiles([again]);
 
     expect(processorMock.parseHTML).toHaveBeenCalledTimes(2);
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 
   it('refuses the second file of the same name in one selection', async () => {
@@ -457,7 +469,11 @@ describe('handleFiles import flow', () => {
       { errors: 1, processed: 1 },
       'warn'
     );
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 
   it('keeps a retryable parse error and its retry in the final success status of a mixed selection', async () => {
@@ -485,7 +501,11 @@ describe('handleFiles import flow', () => {
     expect(document.getElementById('retry-error-container')?.classList.contains('hidden')).toBe(
       false
     );
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 
   it('retries only the failed files, not a duplicate skipped in the same selection', async () => {
@@ -519,6 +539,10 @@ describe('handleFiles import flow', () => {
         return file instanceof File ? file.name : undefined;
       })
     ).toEqual(['broken.html', 'broken.html']);
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 });

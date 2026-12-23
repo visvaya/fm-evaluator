@@ -50,7 +50,9 @@ describe('calculateScoresData suggestions', () => {
       ['Kup', 'Scoutuj'].includes(suggestion)
     );
     expect(advised.map(({ name }: { name: string }) => name)).toContain('best');
-    expect(consoleWarn).toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 });
 

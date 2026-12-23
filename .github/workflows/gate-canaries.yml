@@ -7,7 +7,9 @@ on:
     - cron: '0 7 * * 3' # Wednesday 07:00 UTC
   pull_request:
     paths:
+      - '.github/scripts/**'
       - '.github/workflows/**'
+      - '.nvmrc'
       - 'package.json'
       - 'pnpm-workspace.yaml'
       - 'scripts/**'
@@ -17,6 +19,7 @@ on:
       - '.oxlintrc.json'
       - 'knip.config.ts'
       - 'tsconfig.json'
+      - 'vite.shared.ts'
       - 'vitest.config.ts'
       - 'vitest.setup.ts'
   workflow_dispatch:

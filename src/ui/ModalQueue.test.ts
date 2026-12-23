@@ -72,7 +72,10 @@ describe('ModalQueue', () => {
       const consoleError = silenceConsole('error', '[ModalQueue] Error in');
       const modalFn = vi.fn().mockRejectedValue(new Error('modal error'));
       await expect(queue.enqueue(modalFn, 'err', 'fail.html')).rejects.toThrow('modal error');
-      expect(consoleError).toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining('[ModalQueue] Error in'),
+        expect.any(Error)
+      );
     });
 
     it('should continue processing after error', async () => {
@@ -88,7 +91,10 @@ describe('ModalQueue', () => {
       expect(results[0].status).toBe('rejected');
       expect(results[1].status).toBe('fulfilled');
       expect((results[1] as PromiseFulfilledResult<string>).value).toBe('ok');
-      expect(consoleError).toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining('[ModalQueue] Error in'),
+        expect.any(Error)
+      );
     });
   });
 
@@ -108,7 +114,10 @@ describe('ModalQueue', () => {
       await expect(
         queue.enqueue(modalFn, 'test', 'file.html', { priority: 'immediate' })
       ).rejects.toThrow('immediate fail');
-      expect(consoleError).toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining('[ModalQueue] Error in'),
+        expect.any(Error)
+      );
     });
   });
 
@@ -174,7 +183,9 @@ describe('ModalQueue', () => {
       delete (window as any).FocusTrap;
       const result = queue.activateFocusTrap(document.createElement('div'));
       expect(result).toBeNull();
-      expect(consoleWarn).toHaveBeenCalled();
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('[ModalQueue] FocusTrap not available')
+      );
     });
 
     it('should activate focus trap when available', () => {
