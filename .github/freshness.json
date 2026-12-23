@@ -29,6 +29,16 @@
       }
     },
     {
+      "name": "Node line (.nvmrc)",
+      "mechanism": "job",
+      "check": {
+        "file": ".nvmrc",
+        "pattern": "([0-9]+)",
+        "eol": "nodejs"
+      },
+      "howToBump": "set the new line in .nvmrc, engines.node in package.json and @types/node, then run the gate"
+    },
+    {
       "name": "pnpm (packageManager)",
       "mechanism": "job",
       "check": {
