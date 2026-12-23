@@ -60,19 +60,21 @@
    "confidence": 0.8,
    "currencySymbol": null,
    "dateFormat": {
-    "confidence": 0.5,
+    "confidence": 0.7,
     "format": "DD/MM",
-    "separator": "/"
+    "separator": "."
    },
-   "decimalSeparator": ".",
+   "decimalSeparator": ",",
    "distanceUnits": {
     "<Set>": []
    },
    "fileId": "sample-attributes-pl.html_1767225600000",
-   "thousandSeparator": null,
+   "thousandSeparator": " ",
    "unknownUnits": [],
    "wageFrequencies": {
-    "<Set>": []
+    "<Set>": [
+     "monthly"
+    ]
    }
   },
   "parsedData": [
@@ -159,12 +161,12 @@
     "Sko": 10,
     "Sta": 15,
     "Str": 11,
-    "Szacowana wartość": 12000000,
+    "Szacowana wartość": 1200000,
     "Szb": 13,
     "Tck": 12,
     "Tea": 14,
     "Tec": 13,
-    "Transfer Value": 12000000,
+    "Transfer Value": 1200000,
     "UID": "80000001",
     "Ur.": "12.3.1997 (27 l.)",
     "Ust": 12,
@@ -228,7 +230,7 @@
     "basic_right_foot": "Very Strong",
     "basic_sec_position": "AM (C)",
     "basic_second_nationality": "",
-    "basic_transfer_value": 12000000,
+    "basic_transfer_value": 1200000,
     "basic_uid": "80000001",
     "basic_wage": 216000
    },

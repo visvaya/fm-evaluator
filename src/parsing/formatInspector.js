@@ -7,11 +7,25 @@
  * Attributes.html (PL format, commas) and Stats.html (EN format, dots) -
  * each must have its own context.
  *
- * Smart Sampling Strategy:
- * KEY PRINCIPLE: NOT "first 20 rows" (may be all zeros for goalkeepers in xG).
- * Instead use "Scan Until N Valid Values" skipping empty values.
+ * Separators, date order and wage periods are read from every row: the evidence for them may
+ * first appear far down the file. Only confidence and the currency symbol use a small sample.
  */
 import { stripTrailingParenthetical } from './parsers/dateParser.js';
+import { splitFrequency } from './parsers/wageParser.js';
+
+const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
+
+// A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125").
+const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d)/;
+// One or two digits after a dot or comma, after any thousand groups ("7.5", "1.234,5").
+const DECIMAL_NUMBER = /^\d+(?:[.,\s]\d{3})*([.,])\d{1,2}(?!\d)/;
+
+// The text from its first digit on, without a leading currency symbol or sign.
+function numberText(value) {
+  const text = String(value);
+  const start = text.search(/\d/);
+  return start === -1 ? '' : text.slice(start);
+}
 
 class FormatInspector {
   constructor() {
@@ -31,19 +45,21 @@ class FormatInspector {
    * @returns FormatContext object
    */
   analyze(fileData, columnMap, schemaRegistry, fileId, languageConfig = {}) {
-    // Smart Sampling: scan until N valid values
     const sample = this.smartSample(fileData, columnMap, schemaRegistry);
+    const cells = (matches) => this.columnCells(fileData, columnMap, schemaRegistry, matches);
+    const numbers = cells((schema) => NUMERIC_TYPES.has(schema.type));
+    const thousandSeparator = this.detectThousandSeparator(numbers);
 
     const formatContext = {
       confidence: this.calculateConfidence(sample),
       currencySymbol: this.detectCurrency(sample),
-      dateFormat: this.detectDateFormat(sample),
-      decimalSeparator: this.detectDecimalSeparator(sample),
+      dateFormat: this.detectDateFormat(cells((schema) => schema.type === 'date')),
+      decimalSeparator: this.detectDecimalSeparator(numbers, thousandSeparator),
       distanceUnits: this.detectDistanceUnits(sample),
       fileId: fileId, // Per-file identifier
-      thousandSeparator: this.detectThousandSeparator(sample),
+      thousandSeparator,
       unknownUnits: this.scanForUnknownUnits(sample, languageConfig),
-      wageFrequencies: this.detectWageFrequencies(sample)
+      wageFrequencies: this.detectWageFrequencies(cells((schema) => schema.supportsFrequency))
     };
 
     return formatContext;
@@ -113,7 +129,6 @@ class FormatInspector {
 
     let ddmmCount = 0;
     let mmddCount = 0;
-    let ambiguousCount = 0;
     let separator = '/';
 
     for (const value of dateValues) {
@@ -131,40 +146,37 @@ class FormatInspector {
           ddmmCount++; // Definitely DD/MM
         } else if (second > 12) {
           mmddCount++; // Definitely MM/DD
-        } else {
-          ambiguousCount++; // Both <= 12, ambiguous
         }
       }
     }
 
-    if (ddmmCount > mmddCount && ddmmCount > ambiguousCount) {
+    // Values with both parts up to 12 say nothing about the order, however many there are
+    if (ddmmCount > mmddCount) {
       return { confidence: ddmmCount / dateValues.length, format: 'DD/MM', separator };
-    } else if (mmddCount > ddmmCount && mmddCount > ambiguousCount) {
-      return { confidence: mmddCount / dateValues.length, format: 'MM/DD', separator };
-    } else {
-      return { confidence: 0.5, format: 'AMBIGUOUS', separator };
     }
+    if (mmddCount > ddmmCount) {
+      return { confidence: mmddCount / dateValues.length, format: 'MM/DD', separator };
+    }
+    return { confidence: 0.5, format: 'AMBIGUOUS', separator };
   }
 
   /**
    * Detect decimal separator
-   * @param sample - Sample data
+   * @param items - Numeric cells
+   * @param thousandSeparator - Detected thousands separator, which the decimal one cannot equal
    * @returns Decimal separator ('.' or ',')
    */
-  detectDecimalSeparator(sample) {
+  detectDecimalSeparator(items, thousandSeparator = null) {
     let dotCount = 0;
     let commaCount = 0;
 
-    for (const item of sample) {
-      const str = String(item.value);
-      // Look for patterns like 12.5 or 12,5 (not 1.000 or 1,000 which are thousands)
-      if (/^\d+\.\d{1,2}$/.test(str)) {
-        dotCount++;
-      } else if (/^\d+,\d{1,2}$/.test(str)) {
-        commaCount++;
-      }
+    for (const item of items) {
+      const separator = DECIMAL_NUMBER.exec(numberText(item.value))?.[1];
+      if (separator === '.') dotCount++;
+      if (separator === ',') commaCount++;
     }
 
+    if (dotCount === commaCount) return thousandSeparator === '.' ? ',' : '.';
     return commaCount > dotCount ? ',' : '.';
   }
 
@@ -197,32 +209,21 @@ class FormatInspector {
 
   /**
    * Detect thousand separator
-   * @param sample - Sample data
+   * @param items - Numeric cells
    * @returns Thousand separator or null
    */
-  detectThousandSeparator(sample) {
+  detectThousandSeparator(items) {
     let dotCount = 0;
     let commaCount = 0;
     let spaceCount = 0;
-    let nonBreakingSpaceCount = 0;
 
-    for (const item of sample) {
-      const str = String(item.value);
-      // Look for patterns like 1.000 or 1,000 or 1 000
-      if (/^\d{1,3}\.\d{3}/.test(str)) {
-        dotCount++;
-      } else if (/^\d{1,3},\d{3}/.test(str)) {
-        commaCount++;
-      } else if (/^\d{1,3}\s\d{3}/.test(str)) {
-        spaceCount++;
-      } else if (/^\d{1,3}\u00A0\d{3}/.test(str)) {
-        nonBreakingSpaceCount++;
-      }
+    for (const item of items) {
+      const separator = GROUPED_NUMBER.exec(numberText(item.value))?.[1];
+      if (separator === '.') dotCount++;
+      else if (separator === ',') commaCount++;
+      else if (separator) spaceCount++; // Any space, non-breaking included
     }
 
-    if (nonBreakingSpaceCount > 0) {
-      return '\u00A0'; // Non-breaking space
-    }
     if (spaceCount > dotCount && spaceCount > commaCount) {
       return ' ';
     }
@@ -237,24 +238,16 @@ class FormatInspector {
   }
 
   /**
-   * Detect wage frequencies in sample
-   * @param sample - Sample data
+   * Detect wage frequencies
+   * @param items - Wage cells
    * @returns Set of detected frequencies
    */
-  detectWageFrequencies(sample) {
+  detectWageFrequencies(items) {
     const frequencies = new Set();
 
-    for (const item of sample) {
-      const str = String(item.value).toLowerCase();
-      if (/\b(p\/w|p\/tyg|tyg\.|weekly|semanal|semaine|woche)\b/i.test(str)) {
-        frequencies.add('weekly');
-      }
-      if (/\b(p\/m|p\/mies|mies\.|monthly|mensual|mensuel|monat)\b/i.test(str)) {
-        frequencies.add('monthly');
-      }
-      if (/\b(p\/a|p\/rok|rok\.|yearly|anual|annuel|jahr)\b/i.test(str)) {
-        frequencies.add('yearly');
-      }
+    for (const item of items) {
+      const { frequency } = splitFrequency(item.value);
+      if (frequency) frequencies.add(frequency);
     }
 
     return frequencies;
@@ -366,6 +359,25 @@ class FormatInspector {
     }
 
     return [...unknownUnits.values()];
+  }
+
+  /**
+   * Every cell of the columns whose schema matches
+   * @param fileData - Array of data rows
+   * @param columnMap - Map of column index to schema ID
+   * @param schemaRegistry - Schema registry instance
+   * @param matches - Predicate on the column schema
+   * @returns Cells as sample items
+   */
+  columnCells(fileData, columnMap, schemaRegistry, matches) {
+    const columns = Object.entries(columnMap)
+      .filter(([, schemaId]) => {
+        const schema = schemaRegistry.get(schemaId);
+        return schema && matches(schema);
+      })
+      .map(([colIndex]) => colIndex);
+
+    return fileData.flatMap((row) => columns.map((colIndex) => ({ value: row[colIndex] ?? '' })));
   }
 
   /**

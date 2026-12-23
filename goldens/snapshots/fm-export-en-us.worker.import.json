@@ -135,9 +135,9 @@
    "confidence": 0.9,
    "currencySymbol": null,
    "dateFormat": {
-    "confidence": 0.5,
+    "confidence": 0.6842105263157895,
     "format": "DD/MM",
-    "separator": "/"
+    "separator": "."
    },
    "decimalSeparator": ".",
    "distanceUnits": {
@@ -147,7 +147,9 @@
    "thousandSeparator": ",",
    "unknownUnits": [],
    "wageFrequencies": {
-    "<Set>": []
+    "<Set>": [
+     "yearly"
+    ]
    }
   },
   "parsedData": [

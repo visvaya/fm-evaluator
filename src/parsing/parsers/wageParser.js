@@ -3,7 +3,7 @@
  */
 import { CurrencyParser } from './currencyParser.js';
 
-// Checked in this order; a value without any of them is yearly. A token ends where no word
+// Checked in this order. A token ends where no word
 // character follows, so a dotted abbreviation also matches at the end ("tyg.").
 const FREQUENCY_PATTERNS = [
   ['weekly', /\b(?:p\/w|p\/tyg|tyg\.|weekly|semanal|semaine|woche)(?!\w)/i],
@@ -14,9 +14,10 @@ const FREQUENCY_PATTERNS = [
 /**
  * Splits a raw wage into its frequency and the amount without the frequency token, so that a
  * multiplier suffix stays at the end of the amount ("250K zł p/tyg" -> "250K zł", weekly).
+ * The frequency is null when the text names none.
  */
-function splitFrequency(value) {
-  if (typeof value !== 'string') return { amount: value, frequency: 'yearly' };
+export function splitFrequency(value) {
+  if (typeof value !== 'string') return { amount: value, frequency: null };
   for (const [frequency, pattern] of FREQUENCY_PATTERNS) {
     const match = pattern.exec(value);
     if (match) {
@@ -24,7 +25,7 @@ function splitFrequency(value) {
       return { amount, frequency };
     }
   }
-  return { amount: value, frequency: 'yearly' };
+  return { amount: value, frequency: null };
 }
 
 export class WageParser {
@@ -51,7 +52,7 @@ export class WageParser {
 
     // Normalize if config provided
     if (normalizationConfig) {
-      const multiplier = normalizationConfig.getWageMultiplier(frequency);
+      const multiplier = normalizationConfig.getWageMultiplier(frequency ?? 'yearly');
       return currencyValue * multiplier;
     }
 

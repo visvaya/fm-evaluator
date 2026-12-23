@@ -23,6 +23,8 @@ beforeAll(async () => {
 import { NormalizationConfig } from './normalizationConfig.js';
 import './formatInspector.js';
 
+import type { FormatContext } from './parserTypes';
+
 // ============================================================================
 // NormalizationConfig
 // ============================================================================
@@ -356,5 +358,80 @@ describe('FormatInspector', () => {
       const big = Array.from({ length: 50 }, () => ({ value: '€7.18' }));
       expect(inspector.calculateConfidence(big)).toBeLessThanOrEqual(1);
     });
+  });
+});
+
+// ============================================================================
+// FormatInspector - whole file
+// ============================================================================
+
+type InspectorCtor = new () => {
+  analyze: (...args: unknown[]) => FormatContext;
+};
+
+// The module registers the class on window, which is the global object under jsdom.
+declare const FormatInspector: InspectorCtor;
+
+describe('FormatInspector.analyze', () => {
+  const schemas: Record<string, { supportsFrequency?: boolean; type: string }> = {
+    attribute_pace: { type: 'attribute' },
+    basic_dob: { type: 'date' },
+    basic_wage: { supportsFrequency: true, type: 'currency' },
+    statistic_mins: { type: 'statistic' },
+    statistic_xg: { type: 'statistic' }
+  };
+  const columns = Object.keys(schemas);
+  const columnMap = Object.fromEntries(columns.map((id, index) => [index, id]));
+
+  const toRow = (values: Record<string, string>) => columns.map((id) => values[id]);
+
+  // The first rows hold no grouped number, date evidence or wage period.
+  function analyze(late: Record<string, string>, early: Record<string, string> = {}) {
+    const base = {
+      attribute_pace: '12',
+      basic_dob: '1/2/2000',
+      basic_wage: '900 \u20AC p/a',
+      statistic_mins: '900',
+      statistic_xg: '0.35',
+      ...early
+    };
+    const rows = [...Array.from({ length: 12 }, () => toRow(base)), toRow({ ...base, ...late })];
+    const registry = { get: (id: string) => schemas[id] };
+    return new FormatInspector().analyze(rows, columnMap, registry, 'file', {});
+  }
+
+  it.each([
+    [',', '.', '1,950', '0.35'],
+    ['.', ',', '1.950', '0,35'],
+    [' ', ',', '1 950', '0,35']
+  ])('finds the thousands separator "%s" after the first rows', (thousand, decimal, mins, xg) => {
+    const context = analyze({ statistic_mins: mins }, { statistic_xg: xg });
+    expect(context.thousandSeparator).toBe(thousand);
+    expect(context.decimalSeparator).toBe(decimal);
+  });
+
+  it('reads grouped amounts behind a currency sign', () => {
+    expect(analyze({ basic_wage: '\u20AC1,900 p/a' }).thousandSeparator).toBe(',');
+  });
+
+  it('takes a comma for decimals when dots group thousands and nothing has decimals', () => {
+    const context = analyze({ statistic_mins: '1.950' }, { statistic_xg: '1' });
+    expect(context.decimalSeparator).toBe(',');
+  });
+
+  it('does not take a three digit fraction below one as grouping', () => {
+    expect(analyze({ statistic_xg: '0.125' }).thousandSeparator).toBeNull();
+  });
+
+  it.each([
+    ['MM/DD', '6/25/2000'],
+    ['DD/MM', '25/6/2000']
+  ])('detects the %s date order from any row', (format, date) => {
+    expect(analyze({ basic_dob: date }).dateFormat.format).toBe(format);
+  });
+
+  it('finds a second wage period after the first rows', () => {
+    const context = analyze({ basic_wage: '900 z\u0142 tyg.' });
+    expect(context.wageFrequencies).toEqual(new Set(['weekly', 'yearly']));
   });
 });

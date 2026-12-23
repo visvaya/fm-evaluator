@@ -3013,13 +3013,13 @@
       "count": 2
     },
     "regexp/no-unused-capturing-group": {
-      "count": 8
+      "count": 5
     },
     "regexp/no-useless-assertions": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/parsing/normalizationConfig.js": {
