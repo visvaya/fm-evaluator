@@ -17,6 +17,7 @@
     "preinstall": "node scripts/check-node.mjs",
     "dev": "vite",
     "build": "vite build",
+    "gate:canaries": "node scripts/gate-canaries.mjs",
     "lint:comment-language": "node scripts/check-comment-language.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "check:freshness": "node scripts/check-freshness.mjs",

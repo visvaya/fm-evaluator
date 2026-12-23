@@ -1,0 +1,54 @@
+name: Gate canaries
+
+# Plants one violation per gate and requires the gate to fail on it (scripts/gate-canaries.mjs).
+# Weekly, and on pull requests that change a gate's configuration, a workflow or the script itself.
+on:
+  schedule:
+    - cron: '0 7 * * 3' # Wednesday 07:00 UTC
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'package.json'
+      - 'pnpm-workspace.yaml'
+      - 'scripts/**'
+      - '.jscpd.json'
+      - '.markdownlint-cli2.jsonc'
+      - '.oxfmtrc.json'
+      - '.oxlintrc.json'
+      - 'knip.config.ts'
+      - 'tsconfig.json'
+      - 'vitest.config.ts'
+      - 'vitest.setup.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only a pull request's runs supersede each other; see ci.yml.
+  group: gate-canaries-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  canaries:
+    name: gate canaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install gitleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/install-gitleaks.sh
+      - name: Run the canaries
+        run: GITLEAKS_BIN="$RUNNER_TEMP/gitleaks" pnpm run gate:canaries
