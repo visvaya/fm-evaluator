@@ -2283,13 +2283,13 @@
   },
   "src/features/runtime/parserRuntime.ts": {
     "fp/no-let": {
-      "count": 4
+      "count": 2
     },
     "fp/no-mutation": {
-      "count": 10
+      "count": 6
     },
     "no-console": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-explicit-any": {
       "count": 2
@@ -2299,9 +2299,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "typescript/require-await": {
-      "count": 1
     },
     "unicorn/consistent-function-scoping": {
       "count": 1
@@ -4398,52 +4395,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/workerBridge/circuitBreaker.test.ts": {
-    "typescript/require-await": {
-      "count": 1
-    }
-  },
-  "src/workerBridge/circuitBreaker.ts": {
-    "fp/no-let": {
-      "count": 4
-    },
-    "fp/no-mutation": {
-      "count": 42
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-await-in-loop": {
-      "count": 2
-    },
-    "no-console": {
-      "count": 4
-    },
-    "promise/param-names": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
