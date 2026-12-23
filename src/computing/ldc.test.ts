@@ -634,6 +634,22 @@ describe('ldc', () => {
     });
   });
 
+  describe('mappings stored under a country code', () => {
+    it('reads them under the key of the country name', () => {
+      ldcSettings.leagues = [
+        makeLeague({ name: 'League', nation: 'Pakistan', rank: 1 }),
+        makeLeague({ name: 'Other', nation: 'Pakistan', rank: 2 })
+      ];
+      computeLDC();
+
+      saveLeagueMappings({
+        [['League', 'PAK'].join(String.fromCodePoint(31))]: { name: 'Other', nation: 'Pakistan' }
+      });
+
+      expect(getLDCForLeagueRaw('League', 'Pakistan')).toBe(ldcSettings.leagues[1]?.multiplier);
+    });
+  });
+
   describe('basket tiers', () => {
     it.each([
       ['the built-in levels', []],
