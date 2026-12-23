@@ -133,8 +133,10 @@ describe('handleFiles', () => {
         cancelled: false,
         errors: [],
         failedFiles: [],
+        importedFiles: [],
         nonRetryableErrors: [],
-        processedCount: 1
+        processedCount: 1,
+        structureHashes: new Map()
       });
     });
     const { handleFiles } = await import('./handleFiles');

@@ -7,7 +7,8 @@ export default defineConfig(
   mergeConfig(createSharedViteConfig(), {
     test: {
       environment: 'node',
-      exclude: ['e2e/**'],
+      // The excluded scripts tests are node:test files (`test:scripts`), kept as their source has them.
+      exclude: ['e2e/**', 'scripts/check-{comment-language,freshness}.test.mjs'],
       coverage: {
         exclude: ['src/**/*.{test,spec}.{ts,tsx}', 'src/**/*.d.ts'],
         include: ['src/**/*.{ts,tsx,js}'],
@@ -40,6 +41,7 @@ export default defineConfig(
       globals: true,
       include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
       pool: 'threads',
+      setupFiles: ['./vitest.setup.ts'],
       // Node 25+ defines its own localStorage, which hides the one jsdom provides.
       execArgv: ['--no-experimental-webstorage']
     }

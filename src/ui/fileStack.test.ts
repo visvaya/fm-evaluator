@@ -83,8 +83,8 @@ describe('FileStackManager', () => {
   describe('remove', () => {
     it('should remove file from processor stack', async () => {
       mockProcessor.fileStack = [
-        { name: 'file1', parsedData: [] },
-        { name: 'file2', parsedData: [] }
+        { name: 'file1', parsedData: [], type: 'attr' },
+        { name: 'file2', parsedData: [], type: 'attr' }
       ];
 
       await fileStackManager.remove(0);

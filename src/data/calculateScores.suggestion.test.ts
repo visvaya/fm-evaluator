@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import { calculateScoresData } from './calculateScores';
 import { calculateScoresForAllRolesData } from './calculateScoresForAllRoles';
 
@@ -24,6 +26,7 @@ function makeKeeper(name: string, quality: number) {
 
 describe('calculateScoresData suggestions', () => {
   it('advises the best player although every player lacks one key stat', () => {
+    const consoleWarn = silenceConsole('warn', 'No minimum minutes threshold set.');
     const { calculatedScores } = calculateScoresData({
       calculateScoresForAllRoles: (engine) =>
         calculateScoresForAllRolesData({
@@ -47,6 +50,9 @@ describe('calculateScoresData suggestions', () => {
       ['Kup', 'Scoutuj'].includes(suggestion)
     );
     expect(advised.map(({ name }: { name: string }) => name)).toContain('best');
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 });
 

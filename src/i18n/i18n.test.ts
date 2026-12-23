@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import {
   applyToDom,
   getAvailableLocales,
@@ -17,9 +19,16 @@ import {
 describe('i18n', () => {
   describe('t (translation)', () => {
     it('should return the key when no messages are loaded for the key', () => {
+      const consoleWarn = silenceConsole(
+        'warn',
+        '[i18n] Missing translation: ui.nonexistent_key_xyz'
+      );
       // With no messages loaded for a non-existent key, t returns the key
       const result = t('nonexistent_key_xyz');
       expect(result).toBe('nonexistent_key_xyz');
+      expect(consoleWarn).toHaveBeenCalledWith(
+        '[i18n] Missing translation: ui.nonexistent_key_xyz'
+      );
     });
 
     it('should interpolate parameters', () => {
@@ -92,31 +101,38 @@ describe('i18n', () => {
     });
 
     it('should update textContent for data-i18n elements', () => {
+      const consoleWarn = silenceConsole('warn', '[i18n] Missing translation: ui.test_key');
       document.body.innerHTML = '<span data-i18n="test_key"></span>';
       applyToDom(document.body);
 
       const el = document.querySelector('[data-i18n]');
       // Since "test_key" is not in loaded messages, t() returns the key itself
       expect((el as HTMLElement).textContent).toBe('test_key');
+      expect(consoleWarn).toHaveBeenCalledWith('[i18n] Missing translation: ui.test_key');
     });
 
     it('should update title for data-i18n-title elements', () => {
+      const consoleWarn = silenceConsole('warn', '[i18n] Missing translation: ui.title_key');
       document.body.innerHTML = '<span data-i18n-title="title_key"></span>';
       applyToDom(document.body);
 
       const el = document.querySelector('[data-i18n-title]');
       expect((el as HTMLElement).title).toBe('title_key');
+      expect(consoleWarn).toHaveBeenCalledWith('[i18n] Missing translation: ui.title_key');
     });
 
     it('should update placeholder for data-i18n-placeholder elements', () => {
+      const consoleWarn = silenceConsole('warn', '[i18n] Missing translation: ui.ph_key');
       document.body.innerHTML = '<input data-i18n-placeholder="ph_key" />';
       applyToDom(document.body);
 
       const el = document.querySelector('[data-i18n-placeholder]');
       expect((el as HTMLInputElement).placeholder).toBe('ph_key');
+      expect(consoleWarn).toHaveBeenCalledWith('[i18n] Missing translation: ui.ph_key');
     });
 
     it('should scope to the provided root element', () => {
+      const consoleWarn = silenceConsole('warn', '[i18n] Missing translation: ui.key_a');
       document.body.innerHTML = `
         <div id="a"><span data-i18n="key_a"></span></div>
         <div id="b"><span data-i18n="key_b"></span></div>
@@ -127,6 +143,7 @@ describe('i18n', () => {
       expect((rootA?.querySelector('span')).textContent).toBe('key_a');
       // key_b should NOT have been touched
       expect(document.querySelector('#b span').textContent).toBe('');
+      expect(consoleWarn).toHaveBeenCalledWith('[i18n] Missing translation: ui.key_a');
     });
   });
 

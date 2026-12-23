@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTableStore } from '@/store/useTableStore';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import { ImportStatusBanner } from './ImportStatusBanner';
 
 const { MockDataTransfer, processorMock } = vi.hoisted(() => {
@@ -129,6 +131,7 @@ describe('ImportStatusBanner', () => {
   });
 
   it('retries only the failed file once with force from the final status of a mixed selection', async () => {
+    const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     const { continueImportFlowProcessing } = await import('../lib/importFlowBridge');
     const { registerLegacyActionBridge } = await import('../lib/legacyActionBridge');
     registerLegacyActionBridge({ continueImportFlow: continueImportFlowProcessing });
@@ -176,7 +179,7 @@ describe('ImportStatusBanner', () => {
     act(() => {
       retryButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    await vi.waitFor(() => expect(finishedRuns()).toBe(2));
+    await act(() => vi.waitFor(() => expect(finishedRuns()).toBe(2)));
 
     expect(
       processorMock.parseHTML.mock.calls.slice(parseCallsBeforeRetry).map((call) => {
@@ -184,5 +187,10 @@ describe('ImportStatusBanner', () => {
         return file instanceof File ? file.name : undefined;
       })
     ).toEqual(['broken.html']);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('[handleFiles] Error processing file:'),
+      expect.any(String),
+      expect.any(Error)
+    );
   });
 });

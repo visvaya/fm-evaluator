@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import { FeatureFlags, type FeatureName } from './featureFlags';
 
 // Reset singleton between tests
@@ -179,12 +181,17 @@ describe('FeatureFlags', () => {
 
   describe('killSwitch', () => {
     it('should disable specified features', () => {
+      const consoleWarn = silenceConsole('warn', '[FeatureFlags] Kill-switch activated for:');
       ff.killSwitch(['beeswarm', 'radar']);
       expect(ff.isEnabled('beeswarm')).toBe(false);
       expect(ff.isEnabled('radar')).toBe(false);
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('[FeatureFlags] Kill-switch activated for:')
+      );
     });
 
     it('killSwitchHeavy should disable pyodide, ocr, heavyViz, beeswarm, radar, pitch', () => {
+      const consoleWarn = silenceConsole('warn', '[FeatureFlags] Kill-switch activated for:');
       ff.killSwitchHeavy();
       const heavyFeatures: FeatureName[] = [
         'pyodide',
@@ -197,6 +204,9 @@ describe('FeatureFlags', () => {
       for (const name of heavyFeatures) {
         expect(ff.isEnabled(name)).toBe(false);
       }
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('[FeatureFlags] Kill-switch activated for:')
+      );
     });
   });
 

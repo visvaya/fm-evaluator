@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/data/goldenLegacyGlobals';
 import { processor } from '@/data/dataProcessor';
 
+import { silenceConsole } from '../test/silenceConsole';
+
 import { FileStackManager } from './fileStack';
 
 const PUBLIC_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'public');
@@ -35,6 +37,7 @@ function merged(mergeMode: boolean): unknown {
 describe('DataProcessor with several files', () => {
   beforeEach(async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    silenceConsole('warn', '[DataProcessor] WorkerParser not found');
     vi.stubGlobal('fetch', async (input: string) => {
       const body = await readFile(path.join(PUBLIC_DIR, input), 'utf8');
       return new Response(body, { headers: { 'Content-Type': 'application/json' }, status: 200 });

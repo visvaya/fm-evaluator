@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 
+import { silenceConsole } from '../../test/silenceConsole';
+
 import { useLdcStore } from './useLdcStore';
 
 import type { LeagueData } from '@/config/ldcConfig';
@@ -22,6 +24,8 @@ function makeLeague(overrides: Partial<LeagueData> = {}): LeagueData {
 
 describe('useLdcStore', () => {
   beforeEach(() => {
+    // jsdom has no IndexedDB: these tests cover the store's localStorage fallback.
+    silenceConsole('warn', '[LDC] Dexie load settings failed');
     const store: Record<string, string> = {};
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal('localStorage', {

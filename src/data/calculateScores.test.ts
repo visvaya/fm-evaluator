@@ -86,6 +86,7 @@ vi.mock('./scorePostProcessing', () => ({
 // ── Import SUT and mocked modules after mocks ─────────────────────────────────
 
 import { applyLDCToStats, restoreOriginalStats } from '../computing/ldc';
+import { silenceConsole } from '../test/silenceConsole';
 
 import { buildPlayerBestRoleDetails, type BestRoleDetails } from './bestRoleSelection';
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
@@ -142,6 +143,7 @@ describe('calculateScoresData', () => {
   });
 
   it('advises no purchase or scouting when nobody has a stat score', () => {
+    const consoleWarn = silenceConsole('warn', 'No minimum minutes threshold set.');
     const noStats = {
       missingStatCount: 1,
       rangeStatCount: 0,
@@ -156,9 +158,13 @@ describe('calculateScoresData', () => {
     );
 
     expect(calculatedScores).toMatchObject([{ suggestion: 'Śledź' }, { suggestion: 'Śledź' }]);
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   it('ranks only goalkeepers for the goalkeeper role', () => {
+    const consoleWarn = silenceConsole('warn', 'No minimum minutes threshold set.');
     const { calculatedScores } = calculateScoresData(
       makeParams({
         mergedData: [makePlayer('keeper'), { ...makePlayer('striker'), Position: 'ST' }]
@@ -166,9 +172,13 @@ describe('calculateScoresData', () => {
     );
 
     expect(calculatedScores).toMatchObject([{ name: 'keeper' }]);
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   it('describes each player by their own best role in the best-role view', () => {
+    const consoleWarn = silenceConsole('warn', 'No minimum minutes threshold set.');
     vi.mocked(buildPlayerBestRoleDetails).mockReturnValueOnce(
       new Map([
         ['1', bestRole('DC')],
@@ -188,6 +198,9 @@ describe('calculateScoresData', () => {
 
     const roles = vi.mocked(computeStatScore).mock.calls.map((call) => call[2].position);
     expect(roles).toEqual(['DC', 'GK']);
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   it('leaves the user threshold empty when it computes the adaptive one', () => {
@@ -204,6 +217,7 @@ describe('calculateScoresData', () => {
   });
 
   it('drops distributions cached by an earlier run', () => {
+    const consoleWarn = silenceConsole('warn', 'No minimum minutes threshold set.');
     const statDistributionCache = new Map([['GK', {}]]);
     const filterDistributionCache = new Map([['GK', {}]]);
 
@@ -211,6 +225,9 @@ describe('calculateScoresData', () => {
 
     expect(statDistributionCache.size).toBe(0);
     expect(filterDistributionCache.size).toBe(0);
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('No minimum minutes threshold set.')
+    );
   });
 
   // ── guard: empty position ─────────────────────────────────────────────────

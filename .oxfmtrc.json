@@ -28,6 +28,11 @@
     "*.md",
     "e2e/fixtures/*.html",
     "oxlint-suppressions.json",
-    "goldens/"
+    "goldens/",
+    "scripts/check-freshness.mjs",
+    "scripts/check-freshness.test.mjs",
+    "scripts/check-comment-language.mjs",
+    "scripts/check-comment-language.test.mjs",
+    "scripts/comment-language.json"
   ]
 }

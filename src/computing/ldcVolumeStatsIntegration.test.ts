@@ -37,7 +37,7 @@ describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
         multiplier: 1,
         name: 'Weak League',
         nation: '',
-        rank: 50,
+        rank: 2,
         stars: null
       }
     ];
