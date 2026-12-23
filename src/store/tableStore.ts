@@ -21,6 +21,8 @@ export interface TableStore {
   virtualState: VirtualState;
 }
 
+export const DEFAULT_ROWS_PER_PAGE = 50;
+
 export const store: TableStore = {
   activeFilters: {},
   currentColumns: [],
@@ -34,7 +36,7 @@ export const store: TableStore = {
   pinnedColumns: [],
   positionFilterMode: 'or',
   roleFiltersEnabled: false,
-  rowsPerPage: 10,
+  rowsPerPage: DEFAULT_ROWS_PER_PAGE,
   virtualState: { enabled: false, end: 0, start: 0, total: 0 }
 };
 

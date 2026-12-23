@@ -15,7 +15,12 @@ import {
 
 import { persistUIState } from '../lib/uiBridge';
 
-import { markFiltersDirty, markHeadersDirty, store as legacyTableStore } from './tableStore';
+import {
+  DEFAULT_ROWS_PER_PAGE,
+  markFiltersDirty,
+  markHeadersDirty,
+  store as legacyTableStore
+} from './tableStore';
 
 import type { EngineId, MergeMode } from '@/config/engines';
 import type { PlayerDetailsComparisonRuntime } from '@/features/playerDetails/comparisonRuntime';
@@ -166,7 +171,7 @@ export const useTableStore = create<TableState>((set) => ({
   importStatus: DEFAULT_IMPORT_STATUS,
   isAnalyzing: false,
   mergeMode: 'merge',
-  rowsPerPage: 50,
+  rowsPerPage: DEFAULT_ROWS_PER_PAGE,
   searchQuery: '',
   selectedPlayerId: null,
   resetColumnFilter: (id) =>

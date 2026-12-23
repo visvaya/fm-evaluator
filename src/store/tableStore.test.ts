@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { markFiltersDirty, markHeadersDirty, store } from './tableStore';
 
+// Read before the reset below, so the assertion covers the declared default.
+const initialRowsPerPage = store.rowsPerPage;
+
 describe('tableStore', () => {
   beforeEach(() => {
     // Reset store to defaults before each test
     store.currentPage = 1;
-    store.rowsPerPage = 10;
+    store.rowsPerPage = 50;
     store.activeFilters = {};
     store.hiddenColumns = [];
     store.currentSort = { col: 'totalScore', dir: 'desc' };
@@ -27,7 +30,7 @@ describe('tableStore', () => {
     });
 
     it('should have correct initial rowsPerPage', () => {
-      expect(store.rowsPerPage).toBe(10);
+      expect(initialRowsPerPage).toBe(50);
     });
 
     it('should have empty activeFilters', () => {

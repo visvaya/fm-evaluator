@@ -1,3 +1,5 @@
+import { DEFAULT_ROWS_PER_PAGE } from '../store/tableStore';
+
 import { clearAll as clearDb, loadUIStateDb, saveUIStateDb } from './db';
 
 interface UIState {
@@ -73,7 +75,7 @@ export function saveUIState(partial: Partial<UIState>, processor: any) {
         partial.possessionMap ||
         (processor?.teamPossessionMap ? [...processor.teamPossessionMap.entries()] : []),
       roleFiltersEnabled: partial.roleFiltersEnabled ?? false,
-      rowsPerPage: partial.rowsPerPage ?? 50
+      rowsPerPage: partial.rowsPerPage ?? DEFAULT_ROWS_PER_PAGE
     };
 
     localStorage.setItem(STATE_KEY, JSON.stringify(state));

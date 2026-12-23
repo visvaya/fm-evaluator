@@ -11,7 +11,7 @@ export function applyLegacyUIState(state: any) {
   store.hiddenColumns = state.hiddenColumns || [];
   store.pinnedColumns = state.pinnedColumns || [];
   store.roleFiltersEnabled = !!state.roleFiltersEnabled;
-  store.rowsPerPage = state.rowsPerPage || store.rowsPerPage || 50;
+  store.rowsPerPage = state.rowsPerPage || store.rowsPerPage;
   store.currentSort = state.currentSort || store.currentSort;
   store.positionFilterMode = state.positionFilterMode || 'or';
 

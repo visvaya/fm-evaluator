@@ -5,7 +5,7 @@ import { t, getCurrentLanguage } from '../lib/i18nBridge';
 import { addPendingImportNotices, dropPendingImportNotices } from '../lib/importNotices';
 import { continueImportFlowProcessing, rerunCurrentAnalysis } from '../lib/legacyActionBridge';
 import { persistUIState } from '../lib/uiBridge';
-import { store } from '../store/tableStore';
+import { DEFAULT_ROWS_PER_PAGE, store } from '../store/tableStore';
 import { useTableStore } from '../store/useTableStore';
 import { fileStackTypeLabels, renderFileStackCards } from '../ui/fileStackCards';
 import {
@@ -501,7 +501,10 @@ document.querySelector('#position-select')?.addEventListener('change', () => run
 document.querySelector('#engine-select')?.addEventListener('change', () => runAnalysis());
 const rowsPerPageInput = document.querySelector('#rows-per-page');
 const handleRowsPerPageChange = (e: any) => {
-  let value = Math.max(1, Math.min(1000, Math.floor(+(e.target as HTMLInputElement).value) || 10));
+  let value = Math.max(
+    1,
+    Math.min(1000, Math.floor(+(e.target as HTMLInputElement).value) || DEFAULT_ROWS_PER_PAGE)
+  );
   if (value < 1) value = 1;
   if (value > 1000) value = 1000;
   (e.target as HTMLInputElement).value = value.toString();
@@ -526,7 +529,10 @@ rowsPerPageInput?.addEventListener(
     const delta = (e as WheelEvent).deltaY < 0 ? 1 : -1;
     const newValue = Math.max(
       1,
-      Math.min(1000, (+(rowsPerPageInput as HTMLInputElement).value || 10) + delta)
+      Math.min(
+        1000,
+        (+(rowsPerPageInput as HTMLInputElement).value || DEFAULT_ROWS_PER_PAGE) + delta
+      )
     );
     (rowsPerPageInput as HTMLInputElement).value = newValue.toString();
     handleRowsPerPageChange({ target: rowsPerPageInput });
