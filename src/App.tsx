@@ -70,7 +70,10 @@ const App: React.FC = () => {
       return;
     }
 
-    await processFiles(event.target.files);
+    // Copied first: resetting the input empties its list. The reset lets the same file fire again.
+    const files = [...event.target.files];
+    event.target.value = '';
+    await processFiles(files);
   };
 
   const showLoadingOverlay = isProcessing || importStatus.kind === 'processing';

@@ -219,4 +219,28 @@ describe('App', () => {
     dropOn(container, [file]);
     expect(processFilesMock).toHaveBeenCalledTimes(1);
   });
+
+  it('clears the start screen input so the same file can be picked again', async () => {
+    initializeLegacyBootstrap.mockImplementation(() => Promise.resolve());
+    const { default: App } = await import('./App');
+
+    act(() => {
+      root.render(createElement(App));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const file = new File(['a'], 'a.html');
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    const setValue = vi.fn();
+    Object.defineProperty(input, 'files', { value: [file] });
+    Object.defineProperty(input, 'value', { get: () => 'a.html', set: setValue });
+    act(() => {
+      input?.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    expect(processFilesMock).toHaveBeenCalledWith([file]);
+    expect(setValue).toHaveBeenCalledWith('');
+  });
 });
