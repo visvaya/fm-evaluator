@@ -13,6 +13,11 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!CI,
   retries: CI ? 2 : 0,
+  // A retry is for the trace only: a test that passes on retry still fails the run.
+  failOnFlakyTests: !!CI,
+  // A browser that stops answering fails here instead of running into the job's time limit,
+  // which would cancel the job before the report is uploaded.
+  maxFailures: CI ? 10 : 0,
   // One worker per core of the 2-vCPU CI runner; one locally (weak laptop).
   workers: CI ? 2 : 1,
   reporter: CI ? [['github'], ['html', { open: 'never' }]] : 'list',
