@@ -264,7 +264,7 @@ class FormatInspector {
    */
   isValidAttributeValue(value) {
     if (!value || value === '' || value === '-') return false;
-    const num = parseInt(String(value), 10);
+    const num = parseInt(value, 10);
     return !isNaN(num) && num >= 1 && num <= 20;
   }
 

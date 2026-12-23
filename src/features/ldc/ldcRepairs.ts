@@ -9,6 +9,17 @@ function byRank(left: LeagueData, right: LeagueData) {
   return left.rank - right.rank;
 }
 
+/** A copy of `items` with the two entries exchanged; unchanged when an index is out of range. */
+export function swapItems<T>(items: readonly T[], firstIndex: number, secondIndex: number): T[] {
+  const first = items[firstIndex];
+  const second = items[secondIndex];
+  if (first === undefined || second === undefined) {
+    return [...items];
+  }
+
+  return items.with(firstIndex, second).with(secondIndex, first);
+}
+
 export function alignStarsToRank(leagues: LeagueData[]) {
   const sortedLeagues = structuredClone(leagues).toSorted(byRank);
   const bucketSize = Math.max(1, Math.ceil(sortedLeagues.length / 10));
@@ -84,17 +95,12 @@ export function repairOrderConflict(leagues: LeagueData[], affectedLeagueIds: st
     .map((league, index) => (affectedLeagueIdsSet.has(league.id ?? league.name) ? index : -1))
     .filter((index) => index >= 0);
 
-  if (affectedIndices.length !== 2) {
+  const [firstIndex, secondIndex] = affectedIndices;
+  if (affectedIndices.length !== 2 || firstIndex === undefined || secondIndex === undefined) {
     return nextLeagues;
   }
 
-  const [firstIndex, secondIndex] = affectedIndices;
-  [nextLeagues[firstIndex], nextLeagues[secondIndex]] = [
-    nextLeagues[secondIndex],
-    nextLeagues[firstIndex]
-  ];
-
-  return nextLeagues.map((league, index) => ({
+  return swapItems(nextLeagues, firstIndex, secondIndex).map((league, index) => ({
     ...league,
     rank: index + 1
   }));

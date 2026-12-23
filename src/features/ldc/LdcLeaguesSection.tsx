@@ -20,7 +20,8 @@ import {
   repairDuplicateLdcLeagues,
   repairOrderConflict,
   repairSingleTieringConflict,
-  repairTieringConflicts
+  repairTieringConflicts,
+  swapItems
 } from './ldcRepairs';
 import { buildLdcLeagueRows } from './ldcTableModel';
 import { normalizeLdcStars } from './ldcValidation';
@@ -187,10 +188,7 @@ function moveLeagueById(leagueId: string, direction: 'down' | 'up') {
       return;
     }
 
-    [ldcSettings.leagues[currentIndex], ldcSettings.leagues[targetIndex]] = [
-      ldcSettings.leagues[targetIndex],
-      ldcSettings.leagues[currentIndex]
-    ];
+    ldcSettings.leagues = swapItems(ldcSettings.leagues, currentIndex, targetIndex);
   });
 }
 
@@ -208,10 +206,7 @@ function moveSelectedLeagues(direction: 'down' | 'up', selectedLeagueIds: string
       return;
     }
 
-    [ldcSettings.leagues[index], ldcSettings.leagues[targetIndex]] = [
-      ldcSettings.leagues[targetIndex],
-      ldcSettings.leagues[index]
-    ];
+    ldcSettings.leagues = swapItems(ldcSettings.leagues, index, targetIndex);
   });
 }
 

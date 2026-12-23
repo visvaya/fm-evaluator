@@ -91,4 +91,29 @@ describe('LdcLeaguesSection', () => {
     expect(ldcSettings.leagues[0]?.name).toBe('Stored');
     expect(field().value).toBe('Stored');
   });
+
+  it.each([
+    ['a row button', 'button[title="Przenieś w dół"]'],
+    ['the bulk button', '#ldc-bulk-move-down']
+  ])('moves a league down with %s', (_label, selector) => {
+    ldcSettings.leagues = [
+      makeLeague({ id: 'ldc-ui-1', name: 'First', rank: 1 }),
+      makeLeague({ id: 'ldc-ui-2', name: 'Second', rank: 2 })
+    ];
+    act(() => {
+      useLdcStore.setState({
+        selectedLeagueIds: ['ldc-ui-1'],
+        settings: { ...useLdcStore.getState().settings, leagues: ldcSettings.leagues }
+      });
+    });
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>(selector)?.click();
+    });
+
+    expect(ldcSettings.leagues.map((league) => [league.name, league.rank])).toEqual([
+      ['Second', 1],
+      ['First', 2]
+    ]);
+  });
 });
