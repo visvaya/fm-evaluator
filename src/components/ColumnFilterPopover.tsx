@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { COLUMNS } from '@/config/columns';
+import { useLdcStore } from '@/features/ldc/useLdcStore';
 import { translatePosition, translateValue } from '@/i18n/translate';
 import { getFilterRuntime } from '@/lib/filterRuntime';
 import { cn } from '@/lib/utils';
@@ -62,12 +63,14 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
   const filterRuntime = getFilterRuntime();
 
   const uniqueValues = useMemo(() => getUniqueValues(columnId), [columnId, isOpen]);
+  // The live settings object changes in place; the store's snapshot tells when.
+  const storedLdcSettings = useLdcStore((state) => (state.isHydrated ? state.settings : null));
   const ldcMatchedLeagues = useMemo(
     () =>
       columnId === 'league' && isOpen
-        ? getLdcMatchedDivisions(getLdcSettings())
+        ? getLdcMatchedDivisions(storedLdcSettings ?? getLdcSettings())
         : new Set<string>(),
-    [columnId, isOpen]
+    [columnId, isOpen, storedLdcSettings]
   );
   const selectedValues: string[] = Array.isArray(activeFilters[columnId])
     ? activeFilters[columnId].filter((value): value is string => typeof value === 'string')

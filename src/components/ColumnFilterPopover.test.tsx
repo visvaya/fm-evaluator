@@ -3,6 +3,8 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useLdcStore } from '@/features/ldc/useLdcStore';
+import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 import { store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
 
@@ -11,6 +13,8 @@ import { ColumnFilterPopover } from './ColumnFilterPopover';
 describe('ColumnFilterPopover', () => {
   let container: HTMLDivElement;
   let root: Root;
+
+  const countText = () => container.querySelector('#filter-ldc-matched-text-league')?.textContent;
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -109,6 +113,40 @@ describe('ColumnFilterPopover', () => {
     expect(container.textContent).toContain(
       'Pokaż tylko kluby z przypisanym posiadaniem piłki (1)'
     );
+  });
+
+  it('recounts the matched leagues when the LDC settings arrive while open', () => {
+    Object.assign(window, { LDC_SETTINGS: { leagues: [] } });
+    setPlayerRuntimeRows([{ 'Based In': 'POL', Division: 'Ekstraklasa' }]);
+    act(() => {
+      root.render(
+        createElement(ColumnFilterPopover, { columnId: 'league', isOpen: true, type: 'complex' })
+      );
+    });
+    expect(countText()).toContain('(0)');
+
+    const settings = {
+      ...useLdcStore.getState().settings,
+      leagues: [
+        {
+          inputScore: 0,
+          ldcRaw: 0,
+          multiplier: 1,
+          name: 'Ekstraklasa',
+          nation: 'Polska',
+          rank: 1,
+          stars: 3
+        }
+      ]
+    };
+    Object.assign(window, { LDC_SETTINGS: settings });
+    act(() => {
+      useLdcStore.setState({ isHydrated: true, settings });
+    });
+
+    expect(countText()).toContain('(1)');
+    clearPlayerRuntimeRows();
+    Reflect.deleteProperty(window, 'LDC_SETTINGS');
   });
 
   it('persists once when all visible values are toggled', () => {
