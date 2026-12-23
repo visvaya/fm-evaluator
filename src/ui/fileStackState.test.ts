@@ -65,10 +65,7 @@ describe('fileStackState', () => {
       attributes: [] as unknown[],
       forgetBulkFormatSettings: vi.fn(),
       fileStack: stackOfTwo(),
-      parseHTML: vi.fn(() => {
-        processor.fileStack.splice(0);
-        return Promise.reject(new Error('cancelled'));
-      }),
+      parseHTML: vi.fn(() => Promise.reject(new Error('cancelled'))),
       stats: [] as unknown[]
     };
 

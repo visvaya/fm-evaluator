@@ -89,6 +89,7 @@ export async function replaceFileStackItem(
     throw new Error('No file data to parse');
   }
 
+  // A failed parse does not touch the stack: parseHTML adds an entry only on success.
   try {
     await processor.parseHTML(
       fileMeta.html,
@@ -97,10 +98,6 @@ export async function replaceFileStackItem(
       fileMeta.file ?? null,
       columnMap ?? null
     );
-  } catch (error) {
-    // "Cancel all" in the format dialog empties the stack before it throws.
-    processor.fileStack = previousStack;
-    throw error;
   } finally {
     // "Apply to all" chosen here must not reach the next remap or import.
     processor.forgetBulkFormatSettings?.();

@@ -160,6 +160,23 @@ describe('handleFiles import flow', () => {
     );
   });
 
+  it('shows the files read before the remaining ones were cancelled', async () => {
+    processorMock.parseHTML = vi
+      .fn()
+      .mockResolvedValueOnce({ type: 'attr' })
+      .mockRejectedValueOnce(new Error('Anuluj wszystkie'));
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([
+      new File(['<table></table>'], 'first.html'),
+      new File(['<table></table>'], 'second.html')
+    ]);
+
+    expect(useTableStore.getState().data).toEqual([
+      expect.objectContaining({ name: 'Imported Player', uid: '1' })
+    ]);
+  });
+
   it('imports the valid file when the selection also has an oversized and a duplicate file', async () => {
     processorMock.fileStack = [{ name: 'duplicate.html', type: 'attr' }];
     const oversized = oversizedFile('oversized.html');

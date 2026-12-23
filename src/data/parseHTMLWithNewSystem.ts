@@ -17,7 +17,6 @@ const moneyParser = new CurrencyParser();
 
 export interface ParseSessionState {
   bulkFormatSettings: any;
-  fileStack: any[];
   formatContexts: Map<string, any>;
 }
 
@@ -447,7 +446,6 @@ export async function parseHTMLWithNewSystemData(
 
       if (userChoices?.cancelled && userChoices.cancelAll) {
         console.log('[DataProcessor] User cancelled all remaining files');
-        sessionState.fileStack.splice(0);
         throw new Error('Przetwarzanie zostało anulowane przez użytkownika (Anuluj wszystkie).');
       }
 

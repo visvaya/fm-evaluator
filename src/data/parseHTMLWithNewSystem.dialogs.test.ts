@@ -81,4 +81,15 @@ describe('parse dialogs', () => {
 
     await expect(parsed).resolves.toMatchObject({ rowCount: 1 });
   });
+
+  it('keeps the loaded files when all remaining imports are cancelled', async () => {
+    setConfidence(0.95);
+    await load('first.html');
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.5);
+    modal.resolve({ cancelAll: true, cancelled: true });
+
+    await expect(load('second.html')).rejects.toThrow('Anuluj wszystkie');
+    expect(processor.fileStack).toMatchObject([{ name: 'first.html' }]);
+  });
 });

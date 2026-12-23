@@ -244,10 +244,10 @@ export async function handleFiles(files: FileList | File[] | null, force = false
       });
     }
 
-    // If user cancelled processing (Cancel All), stop here and keep status visible
+    // "Cancel all" keeps the status visible; files read before it still reach the analysis below.
     if (batchResult.cancelled) {
       updateStatus('Anulowano przetwarzanie pozostałych plików');
-      return;
+      if (batchResult.importedFiles.length === 0) return;
     }
 
     // Display errors if any occurred

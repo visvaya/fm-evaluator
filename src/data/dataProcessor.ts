@@ -138,8 +138,7 @@ export class DataProcessor {
   ) {
     const sessionState = {
       bulkFormatSettings: this.bulkFormatSettings,
-      formatContexts: this.formatContexts,
-      fileStack: this.fileStack
+      formatContexts: this.formatContexts
     };
     const result = await parseHTMLWithNewSystemData({
       html,

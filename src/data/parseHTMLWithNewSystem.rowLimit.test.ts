@@ -81,7 +81,7 @@ function parseRows(html: string): Promise<unknown> {
     html,
     languageConfigLoader: {},
     schemaRegistry: {},
-    sessionState: { bulkFormatSettings: null, fileStack: [], formatContexts: new Map() },
+    sessionState: { bulkFormatSettings: null, formatContexts: new Map() },
     smartHeaderMapper: {},
     universalParser: {}
   };
