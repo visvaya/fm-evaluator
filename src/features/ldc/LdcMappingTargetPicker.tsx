@@ -1,8 +1,10 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { cn } from '@/lib/utils';
 import { normalizeDiacritics } from '@/utils/helpers';
+import { pluralPl } from '@/utils/pluralPl';
 
 import type { LdcMappingTarget } from '@/config/ldcConfig';
 
@@ -31,6 +33,7 @@ export function LdcMappingTargetPicker({
   sources: string[];
   type: 'bulk' | 'single';
 }>) {
+  const [, dialogRef] = useDialogFocusTrap(onCancel);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTargetKey, setSelectedTargetKey] = useState<null | string>(currentTargetKey);
 
@@ -52,12 +55,16 @@ export function LdcMappingTargetPicker({
   const selectedTarget = options.find((option) => option.key === selectedTargetKey) ?? null;
   const title =
     type === 'bulk'
-      ? `Zmień ligę LDC dla ${sources.length} mapowań`
+      ? `Zmień ligę LDC dla ${sources.length} ${pluralPl(sources.length, 'mapowania', 'mapowań', 'mapowań')}`
       : `Zmień ligę LDC dla "${sources[0]}"`;
 
   return (
     <div className="fixed inset-0 z-[130] flex items-center justify-center bg-background/70 p-4">
-      <div className="flex max-h-[75vh] w-full max-w-xl flex-col rounded-2xl border border-border bg-background shadow-2xl">
+      <div
+        aria-label={title}
+        ref={dialogRef}
+        className="flex max-h-[75vh] w-full max-w-xl flex-col rounded-2xl border border-border bg-background shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h4 className="text-sm font-semibold text-text-primary">{title}</h4>

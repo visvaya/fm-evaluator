@@ -4,8 +4,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ui/ldcMissing', () => ({
+  addLeagues: vi.fn(),
   addLeagueWithValues: vi.fn(),
-  checkMissingLeagues: vi.fn()
+  mapMissingLeagues: vi.fn()
 }));
 
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';

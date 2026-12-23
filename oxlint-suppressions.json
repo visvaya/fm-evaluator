@@ -709,7 +709,7 @@
       "count": 8
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 10
+      "count": 9
     }
   },
   "src/components/ColumnFilterPopover.test.tsx": {
@@ -1936,7 +1936,7 @@
   },
   "src/features/ldc/LdcLeaguesBulkActions.tsx": {
     "i18next/no-literal-string": {
-      "count": 6
+      "count": 5
     }
   },
   "src/features/ldc/LdcLeaguesSection.tsx": {
@@ -1993,7 +1993,7 @@
   },
   "src/features/ldc/LdcMappingsPanel.tsx": {
     "i18next/no-literal-string": {
-      "count": 19
+      "count": 17
     },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
@@ -2032,7 +2032,7 @@
       "count": 1
     },
     "i18next/no-literal-string": {
-      "count": 38
+      "count": 35
     },
     "jsx-a11y/label-has-associated-control": {
       "count": 1
@@ -2077,16 +2077,7 @@
     "jsx-a11y/prefer-tag-over-role": {
       "count": 1
     },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
     "react/exhaustive-effect-dependencies": {
-      "count": 1
-    },
-    "react/immutability": {
-      "count": 2
-    },
-    "react/set-state-in-effect": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
@@ -2135,14 +2126,6 @@
     },
     "fp/no-mutation": {
       "count": 6
-    }
-  },
-  "src/features/ldc/ldcTableModel.ts": {
-    "typescript/no-unsafe-argument": {
-      "count": 4
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
     }
   },
   "src/features/ldc/missingLeaguesModel.ts": {
@@ -2507,11 +2490,8 @@
     }
   },
   "src/ldcStorage.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
     "typescript/no-floating-promises": {
-      "count": 4
+      "count": 2
     },
     "typescript/no-unsafe-assignment": {
       "count": 2

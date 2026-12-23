@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getMappingTarget } from '@/computing/ldcMappings';
 import {
   type LDCSettings,
   type LeagueData,
@@ -9,6 +10,8 @@ import {
 import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 
 import { buildLdcLeagueRows } from './ldcTableModel';
+
+vi.mock('@/computing/ldcMappings', { spy: true });
 
 function makeLeague(overrides: Partial<LeagueData> = {}): LeagueData {
   return {
@@ -166,5 +169,25 @@ describe('ldcTableModel grouping', () => {
 
   it('groups by stars from the strongest tier, with leagues without stars last', () => {
     expect(groupedIds('stars')).toEqual(['a', 'd', 'b', 'e', 'c']);
+  });
+  it('resolves each league and country of the players once', () => {
+    setPlayerRuntimeRows(
+      Array.from({ length: 30 }, (_, index) => ({
+        'Based In': index % 2 === 0 ? 'ENG' : 'ITA',
+        Division: 'Serie A'
+      }))
+    );
+    vi.mocked(getMappingTarget).mockClear();
+
+    const rows = buildRows(makeSettings([makeLeague({ name: 'Serie A', nation: 'Włochy' })]));
+
+    expect(rows[0]?.isMatched).toBe(true);
+    const nationsResolved = vi
+      .mocked(getMappingTarget)
+      .mock.calls.flatMap((call) => (call[2] ? [call[2]] : []));
+    expect(nationsResolved.toSorted((left, right) => left.localeCompare(right))).toEqual([
+      'Anglia',
+      'Włochy'
+    ]);
   });
 });

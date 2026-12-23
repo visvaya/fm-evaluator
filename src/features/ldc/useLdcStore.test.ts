@@ -236,4 +236,48 @@ describe('useLdcStore', () => {
     expect(useLdcStore.getState().settings.alphaBasket).toBe(1.7);
     expect(ldcSettings.alphaBasket).toBe(1.7);
   });
+  it('gives ids to leagues that legacy code adds without one', async () => {
+    ldcSettings.leagues = [
+      makeLeague({ id: 'ldc-league-1', name: 'A' }),
+      makeLeague({ name: 'B' }),
+      makeLeague({ name: 'C' })
+    ];
+
+    await useLdcStore.getState().syncFromLegacy();
+
+    const ids = ldcSettings.leagues.map((league) => league.id);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(3);
+  });
+  it('records the enabled toggle as its own history step', async () => {
+    await useLdcStore.getState().hydrateFromPersistence();
+
+    useLdcStore.getState().setEnabled(true);
+    useLdcStore.getState().setAlphaBasket(2.4);
+    useLdcStore.getState().undo();
+
+    expect(useLdcStore.getState().settings.enabled).toBe(true);
+  });
+
+  it('keeps the table grouping through undo and redo', async () => {
+    await useLdcStore.getState().hydrateFromPersistence();
+    useLdcStore.getState().setAlphaBasket(2.4);
+    useLdcStore.getState().setGroupBy('nation');
+
+    useLdcStore.getState().undo();
+    expect(useLdcStore.getState().settings.groupBy).toBe('nation');
+    useLdcStore.getState().redo();
+    expect(useLdcStore.getState().settings.groupBy).toBe('nation');
+  });
+
+  it('keeps the sort order through undo and redo', async () => {
+    await useLdcStore.getState().syncFromLegacy();
+    useLdcStore.getState().setModel('simple');
+    useLdcStore.getState().setSortColumn('name');
+
+    useLdcStore.getState().undo();
+    expect(useLdcStore.getState().settings.sortColumn).toBe('name');
+    useLdcStore.getState().redo();
+    expect(useLdcStore.getState().settings.sortColumn).toBe('name');
+  });
 });

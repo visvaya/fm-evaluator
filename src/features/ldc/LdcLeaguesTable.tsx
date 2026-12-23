@@ -1,5 +1,7 @@
 import { ChevronDown, ChevronUp, ChevronsUpDown, Info } from 'lucide-react';
-import { memo, type RefObject } from 'react';
+import { memo, useState, type RefObject } from 'react';
+
+import { normalizeLdcStars } from './ldcValidation';
 
 import type { buildLdcLeagueRows } from './ldcTableModel';
 import type { LdcSortColumn } from '@/config/ldcConfig';
@@ -47,6 +49,10 @@ const LeagueRow = memo(function LeagueRow({
   row: LdcLeagueRowModel;
   showLdcRaw: boolean;
 }) {
+  const [resetCount, setResetCount] = useState(0);
+  // Remounts the uncontrolled fields, so that they show the stored values again.
+  const resetFields = () => setResetCount((count) => count + 1);
+
   return (
     <tr
       className={`border-b border-border/20 align-middle hover:bg-accent/5 ${
@@ -90,8 +96,13 @@ const LeagueRow = memo(function LeagueRow({
             data-league-index={String(row.originalIndex)}
             data-row-id={row.rowId}
             defaultValue={row.league.name}
-            key={`name-${row.league.name}`}
+            key={`name-${row.league.name}-${resetCount}`}
             onBlur={(event) => {
+              if (event.target.value.trim() === '') {
+                resetFields();
+                return;
+              }
+
               onCommitField(row.rowId, 'name', event.target.value);
             }}
             title={row.league.name}
@@ -146,11 +157,16 @@ const LeagueRow = memo(function LeagueRow({
             data-league-index={String(row.originalIndex)}
             data-row-id={row.rowId}
             defaultValue={String(row.league.stars)}
-            key={`stars-${String(row.league.stars)}`}
+            key={`stars-${String(row.league.stars)}-${resetCount}`}
             max="5"
             min="0.5"
             onBlur={(event) => {
               onCommitField(row.rowId, 'stars', event.target.value);
+              // A value rounded to the stored one leaves the key, and so the typed text, unchanged.
+              const typed = Number.parseFloat(event.target.value);
+              if (typed !== normalizeLdcStars(typed)) {
+                resetFields();
+              }
             }}
             step="0.5"
             title="Ocena ligi w skali 0.5-5. Używane w modelu koszykowym"

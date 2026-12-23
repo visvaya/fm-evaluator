@@ -51,15 +51,18 @@ export function validateMappingsJSONImpl(data: any): boolean {
       return false;
     }
 
-    if (typeof value === 'string') {
+    if (typeof value === 'string' && value.trim() !== '') {
       continue;
     }
 
     if (
       typeof value !== 'object' ||
       value === null ||
-      typeof (value as { name?: unknown }).name !== 'string' ||
-      typeof (value as { nation?: unknown }).nation !== 'string'
+      !('name' in value) ||
+      typeof value.name !== 'string' ||
+      value.name.trim() === '' ||
+      !('nation' in value) ||
+      typeof value.nation !== 'string'
     ) {
       return false;
     }

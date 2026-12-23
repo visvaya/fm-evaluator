@@ -111,8 +111,6 @@ export interface LDCSnapshot {
   leagues: LeagueData[];
   mappings: LeagueMappings;
   model: LDCModel;
-  sortColumn: LdcSortColumn;
-  sortDirection: 'asc' | 'desc';
   timestamp: number;
 }
 

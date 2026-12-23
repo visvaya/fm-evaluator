@@ -1,12 +1,18 @@
 import { loadLeagueMappings } from '@/computing/ldcMappings';
 import { canonicalizeNation } from '@/computing/ldcNations';
 import { DEFAULT_LDC_SETTINGS, ldcSettings } from '@/config/ldcConfig';
+import { t } from '@/i18n';
 import {
   loadSettings as loadLdcStoredSettings,
   saveSettings as saveLdcStoredSettings
 } from '@/ldcStorage';
+import { showAlertModal } from '@/ui/ldcModalHelpers';
 
-import { formatLdcValidationError, parseLdcSettingsPayload } from './ldcValidation';
+import {
+  formatLdcValidationError,
+  normalizeLdcStars,
+  parseLdcSettingsPayload
+} from './ldcValidation';
 
 import type { LDCModel, LdcSortColumn, LeagueData, LegacyLeagueMappings } from '@/config/ldcConfig';
 
@@ -23,11 +29,7 @@ export interface PersistedLdcSettingsPayload {
   sortDirection?: 'asc' | 'desc';
 }
 
-const LEGACY_LDC_STORAGE_KEY = 'fm24-evaluator-ldc-v1'; // gitleaks:allow (localStorage key name, not a secret)
-
-function canUseLdcStorageModule() {
-  return typeof indexedDB !== 'undefined';
-}
+const UNREADABLE_LDC_STORAGE_KEY = 'fm-evaluator-ldc-unreadable';
 
 function formatPersistenceError(error: unknown) {
   if (error instanceof Error) {
@@ -45,24 +47,60 @@ function formatPersistenceError(error: unknown) {
   }
 }
 
-function auditPersistenceError(
-  target: 'ldcStorage' | 'localStorage',
-  type: 'load' | 'save',
-  error: unknown
-) {
+function auditPersistenceError(type: 'load' | 'save', error: unknown) {
   if ((window as any).addAudit) {
     (window as any).addAudit(
       `ldc_${type}_error`,
-      { error: formatPersistenceError(error), target },
+      { error: formatPersistenceError(error), target: 'localStorage' },
       'warn'
     );
   }
 }
 
-function validatePersistedPayload(payload: unknown): null | PersistedLdcSettingsPayload {
-  const result = parseLdcSettingsPayload(payload);
+// The next save overwrites what could not be read, so a copy stays behind.
+function keepUnreadableCopy(payload: unknown): boolean {
+  try {
+    const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    localStorage.setItem(UNREADABLE_LDC_STORAGE_KEY, text);
+    return true;
+  } catch (error) {
+    auditPersistenceError('save', error);
+    return false;
+  }
+}
+
+// Stars off the half step were once accepted; they must not reject all the settings.
+function repairStars(payload: unknown): unknown {
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    !('leagues' in payload) ||
+    !Array.isArray(payload.leagues)
+  ) {
+    return payload;
+  }
+
+  return {
+    ...payload,
+    leagues: payload.leagues.map((league: unknown) =>
+      !!league &&
+      typeof league === 'object' &&
+      'stars' in league &&
+      typeof league.stars === 'number'
+        ? { ...league, stars: normalizeLdcStars(league.stars) }
+        : league
+    )
+  };
+}
+
+function validatePersistedPayload(
+  payload: unknown,
+  onUnreadable?: (isCopied: boolean) => void
+): null | PersistedLdcSettingsPayload {
+  const result = parseLdcSettingsPayload(repairStars(payload));
   if (!result.success) {
-    auditPersistenceError('localStorage', 'load', formatLdcValidationError(result.error));
+    auditPersistenceError('load', formatLdcValidationError(result.error));
+    onUnreadable?.(keepUnreadableCopy(payload));
     return null;
   }
 
@@ -86,27 +124,11 @@ function validatePersistedPayload(payload: unknown): null | PersistedLdcSettings
   };
 }
 
-export async function loadPersistedLdcSettings(): Promise<null | PersistedLdcSettingsPayload> {
-  if (canUseLdcStorageModule()) {
-    try {
-      const fromStore = await loadLdcStoredSettings();
-      if (fromStore) {
-        return validatePersistedPayload(fromStore);
-      }
-    } catch (error) {
-      console.warn('LDC LOAD (ldcStorage) ERR', error);
-      auditPersistenceError('ldcStorage', 'load', error);
-    }
-  }
-
-  try {
-    const raw = localStorage.getItem(LEGACY_LDC_STORAGE_KEY);
-    return raw ? validatePersistedPayload(JSON.parse(raw)) : null;
-  } catch (error) {
-    console.warn('LDC LOAD ERR', error);
-    auditPersistenceError('localStorage', 'load', error);
-    return null;
-  }
+export async function loadPersistedLdcSettings(
+  onUnreadable?: (isCopied: boolean) => void
+): Promise<null | PersistedLdcSettingsPayload> {
+  const stored = await loadLdcStoredSettings();
+  return stored ? validatePersistedPayload(stored, onUnreadable) : null;
 }
 
 export function buildPersistedLdcSettingsPayload(): PersistedLdcSettingsPayload {
@@ -127,19 +149,7 @@ export function buildPersistedLdcSettingsPayload(): PersistedLdcSettingsPayload 
 export async function savePersistedLdcSettings(
   payload: PersistedLdcSettingsPayload = buildPersistedLdcSettingsPayload()
 ): Promise<void> {
-  if (canUseLdcStorageModule()) {
-    try {
-      await saveLdcStoredSettings(payload);
-    } catch (error) {
-      console.warn('LDC SAVE (ldcStorage) ERR', error);
-      auditPersistenceError('ldcStorage', 'save', error);
-    }
-  }
-
-  try {
-    localStorage.setItem(LEGACY_LDC_STORAGE_KEY, JSON.stringify(payload));
-  } catch (error) {
-    console.warn('LDC SAVE ERR', error);
-    auditPersistenceError('localStorage', 'save', error);
+  if (!(await saveLdcStoredSettings(payload))) {
+    showAlertModal(t('ldc_save_failed_title'), t('ldc_save_failed_msg'));
   }
 }

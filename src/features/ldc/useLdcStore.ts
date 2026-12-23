@@ -17,6 +17,7 @@ import { convertLeaguesForModel } from '@/computing/ldcModelConversion';
 import { checkOrderConsistency, findLeaguesWithSameLDC } from '@/computing/ldcUtils';
 import { DEFAULT_LDC_SETTINGS, ldcSettings } from '@/config/ldcConfig';
 
+import { createLeagueId } from './ldcLeagueIds';
 import {
   buildPersistedLdcSettingsPayload,
   loadPersistedLdcSettings,
@@ -61,6 +62,7 @@ interface LdcStoreState {
   beginEditSession: () => void;
   cancelEditSession: () => Promise<void>;
   clearSelectedLeagueIds: () => void;
+  unreadableSettingsKey: null | 'ldc_unreadable_settings' | 'ldc_unreadable_settings_no_copy';
   historyIndex: number;
   historyStack: LdcHistorySnapshot[];
   hydrateFromPersistence: (options?: HydrateOptions) => Promise<void>;
@@ -100,16 +102,6 @@ function cloneSettings(settings: LDCSettings): LDCSettings {
     ...settings,
     leagues: clone(settings.leagues)
   };
-}
-
-const leagueIdState = {
-  next: 1
-};
-
-function createLeagueId() {
-  const leagueId = `ldc-league-${leagueIdState.next}`;
-  leagueIdState.next += 1;
-  return leagueId;
 }
 
 function normalizeLeagues(leagues: LeagueData[]) {
@@ -186,8 +178,6 @@ function buildHistorySnapshot(settings: LDCSettings, mappings: LeagueMappings): 
     leagues: clone(settings.leagues),
     mappings: clone(mappings),
     model: settings.model,
-    sortColumn: settings.sortColumn,
-    sortDirection: settings.sortDirection,
     timestamp: Date.now()
   };
 }
@@ -220,11 +210,12 @@ function applyHistorySnapshot(snapshot: LdcHistorySnapshot) {
       baseLeague: snapshot.baseLeague,
       baseLeagueNation: snapshot.baseLeagueNation,
       enabled: snapshot.enabled,
-      groupBy: DEFAULT_LDC_SETTINGS.groupBy,
+      // View settings: history steps do not carry them.
+      groupBy: ldcSettings.groupBy,
       leagues: normalizeLeagues(snapshot.leagues),
       model: snapshot.model,
-      sortColumn: snapshot.sortColumn,
-      sortDirection: snapshot.sortDirection
+      sortColumn: ldcSettings.sortColumn,
+      sortDirection: ldcSettings.sortDirection
     },
     snapshot.mappings
   );
@@ -266,8 +257,8 @@ function pushHistory(
   };
 }
 
-async function buildInitialSettings() {
-  const payload = await loadPersistedLdcSettings();
+async function buildInitialSettings(onUnreadable: (isCopied: boolean) => void) {
+  const payload = await loadPersistedLdcSettings(onUnreadable);
   const mappings = normalizeLeagueMappings(clone(payload?.mappings ?? loadLeagueMappings()));
   const settings = buildSettingsFromPayload(payload);
 
@@ -325,6 +316,7 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     await savePersistedLdcSettings(buildPersistedLdcSettingsPayload());
     set({ sessionBaseline: null });
   },
+  unreadableSettingsKey: null,
   historyIndex: -1,
   historyStack: [],
   hydrateFromPersistence: async ({ force } = {}) => {
@@ -337,7 +329,13 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     // Clear any dangling transaction left by an interrupted edit session.
     rollbackMappingsTransaction();
     await ensureLdcMappingsLoadedAsync();
-    const { mappings, settings } = await buildInitialSettings();
+    const { mappings, settings } = await buildInitialSettings((isCopied) =>
+      set({
+        unreadableSettingsKey: isCopied
+          ? 'ldc_unreadable_settings'
+          : 'ldc_unreadable_settings_no_copy'
+      })
+    );
     const computed = computeStateFromSettings(settings, mappings);
     const snapshot = buildHistorySnapshot(computed.settings, mappings);
 
@@ -423,6 +421,11 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     const settings = readLegacySettings();
     set({
       ...deriveProblems(settings),
+      ...pushHistory(
+        get().historyStack,
+        get().historyIndex,
+        buildHistorySnapshot(settings, clone(loadLeagueMappings()))
+      ),
       isHydrated: true,
       settings
     });
@@ -478,6 +481,8 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
   },
   settings: cloneSettings(DEFAULT_LDC_SETTINGS),
   syncFromLegacy: async ({ persist, pushHistory: shouldPushHistory = true } = {}) => {
+    // Loaders and legacy actions add leagues without ids; rows are edited by id.
+    ldcSettings.leagues = normalizeLeagues(ldcSettings.leagues);
     const settings = readLegacySettings();
     const mappings = clone(loadLeagueMappings());
     const computed = {

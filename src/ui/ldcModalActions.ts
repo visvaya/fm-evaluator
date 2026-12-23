@@ -17,7 +17,7 @@ import { scheduleTableRender } from '@/lib/uiBridge';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 
 import { calculateLDC } from './ldcModalCalculation';
-import { showAlertModal, showConfirmModalAsync } from './ldcModalHelpers';
+import { showAlertModal, showConfirmModalAsync, showQuestionModalAsync } from './ldcModalHelpers';
 import { saveLDCSettings, updateLDCUI } from './ldcSettings';
 
 async function confirmLdcDataReadiness(): Promise<boolean> {
@@ -93,10 +93,13 @@ export async function resetLdcSettingsAction(): Promise<void> {
     return;
   }
 
-  const removeCustom = await showConfirmModalAsync(
+  const removeCustom = await showQuestionModalAsync(
     t('ldc_reset_mappings_title'),
     t('ldc_reset_mappings_msg')
   );
+  if (removeCustom === null) {
+    return;
+  }
 
   ldcSettings.enabled = false;
   ldcSettings.model = 'basket';

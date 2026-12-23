@@ -35,6 +35,7 @@ declare module 'dexie' {
     bulkPut(items: T[]): Promise<void>;
     clear(): Promise<void>;
     count(): Promise<number>;
+    delete(key: Key): Promise<void>;
     get(key: Key): Promise<T | undefined>;
     orderBy(index: string): {
       last(): Promise<T | undefined>;

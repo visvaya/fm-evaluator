@@ -1,5 +1,15 @@
 import * as z from 'zod';
 
+export const LDC_ALPHA_RANGE = {
+  basket: { max: 10, min: 0.1 },
+  simple: { max: 20, min: 0.1 }
+} as const;
+
+/** The nearest star value storage accepts: 0.5 to 5 in half steps. */
+export function normalizeLdcStars(value: number): number {
+  return Math.max(0.5, Math.min(5, Math.round(value * 2) / 2));
+}
+
 const finiteNumberSchema = z.number();
 const starsSchema = finiteNumberSchema
   .min(0.5)
@@ -26,8 +36,14 @@ const mappingTargetSchema = z.union([
 ]);
 
 export const ldcSettingsPayloadSchema = z.object({
-  alphaBasket: finiteNumberSchema.min(0.1).max(10).optional(),
-  alphaSimple: finiteNumberSchema.min(0.1).max(20).optional(),
+  alphaBasket: finiteNumberSchema
+    .min(LDC_ALPHA_RANGE.basket.min)
+    .max(LDC_ALPHA_RANGE.basket.max)
+    .optional(),
+  alphaSimple: finiteNumberSchema
+    .min(LDC_ALPHA_RANGE.simple.min)
+    .max(LDC_ALPHA_RANGE.simple.max)
+    .optional(),
   baseLeague: z.string().trim().min(1).optional(),
   baseLeagueNation: z.string().trim().optional(),
   enabled: z.boolean().optional(),

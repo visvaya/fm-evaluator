@@ -287,6 +287,10 @@ export async function saveLdcMappingsDb(mappings: any) {
   emitDbEvent('ldc.mappings.updated');
 }
 
+export async function deleteLdcMappingsDb() {
+  await db.ldcMappings.delete('mappings');
+}
+
 // Named sets of league mappings, kept as a second row of the mappings table (no schema change).
 // Raw value: the caller parses it.
 export async function loadLdcMappingTemplatesDb(): Promise<unknown> {
@@ -303,6 +307,10 @@ export async function saveLdcSettingsDb(data: any) {
   if (!db.ldcSettings) return;
   await db.ldcSettings.put({ data, id: 'ldc', updatedAt: Date.now() });
   emitDbEvent('ldc.settings.updated');
+}
+
+export async function deleteLdcSettingsDb() {
+  await db.ldcSettings.delete('ldc');
 }
 
 export async function saveSettings(data: any) {

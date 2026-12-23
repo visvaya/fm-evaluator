@@ -1,5 +1,6 @@
 import { resolveMappingTargetLeague } from '@/computing/ldcMappings';
 import { buildLeagueNameIndex, formatLdcRaw, validateLeague } from '@/computing/ldcUtils';
+import { pluralPl } from '@/utils/pluralPl';
 
 import type { BasketProblem, LDCSettings, LeagueData, OrderProblem } from '@/config/ldcConfig';
 
@@ -153,7 +154,7 @@ function buildDuplicateLdcIssues(basketProblems: BasketProblem[]): DuplicateLdcI
     kind: 'duplicate-ldc',
     problem,
     summary: problem.leagues.map((league) => league.name).join(', '),
-    title: `${problem.leagues.length} lig z identycznym LDC_raw (${formatLdcRaw(problem.ldcRaw, 3)})`
+    title: `${problem.leagues.length} ${pluralPl(problem.leagues.length, 'liga', 'ligi', 'lig')} z identycznym LDC_raw (${formatLdcRaw(problem.ldcRaw, 3)})`
   }));
 }
 

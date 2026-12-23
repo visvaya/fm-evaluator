@@ -10,6 +10,62 @@ import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { LdcModalCompat } from './LdcModalCompat';
 import { useLdcStore } from './useLdcStore';
 
+const pressEscape = () => {
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  });
+};
+
+const press = (selector: string) => {
+  act(() => {
+    document
+      .querySelector(selector)
+      ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  });
+};
+
+const blurBaseLeague = () => {
+  act(() => document.querySelector<HTMLInputElement>('#ldc-base-league')?.blur());
+};
+
+const getInput = (selector: string): HTMLInputElement => {
+  const input = document.querySelector<HTMLInputElement>(selector);
+  if (!input) {
+    throw new Error(`no ${selector}`);
+  }
+
+  return input;
+};
+
+const pressUndo = () => {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, key: 'z' }));
+  });
+};
+
+const click = (selector: string) => {
+  act(() => document.querySelector<HTMLElement>(selector)?.click());
+};
+
+const typeInto = (input: HTMLInputElement, text: string) => {
+  // Set past React's own value tracker, so that the input event counts as typing.
+  act(() => {
+    Reflect.set(HTMLInputElement.prototype, 'value', text, input);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+
+/** The edit session starts on a timer. */
+const renderInSession = async (root: Root) => {
+  useLdcStore.setState({ sessionBaseline: null });
+  act(() => {
+    root.render(<LdcModalCompat />);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  });
+};
+
 describe('LdcModalCompat', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -60,8 +116,6 @@ describe('LdcModalCompat', () => {
           leagues: [],
           mappings: {},
           model: 'basket',
-          sortColumn: 'rank',
-          sortDirection: 'asc',
           timestamp: Date.now()
         }
       ],
@@ -225,7 +279,7 @@ describe('LdcModalCompat', () => {
       root.render(<LdcModalCompat />);
     });
 
-    const input = container.querySelector<HTMLInputElement>('#ldc-base-league');
+    const input = getInput('#ldc-base-league');
     expect(input).not.toBeNull();
     if (!input) {
       throw new Error('Expected base league input');
@@ -324,11 +378,11 @@ describe('LdcModalCompat', () => {
     expect(ldcSettings.leagues.at(-1)?.stars).toBe(4);
     expect(container.querySelectorAll('#ldc-leagues-tbody tr')).toHaveLength(3);
     const addedInput = container.querySelector<HTMLInputElement>(
-      'input[data-field="name"][data-row-id^="ldc-ui-"]'
+      'input[data-field="name"][data-row-id^="ldc-league-"]'
     );
     expect(addedInput).not.toBeNull();
     const addedStarsInput = container.querySelector<HTMLInputElement>(
-      'input[data-field="stars"][data-row-id^="ldc-ui-"]'
+      'input[data-field="stars"][data-row-id^="ldc-league-"]'
     );
     expect(addedStarsInput?.defaultValue).toBe('4');
   });
@@ -531,8 +585,6 @@ describe('LdcModalCompat', () => {
           ],
           mappings: {},
           model: 'basket',
-          sortColumn: 'rank',
-          sortDirection: 'asc',
           timestamp: Date.now() - 1
         },
         {
@@ -554,8 +606,6 @@ describe('LdcModalCompat', () => {
           ],
           mappings: {},
           model: 'basket',
-          sortColumn: 'rank',
-          sortDirection: 'asc',
           timestamp: Date.now()
         }
       ],
@@ -574,5 +624,162 @@ describe('LdcModalCompat', () => {
     });
 
     expect(useLdcStore.getState().historyIndex).toBe(0);
+  });
+  it.each([
+    ['0.5', 0.5],
+    ['12', 10],
+    ['', 1.7]
+  ])('keeps the typed alpha "%s" until the field is left', (typed, committed) => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    const input = getInput('#ldc-alpha-basket');
+    const type = (value: string) => {
+      act(() => {
+        Reflect.set(HTMLInputElement.prototype, 'value', value, input);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+
+    act(() => input.focus());
+    type('0');
+    expect(input.value).toBe('0');
+    type(typed);
+    expect(input.value).toBe(typed);
+    act(() => input.blur());
+
+    expect(useLdcStore.getState().settings.alphaBasket).toBe(committed);
+    expect(input.value).toBe(String(committed));
+  });
+  it('records a mappings import as a history step', async () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    // The editing session starts on a timer and resets the history.
+    await act(() => new Promise((resolve) => window.setTimeout(resolve, 40)));
+    const before = useLdcStore.getState().historyStack.length;
+    const input = getInput('#ldc-import-mappings-file');
+    const file = new File([JSON.stringify({ mappings: { EPL: 'Premier League' } })], 'm.json');
+    Object.defineProperty(input, 'files', { value: [file] });
+
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await vi.waitFor(() => {
+        expect(useLdcStore.getState().historyStack.length).toBeGreaterThan(before);
+      });
+    });
+    document.querySelector<HTMLButtonElement>('#modal-ok-btn')?.click();
+  });
+  it.each([
+    ['Ctrl+Shift+Z redoes', { ctrlKey: true, key: 'Z', shiftKey: true }, 0, 1],
+    ['Ctrl+Z with Caps Lock undoes', { ctrlKey: true, key: 'Z' }, 1, 0]
+  ])('%s while a checkbox has focus', (_name, init, from, to) => {
+    useLdcStore.setState({
+      historyIndex: from,
+      historyStack: useLdcStore.getState().historyStack.flatMap((step) => [step, step])
+    });
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    act(() => container.querySelector<HTMLInputElement>('#ldc-enabled')?.focus());
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', init));
+    });
+
+    expect(useLdcStore.getState().historyIndex).toBe(to);
+  });
+  it('keeps the session when a selection dragged out of the panel ends on the backdrop', () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    const backdrop = container.querySelector<HTMLDivElement>('#ldc-modal');
+
+    act(() => {
+      container
+        .querySelector('#ldc-base-league')
+        ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      backdrop?.click();
+    });
+
+    expect(useWorkspaceStore.getState().isLdcOpen).toBe(true);
+  });
+  it('cancels on Escape, after first closing the dialog opened above it', () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    act(() => container.querySelector<HTMLButtonElement>('#ldc-manage-mappings-btn')?.click());
+
+    pressEscape();
+    expect(container.querySelector('#ldc-mappings-modal')).toBeNull();
+    expect(useWorkspaceStore.getState().isLdcOpen).toBe(true);
+
+    pressEscape();
+    expect(useWorkspaceStore.getState().isLdcOpen).toBe(false);
+  });
+  it.each([
+    ['another control is pressed', () => press('#ldc-enabled')],
+    ['the field is left', () => blurBaseLeague()],
+    [
+      'the dialog is closed and reopened',
+      () => {
+        act(() => document.querySelector<HTMLButtonElement>('#ldc-close')?.click());
+        act(() => useWorkspaceStore.setState({ isLdcOpen: true }));
+      }
+    ]
+  ])('drops unpicked base league text when %s', (_name, leave) => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    const input = getInput('#ldc-base-league');
+    act(() => {
+      input.focus();
+      Reflect.set(HTMLInputElement.prototype, 'value', 'abc', input);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(input.value).toBe('abc');
+
+    leave();
+
+    expect(input.value).toBe('Premier League');
+  });
+
+  it('keeps a mappings filter inside the dialog, where Escape closes it first', () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    click('#ldc-manage-mappings-btn');
+    click('button[aria-label="Filtruj kolumnę Liga źródłowa"]');
+
+    const panel = container.querySelector('#ldc-mappings-modal');
+    expect(panel?.contains(document.querySelector('#ldc-mappings-filter-source'))).toBe(true);
+
+    pressEscape();
+
+    expect(document.querySelector('#ldc-mappings-filter-source')).toBeNull();
+    expect(container.querySelector('#ldc-mappings-modal')).not.toBeNull();
+  });
+
+  it('drops a value still being typed when Escape cancels', async () => {
+    await renderInSession(root);
+    const alpha = getInput('#ldc-alpha-basket');
+    act(() => alpha.focus());
+    typeInto(alpha, '3');
+
+    pressEscape();
+    act(() => alpha.blur());
+
+    expect(ldcSettings.alphaBasket).toBe(1.7);
+  });
+
+  it('leaves the session alone on Ctrl+Z while a dialog lies on top', async () => {
+    await renderInSession(root);
+    click('#ldc-enabled');
+    click('#ldc-manage-mappings-btn');
+    act(() => document.querySelector<HTMLElement>(':focus')?.blur());
+
+    pressUndo();
+
+    expect(useLdcStore.getState().settings.enabled).toBe(true);
   });
 });

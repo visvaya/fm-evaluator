@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises -- Legacy LDC modal actions still bridge DOM-owned inputs and mutable singleton settings. */
 
+import { pluralPl } from '@/utils/pluralPl';
+
 import { loadDefaultLDCData } from '../computing/ldc';
 import { ldcSettings } from '../config/ldcConfig';
 
@@ -35,7 +37,10 @@ export async function loadDefaultLeaguesAction(
           options.calculateLDC();
           saveLDCSettings();
           options.onSettingsChanged();
-          showAlertModal('Sukces', `Załadowano ${defaultLeagues.length} lig z domyślnego spisu.`);
+          showAlertModal(
+            'Sukces',
+            `Załadowano ${defaultLeagues.length} ${pluralPl(defaultLeagues.length, 'ligę', 'ligi', 'lig')} z domyślnego spisu.`
+          );
         } catch (error: any) {
           console.error('Error loading default leagues:', error);
           showAlertModal(

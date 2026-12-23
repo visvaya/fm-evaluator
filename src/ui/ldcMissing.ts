@@ -6,6 +6,7 @@ import { normalizeLeagueNameForGrouping } from '../computing/ldcUtils';
 import { ldcSettings } from '../config/ldcConfig';
 // eslint-disable-next-line unicorn/prefer-export-from -- Kept as a compatibility export and used locally below.
 import { detectMissingLeagues } from '../features/ldc/detectMissingLeagues';
+import { normalizeLdcStars } from '../features/ldc/ldcValidation';
 import {
   groupMissingLeagueCandidates,
   type MissingLeagueCandidate,
@@ -16,29 +17,53 @@ import { useLdcStore } from '../features/ldc/useLdcStore';
 
 import { calculateLDC } from './ldcModal';
 
+interface NewLeague {
+  name: string;
+  nation: string;
+  rank: number;
+  stars: null | number;
+}
+
+/** Adds leagues with a mapping each, as a single undo step. */
+export function addLeagues(leagues: readonly NewLeague[]): void {
+  leagues.forEach(({ name, nation, rank, stars }) => {
+    ldcSettings.leagues.push({
+      inputScore: 0,
+      ldcRaw: 0,
+      multiplier: 1,
+      name,
+      nation,
+      rank,
+      stars: ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null
+    });
+  });
+  ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
+  calculateLDC();
+  leagues.forEach(({ name, nation }) => {
+    addLeagueMapping({ name, nation }, { name, nation });
+  });
+  void useLdcStore.getState().syncFromLegacy();
+  checkMissingLeagues();
+}
+
 export function addLeagueWithValues(
-  originalName: string,
+  name: string,
   nation: string,
   stars: null | number,
   rank: number
 ): void {
-  const normalizedStars =
-    ldcSettings.model === 'basket' && stars !== null ? Math.max(0.5, Math.min(5, stars)) : null;
-  const newLeague = {
-    inputScore: 0,
-    ldcRaw: 0,
-    multiplier: 1,
-    name: originalName,
-    nation,
-    rank,
-    stars: normalizedStars
-  };
+  addLeagues([{ name, nation, rank, stars }]);
+}
 
-  ldcSettings.leagues.push(newLeague);
-  ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
-  calculateLDC();
+/** Maps player leagues to one LDC league, as a single undo step. */
+export function mapMissingLeagues(
+  leagues: readonly { name: string; nation: string }[],
+  target: { name: string; nation: string }
+): void {
+  leagues.forEach(({ name, nation }) => {
+    addLeagueMapping({ name, nation }, target);
+  });
   void useLdcStore.getState().syncFromLegacy();
-  addLeagueMapping({ name: originalName, nation }, { name: originalName, nation });
   checkMissingLeagues();
 }
 

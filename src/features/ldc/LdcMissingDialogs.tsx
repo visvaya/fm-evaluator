@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 
-import { addLeagueMapping } from '@/computing/ldcMappings';
 import { ldcSettings } from '@/config/ldcConfig';
 import {
   useLdcMissingStore,
@@ -8,7 +7,8 @@ import {
   type LdcMissingBulkAddDialogPayload,
   type LdcMissingMatchDialogPayload
 } from '@/features/ldc/useLdcMissingStore';
-import { checkMissingLeagues, addLeagueWithValues } from '@/ui/ldcMissing';
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { addLeagues, addLeagueWithValues, mapMissingLeagues } from '@/ui/ldcMissing';
 
 function buildSelectableLeagues() {
   return ldcSettings.leagues
@@ -33,6 +33,7 @@ function getDefaultBasketStars() {
 
 function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
+  const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const { league } = payload;
   const [name, setName] = useState(league.name);
   const [nameError, setNameError] = useState<null | string>(null);
@@ -44,7 +45,11 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl">
+      <div
+        aria-label={`Dodaj ligę: ${league.name}`}
+        ref={dialogRef}
+        className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl"
+      >
         <h3 className="mb-4 text-lg font-semibold text-text-primary">Dodaj ligę: {league.name}</h3>
         <p className="mb-4 text-sm text-text-muted">
           Dodaj nową ligę do LDC, jeśli nie chcesz tworzyć mapowania do już istniejącej ligi.
@@ -144,6 +149,7 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
 
 function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
+  const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const [linkValues, setLinkValues] = useState(true);
   const [linkedRank, setLinkedRank] = useState('');
   const [linkedStars, setLinkedStars] = useState('');
@@ -166,7 +172,11 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-      <div className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-2xl border border-border bg-background p-4 shadow-2xl">
+      <div
+        aria-label={payload.title}
+        ref={dialogRef}
+        className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-2xl border border-border bg-background p-4 shadow-2xl"
+      >
         <h3 className="mb-3 text-lg font-semibold text-text-primary">{payload.title}</h3>
         <div className="mb-3 rounded-xl border border-border bg-surface/35 p-3">
           <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
@@ -266,17 +276,19 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
           <button
             className="flex-1 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white"
             onClick={() => {
-              rows.forEach((row, index) => {
-                addLeagueWithValues(
-                  row.name,
-                  row.nation.trim(),
-                  ldcSettings.model === 'basket'
-                    ? Number.parseFloat(resolveRowStarsValue(row.stars)) || null
-                    : null,
-                  Number.parseInt(linkValues && linkedRank !== '' ? linkedRank : row.rank, 10) ||
-                    ldcSettings.leagues.length + index + 1
-                );
-              });
+              addLeagues(
+                rows.map((row, index) => ({
+                  name: row.name,
+                  nation: row.nation.trim(),
+                  rank:
+                    Number.parseInt(linkValues && linkedRank !== '' ? linkedRank : row.rank, 10) ||
+                    ldcSettings.leagues.length + index + 1,
+                  stars:
+                    ldcSettings.model === 'basket'
+                      ? Number.parseFloat(resolveRowStarsValue(row.stars)) || null
+                      : null
+                }))
+              );
               closeDialog();
             }}
             type="button"
@@ -298,6 +310,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
 
 function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
+  const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const selectableLeagues = useMemo(() => buildSelectableLeagues(), []);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLeagueKey, setSelectedLeagueKey] = useState<null | string>(null);
@@ -313,7 +326,11 @@ function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-2xl rounded-2xl border border-border bg-background p-4 shadow-2xl">
+      <div
+        aria-label={payload.title}
+        ref={dialogRef}
+        className="w-full max-w-2xl rounded-2xl border border-border bg-background p-4 shadow-2xl"
+      >
         <h3 className="mb-3 text-lg font-semibold text-text-primary">{payload.title}</h3>
         <p className="mb-3 text-sm text-text-muted">
           Wybierz istniejącą ligę z LDC. Ta operacja utworzy mapowanie dla wskazanych brakujących
@@ -364,17 +381,11 @@ function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
                 return;
               }
 
-              payload.leagues.forEach((league) => {
-                addLeagueMapping(
-                  { name: league.name, nation: league.nation },
-                  {
-                    name: selectedLeague.name,
-                    nation: selectedLeague.nation
-                  }
-                );
+              mapMissingLeagues(payload.leagues, {
+                name: selectedLeague.name,
+                nation: selectedLeague.nation
               });
               closeDialog();
-              checkMissingLeagues();
             }}
             type="button"
           >

@@ -130,7 +130,7 @@ describe('LdcMissingPanel', () => {
       countryToggle?.click();
     });
 
-    expect(container.querySelector('#ldc-selected-count')?.textContent).toContain('1 zaznaczonych');
+    expect(container.querySelector('#ldc-selected-count')?.textContent).toContain('1 zaznaczona');
     expect(container.querySelector('#ldc-add-selected-btn')?.className.includes('hidden')).toBe(
       false
     );

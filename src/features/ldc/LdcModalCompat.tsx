@@ -11,8 +11,11 @@ import {
 import { createPortal } from 'react-dom';
 
 import { ldcSettings } from '@/config/ldcConfig';
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { isTopTrap } from '@/ui/focusTrap';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { applyLdcChangesAction, calculateLDC, resetLdcSettingsAction } from '@/ui/ldcModal';
 import { loadDefaultLeaguesAction } from '@/ui/ldcModalBindings';
@@ -24,11 +27,15 @@ import {
   openLdcImportFilePicker,
   openLdcImportMappingsFilePicker
 } from '@/ui/ldcModalImportExport';
+import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
+import { isTextEntryTarget } from '@/utils/isTextEntryTarget';
 
+import { LdcAlphaInput } from './LdcAlphaInput';
 import { LdcLeaguesSection } from './LdcLeaguesSection';
 import { LdcMappingsModal } from './LdcMappingsPanel';
 import { LdcMissingDialogs } from './LdcMissingDialogs';
 import { LdcMissingPanel, LdcMissingPanelTrigger } from './LdcMissingPanel';
+import { LDC_ALPHA_RANGE } from './ldcValidation';
 import { useLdcStore } from './useLdcStore';
 
 export function LdcModalCompat() {
@@ -38,6 +45,7 @@ export function LdcModalCompat() {
     beginEditSession,
     cancelEditSession,
     historyIndex,
+    unreadableSettingsKey,
     historyStack,
     hydrateFromPersistence,
     isHydrated,
@@ -51,9 +59,12 @@ export function LdcModalCompat() {
     syncFromLegacy,
     undo
   } = useLdcStore();
+  const t = useUiText();
   const canRedo = historyIndex < historyStack.length - 1;
   const canUndo = historyIndex > 0;
-  const [baseLeagueQuery, setBaseLeagueQuery] = useState(settings.baseLeague);
+  // Typed search text; null shows the base league in use.
+  const [baseLeagueDraft, setBaseLeagueDraft] = useState<null | string>(null);
+  const baseLeagueQuery = baseLeagueDraft ?? settings.baseLeague;
   const [isBaseLeagueDropdownOpen, setIsBaseLeagueDropdownOpen] = useState(false);
   const [isImportMenuOpen, setIsImportMenuOpen] = useState(false);
   const [isMappingsModalOpen, setIsMappingsModalOpen] = useState(false);
@@ -69,11 +80,6 @@ export function LdcModalCompat() {
   const baseLeagueDropdownRef = useRef<HTMLDivElement | null>(null);
   const importMenuButtonRef = useRef<HTMLDivElement | null>(null);
   const importMenuDropdownRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setBaseLeagueQuery(settings.baseLeague);
-    setIsBaseLeagueDropdownOpen(false);
-  }, [settings.baseLeague]);
 
   useEffect(() => {
     if (isHydrated || isHydrating) {
@@ -167,66 +173,80 @@ export function LdcModalCompat() {
     });
   }, []);
 
+  // Text that picked no league must not read as the base league in use.
+  const closeBaseLeagueDropdown = () => {
+    setBaseLeagueDraft(null);
+    setIsBaseLeagueDropdownOpen(false);
+  };
+
+  const handleCancel = () => {
+    // A field commits on blur: that has to happen before the draft is rolled back.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    closeBaseLeagueDropdown();
+    closeLdc();
+    void cancelEditSession();
+  };
+
+  // Escape closes what lies on top: a menu first, then the whole session like "Anuluj".
+  const handleEscape = () => {
+    if (isImportMenuOpen) {
+      setIsImportMenuOpen(false);
+      return;
+    }
+
+    if (isBaseLeagueDropdownOpen) {
+      closeBaseLeagueDropdown();
+      return;
+    }
+
+    handleCancel();
+  };
+
+  const [dialog, setDialog] = useDialogFocusTrap(handleEscape, isLdcOpen);
+
   useEffect(() => {
     if (!isLdcOpen) {
       return undefined;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      const activeElement = document.activeElement;
-      const isInput =
-        activeElement &&
-        (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA');
-
-      if (isInput || !(event.ctrlKey || event.metaKey)) {
+      if (isTextEntryTarget(document.activeElement) || !(event.ctrlKey || event.metaKey)) {
         return;
       }
 
-      if (event.key === 'z' && !event.shiftKey) {
-        event.preventDefault();
-        handleUndo();
+      // A dialog on top of this one must not undo the session behind it.
+      if (dialog && !isTopTrap(dialog)) {
         return;
       }
 
-      if (event.key === 'y' || (event.key === 'z' && event.shiftKey)) {
+      // Shift and Caps Lock make the key "Z".
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) {
         event.preventDefault();
-        handleRedo();
+        undo();
+        return;
+      }
+
+      if (key === 'y' || (key === 'z' && event.shiftKey)) {
+        event.preventDefault();
+        redo();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLdcOpen, redo, undo]);
+  }, [dialog, isLdcOpen, redo, undo]);
 
   const handleModelChange = (model: 'basket' | 'simple') => {
     setModel(model);
   };
 
-  const handleAlphaBasketChange = (value: string) => {
-    setAlphaBasket(parseFloat(value) || 1.7);
-  };
-
-  const handleAlphaSimpleChange = (value: string) => {
-    setAlphaSimple(parseFloat(value) || 5.3);
-  };
-
-  const handleUndo = () => {
-    undo();
-  };
-
-  const handleRedo = () => {
-    redo();
-  };
-
-  const handleCancel = () => {
-    closeLdc();
-    void cancelEditSession();
-  };
-
   const importExportActions = {
     calculateLDC,
     onMappingsChanged: () => {
-      void syncFromLegacy({ pushHistory: false });
+      void syncFromLegacy();
       checkMissingLeagues();
     },
     onSettingsChanged: () => {
@@ -248,31 +268,30 @@ export function LdcModalCompat() {
       ? {
           alphaId: 'ldc-alpha-basket',
           alphaLabel: 'Alpha (Koszykowy)',
-          alphaMax: '10',
+          alphaRange: LDC_ALPHA_RANGE.basket,
           alphaTitle:
             'Model koszykowy używa gwiazdek jako tierów, a rankingu do porządkowania lig wewnątrz danego koszyka. Wyższa alpha mocniej rozciąga różnice między ligami.',
-          alphaValue: String(settings.alphaBasket),
+          alphaValue: settings.alphaBasket,
           description:
             'Model koszykowy grupuje ligi według gwiazdek, a następnie rozkłada siłę wewnątrz każdego koszyka na podstawie rankingu.',
-          onChange: handleAlphaBasketChange
+          onCommit: setAlphaBasket
         }
       : {
           alphaId: 'ldc-alpha-simple',
           alphaLabel: 'Alpha (Prosty)',
-          alphaMax: '20',
+          alphaRange: LDC_ALPHA_RANGE.simple,
           alphaTitle:
             'Model prosty ignoruje gwiazdki i liczy siłę ligi wyłącznie z pozycji w rankingu. Wyższa alpha mocniej rozciąga różnice między ligami.',
-          alphaValue: String(settings.alphaSimple),
+          alphaValue: settings.alphaSimple,
           description:
             'Model prosty opiera się tylko na kolejności rankingu. Gwiazdki nie biorą udziału w obliczeniach.',
-          onChange: handleAlphaSimpleChange
+          onCommit: setAlphaSimple
         };
 
   const selectBaseLeague = (league: { name: string; nation: string }) => {
     ldcSettings.baseLeague = league.name;
     ldcSettings.baseLeagueNation = league.nation;
-    setBaseLeagueQuery(league.name);
-    setIsBaseLeagueDropdownOpen(false);
+    closeBaseLeagueDropdown();
     calculateLDC();
     void syncFromLegacy();
   };
@@ -300,7 +319,7 @@ export function LdcModalCompat() {
   }, []);
 
   useLayoutEffect(() => {
-    if (!isBaseLeagueDropdownOpen || baseLeagueMatches.length === 0) {
+    if (!isBaseLeagueDropdownOpen) {
       return undefined;
     }
 
@@ -319,6 +338,7 @@ export function LdcModalCompat() {
         return;
       }
 
+      setBaseLeagueDraft(null);
       setIsBaseLeagueDropdownOpen(false);
     };
 
@@ -364,11 +384,13 @@ export function LdcModalCompat() {
   return (
     <div
       id="ldc-modal"
+      ref={setDialog}
       role="dialog"
       aria-modal="true"
       aria-hidden={!isLdcOpen}
+      onPointerDown={trackBackdropPress}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (isBackdropClick(event)) {
           handleCancel();
         }
       }}
@@ -398,6 +420,15 @@ export function LdcModalCompat() {
 
         {/* Scrollable content */}
         <div className="custom-scroll flex-1 space-y-3 overflow-y-auto p-4">
+          {unreadableSettingsKey ? (
+            <p
+              className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800"
+              role="alert"
+            >
+              {t(unreadableSettingsKey)}
+            </p>
+          ) : null}
+
           {/* Enable LDC */}
           <div className="rounded-xl border border-border bg-surface/35 p-2.5">
             <label className="flex cursor-pointer items-center gap-2.5">
@@ -478,16 +509,12 @@ export function LdcModalCompat() {
                 >
                   {activeModelDetails.alphaLabel}
                 </label>
-                <input
-                  type="number"
+                <LdcAlphaInput
+                  key={activeModelDetails.alphaId}
                   id={activeModelDetails.alphaId}
                   value={activeModelDetails.alphaValue}
-                  onChange={(event) => {
-                    activeModelDetails.onChange(event.target.value);
-                  }}
-                  step="0.1"
-                  min="0.1"
-                  max={activeModelDetails.alphaMax}
+                  range={activeModelDetails.alphaRange}
+                  onCommit={activeModelDetails.onCommit}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
                   title={activeModelDetails.alphaTitle}
                 />
@@ -516,12 +543,18 @@ export function LdcModalCompat() {
               id="ldc-base-league"
               value={baseLeagueQuery}
               onChange={(event) => {
-                setBaseLeagueQuery(event.target.value);
+                setBaseLeagueDraft(event.target.value);
                 setIsBaseLeagueDropdownOpen(true);
               }}
               onFocus={() => {
                 if (baseLeagueMatches.length > 0) {
                   setIsBaseLeagueDropdownOpen(true);
+                }
+              }}
+              onBlur={() => {
+                // With matches, a press on one of them blurs the field first.
+                if (baseLeagueMatches.length === 0) {
+                  closeBaseLeagueDropdown();
                 }
               }}
               placeholder="Wyszukaj ligę..."
@@ -638,7 +671,7 @@ export function LdcModalCompat() {
               id="ldc-undo"
               type="button"
               disabled={!canUndo}
-              onClick={handleUndo}
+              onClick={undo}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
               title="Cofnij ostatnią zmianę (Ctrl+Z)"
             >
@@ -648,7 +681,7 @@ export function LdcModalCompat() {
               id="ldc-redo"
               type="button"
               disabled={!canRedo}
-              onClick={handleRedo}
+              onClick={redo}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
               title="Przywróć cofniętą zmianę (Ctrl+Y)"
             >
@@ -679,6 +712,7 @@ export function LdcModalCompat() {
               id="ldc-apply"
               type="button"
               onClick={() => {
+                closeBaseLeagueDropdown();
                 void applyLdcChangesAction();
               }}
               className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"
@@ -688,7 +722,7 @@ export function LdcModalCompat() {
           </div>
         </div>
       </div>
-      {isBaseLeagueDropdownOpen && baseLeagueMatches.length > 0 && baseLeagueDropdownStyle
+      {dialog && isBaseLeagueDropdownOpen && baseLeagueMatches.length > 0 && baseLeagueDropdownStyle
         ? createPortal(
             <div
               ref={baseLeagueDropdownRef}
@@ -716,10 +750,10 @@ export function LdcModalCompat() {
                 </button>
               ))}
             </div>,
-            document.body
+            dialog
           )
         : null}
-      {isImportMenuOpen && importMenuStyle
+      {dialog && isImportMenuOpen && importMenuStyle
         ? createPortal(
             <div
               ref={importMenuDropdownRef}
@@ -796,7 +830,7 @@ export function LdcModalCompat() {
                 </span>
               </button>
             </div>,
-            document.body
+            dialog
           )
         : null}
     </div>

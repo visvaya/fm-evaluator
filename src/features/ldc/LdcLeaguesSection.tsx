@@ -6,8 +6,10 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_LDC_SETTINGS, ldcSettings } from '@/config/ldcConfig';
 import { calculateLDC } from '@/ui/ldcModal';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
+import { pluralPl } from '@/utils/pluralPl';
 
 import { buildLdcIssueGroups } from './ldcIssues';
+import { createLeagueId } from './ldcLeagueIds';
 import { LdcLeaguesBulkActions } from './LdcLeaguesBulkActions';
 import { LdcLeaguesTable } from './LdcLeaguesTable';
 import { LdcLeaguesToolbar } from './LdcLeaguesToolbar';
@@ -21,22 +23,14 @@ import {
   repairTieringConflicts
 } from './ldcRepairs';
 import { buildLdcLeagueRows } from './ldcTableModel';
+import { normalizeLdcStars } from './ldcValidation';
 import { useLdcStore } from './useLdcStore';
 
 import type { LdcIssue } from './ldcIssues';
 
 const VIRTUALIZATION_THRESHOLD = 120;
 const ROW_ESTIMATE = 44;
-const clientLeagueIdState = {
-  next: 1
-};
 type LeagueEditableField = 'name' | 'nation' | 'rank' | 'stars';
-
-function createClientLeagueId() {
-  const nextId = `ldc-ui-${clientLeagueIdState.next}`;
-  clientLeagueIdState.next += 1;
-  return nextId;
-}
 
 function getLastLeagueStarsValue() {
   const lastLeague = ldcSettings.leagues.at(-1);
@@ -45,14 +39,6 @@ function getLastLeagueStarsValue() {
   }
 
   return 0.5;
-}
-
-function normalizeBasketStars(value: null | number) {
-  if (value === null || Number.isNaN(value)) {
-    return null;
-  }
-
-  return Math.max(0.5, Math.min(5, value));
 }
 
 function getCountryWarning(leagueId: string, rawValue: string) {
@@ -173,8 +159,13 @@ function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValu
     }
 
     commitLeagueMutation(() => {
-      ldcSettings.leagues[leagueIndex].stars = normalizeBasketStars(nextStars);
+      ldcSettings.leagues[leagueIndex].stars = normalizeLdcStars(nextStars);
     });
+    return;
+  }
+
+  // Storage rejects an unnamed league together with everything saved next to it.
+  if (field === 'name' && trimmedValue === '') {
     return;
   }
 
@@ -411,7 +402,7 @@ export function LdcLeaguesSection() {
         ).find((candidate) => !existingNames.has(candidate)) ??
         `${baseName} ${existingNames.size + 1}`)
       : baseName;
-    const nextLeagueId = createClientLeagueId();
+    const nextLeagueId = createLeagueId();
 
     setSearchTerm('');
     setLeagueFilter('all');
@@ -458,7 +449,7 @@ export function LdcLeaguesSection() {
     };
 
     showConfirmModal(
-      `Usuń ${selectedLeagueIds.length} lig`,
+      `Usuń ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligę', 'ligi', 'lig')}`,
       'Ta operacja usunie wszystkie zaznaczone ligi z konfiguracji LDC.',
       () => {
         commitLeagueMutation(deleteSelectedLeagues);
@@ -474,7 +465,7 @@ export function LdcLeaguesSection() {
     }
 
     const response = window.prompt(
-      `Podaj nową wartość gwiazdek dla ${selectedLeagueIds.length} lig:`,
+      `Podaj nową wartość gwiazdek dla ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligi', 'lig', 'lig')}:`,
       ''
     );
     if (response === null) {
@@ -493,7 +484,7 @@ export function LdcLeaguesSection() {
         selected.has(league.id ?? '')
           ? {
               ...league,
-              stars: normalizeBasketStars(starsValue)
+              stars: normalizeLdcStars(starsValue)
             }
           : league
       );
@@ -506,7 +497,10 @@ export function LdcLeaguesSection() {
       return;
     }
 
-    const response = window.prompt(`Podaj nowy rank dla ${selectedLeagueIds.length} lig:`, '');
+    const response = window.prompt(
+      `Podaj nowy rank dla ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligi', 'lig', 'lig')}:`,
+      ''
+    );
     if (response === null) {
       return;
     }

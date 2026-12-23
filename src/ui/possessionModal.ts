@@ -1,5 +1,6 @@
 // Phase 5F: Possession Modal + OCR UI – migrated from main.js
 import { hasActivePlayerRows, hasAnalyzedPlayerRows } from '@/lib/playerRowsRuntime';
+import { onBackdropClick } from '@/utils/backdrop';
 
 import { rerunCurrentAnalysis } from '../lib/legacyActionBridge';
 import { getProcessor } from '../lib/processorBridge';
@@ -255,9 +256,9 @@ export function bindPossessionModalListeners(): void {
   });
 
   const possessionModal = document.querySelector('#possession-modal');
-  possessionModal?.addEventListener('click', (e) => {
-    if (e.target === possessionModal) closeWithoutSaving();
-  });
+  if (possessionModal) {
+    onBackdropClick(possessionModal, closeWithoutSaving);
+  }
 }
 
 function showDefaultPossession(): void {

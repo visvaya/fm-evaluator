@@ -59,15 +59,22 @@ function getMatchedLeagues(settings: LDCSettings) {
     const playerLeagueKeys = new Set<string>();
     const playerLeagueNamesWithoutNation = new Set<string>();
 
-    playerRows.forEach((player) => {
-      const division = player.Division;
-      if (!division || isFreeAgent(division)) {
-        return;
-      }
+    // Thousands of players share a few hundred leagues: resolve each pair once.
+    const playerLeagues = new Map(
+      playerRows.flatMap((player) => {
+        const division = String(player.Division ?? '');
+        if (!division || isFreeAgent(division)) {
+          return [];
+        }
 
-      // Based In is the league's country; Nation is the player's nationality
-      // and must never stand in for it (scoring only ever reads Based In).
-      const playerNation = canonicalizeNation(String(player['Based In'] || ''));
+        // Based In is the league's country; Nation is the player's nationality
+        // and must never stand in for it (scoring only ever reads Based In).
+        const playerNation = canonicalizeNation(String(player['Based In'] || ''));
+        return [[JSON.stringify([division, playerNation]), { division, playerNation }] as const];
+      })
+    );
+
+    playerLeagues.forEach(({ division, playerNation }) => {
       const mappedTarget = getMappingTarget(mappings, division, playerNation);
       const mappedLeague = resolveMappingTargetLeague(mappedTarget, settings.leagues);
       if (mappedLeague) {

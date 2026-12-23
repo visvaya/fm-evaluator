@@ -9,10 +9,13 @@ import {
   saveLeagueMappings
 } from '@/computing/ldcMappings';
 import { type LdcMappingTarget } from '@/config/ldcConfig';
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { cn } from '@/lib/utils';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { showConfirmModal } from '@/ui/ldcModalHelpers';
+import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
 import { normalizeDiacritics } from '@/utils/helpers';
+import { pluralPl } from '@/utils/pluralPl';
 
 import { LdcMappingColumnFilterPopover, LdcMappingFilterTrigger } from './LdcMappingFilters';
 import {
@@ -31,6 +34,11 @@ import { useLdcStore } from './useLdcStore';
 
 import type { MappingFilterPopoverState } from './LdcMappingFilters';
 import type { MappingColumn, MappingColumnFilters, MappingRecord } from './ldcMappingsModel';
+
+const formatSelected = (count: number) =>
+  `${count} ${pluralPl(count, 'zaznaczone', 'zaznaczone', 'zaznaczonych')}`;
+const formatMappings = (count: number) =>
+  `${count} ${pluralPl(count, 'mapowanie', 'mapowania', 'mapowań')}`;
 
 interface LdcMappingsModalProps {
   isOpen: boolean;
@@ -218,6 +226,16 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
     onRequestClose();
   };
 
+  // Escape closes the filter popover first.
+  const [dialog, dialogRef] = useDialogFocusTrap(() => {
+    if (filterPopoverState) {
+      setFilterPopoverState(null);
+      return;
+    }
+
+    requestClose();
+  }, isOpen);
+
   if (!isOpen) {
     return null;
   }
@@ -225,17 +243,22 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
   return (
     <div
       id="ldc-mappings-modal"
+      onPointerDown={trackBackdropPress}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (isBackdropClick(event)) {
           requestClose();
         }
       }}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-background/70 p-4"
     >
-      <div className="relative flex max-h-[80vh] w-full max-w-6xl flex-col rounded-2xl border border-border bg-background shadow-2xl">
+      <div
+        aria-labelledby="ldc-mappings-title"
+        ref={dialogRef}
+        className="relative flex max-h-[80vh] w-full max-w-6xl flex-col rounded-2xl border border-border bg-background shadow-2xl"
+      >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <h3 className="text-base font-semibold text-text-primary">
+            <h3 className="text-base font-semibold text-text-primary" id="ldc-mappings-title">
               Zarządzanie mapowaniami lig
             </h3>
             <p className="mt-1 text-xs text-text-muted">
@@ -266,10 +289,12 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface/20 px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-3 text-xs text-text-muted">
               <span className="font-medium text-text-secondary">
-                {draftMappings.length} mapowań
+                {formatMappings(draftMappings.length)}
               </span>
               {selectedSources.length > 0 ? (
-                <span className="text-text-secondary">{selectedSources.length} zaznaczonych</span>
+                <span className="text-text-secondary">
+                  {formatSelected(selectedSources.length)}
+                </span>
               ) : null}
             </div>
             {selectedSources.length > 0 ? (
@@ -566,8 +591,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
           />
         )}
 
-        {filterPopoverState ? (
+        {dialog && filterPopoverState ? (
           <LdcMappingColumnFilterPopover
+            container={dialog}
             countries={availableCountries}
             filters={filters}
             onClose={() => {

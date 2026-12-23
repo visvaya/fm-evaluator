@@ -80,12 +80,14 @@ export function LdcMappingFilterTrigger({
 }
 
 export function LdcMappingColumnFilterPopover({
+  container,
   countries,
   filters,
   onClose,
   onUpdateFilters,
   state
 }: {
+  container: HTMLElement;
   countries: string[];
   filters: MappingColumnFilters;
   onClose: () => void;
@@ -227,6 +229,6 @@ export function LdcMappingColumnFilterPopover({
       </div>
       {content}
     </div>,
-    document.body
+    container
   );
 }
