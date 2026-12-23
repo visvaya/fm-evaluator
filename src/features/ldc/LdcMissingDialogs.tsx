@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { ldcSettings } from '@/config/ldcConfig';
 import { getDefaultBasketStars } from '@/features/ldc/missingLeaguesModel';
+import { parseRank } from '@/features/ldc/placeAtRanks';
 import {
   useLdcMissingStore,
   type LdcMissingAddDialogPayload,
@@ -120,7 +121,7 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
                 ldcSettings.model === 'basket' && stars.trim() !== ''
                   ? Number.parseFloat(stars)
                   : null,
-                Number.parseInt(rank, 10) || ldcSettings.leagues.length + 1
+                parseRank(rank) ?? ldcSettings.leagues.length + 1
               );
               closeDialog();
             }}
@@ -278,7 +279,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
                   name: row.name,
                   nation: row.nation.trim(),
                   rank:
-                    Number.parseInt(linkValues && linkedRank !== '' ? linkedRank : row.rank, 10) ||
+                    parseRank(linkValues && linkedRank !== '' ? linkedRank : row.rank) ??
                     ldcSettings.leagues.length + index + 1,
                   stars:
                     ldcSettings.model === 'basket'

@@ -39,6 +39,19 @@ const leaveField = (field: string, value: string) => {
   return () => getInput(selector);
 };
 
+const threeLeagues = (selected: string[] = []) => {
+  ldcSettings.leagues = ['A', 'B', 'C'].map((league, index) =>
+    makeLeague({ id: `ldc-ui-${league}`, name: league, rank: index + 1 })
+  );
+  act(() => {
+    useLdcStore.setState({
+      selectedLeagueIds: selected.map((league) => `ldc-ui-${league}`),
+      settings: { ...useLdcStore.getState().settings, leagues: ldcSettings.leagues }
+    });
+  });
+};
+const leagueNames = () => ldcSettings.leagues.map((league) => league.name);
+
 describe('LdcLeaguesSection', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -124,14 +137,7 @@ describe('LdcLeaguesSection', () => {
     ['past the end', 'A', '99', ['B', 'C', 'A']],
     ['to a rank below one, which is ignored', 'B', '0', ['A', 'B', 'C']]
   ])('moves a league %s when its rank is typed', (_label, name, typed, expected) => {
-    ldcSettings.leagues = ['A', 'B', 'C'].map((league, index) =>
-      makeLeague({ id: `ldc-ui-${league}`, name: league, rank: index + 1 })
-    );
-    act(() => {
-      useLdcStore.setState({
-        settings: { ...useLdcStore.getState().settings, leagues: ldcSettings.leagues }
-      });
-    });
+    threeLeagues();
     const input = getInput(`input[data-field="rank"][data-row-id="ldc-ui-${name}"]`);
 
     act(() => input.focus());
@@ -149,16 +155,8 @@ describe('LdcLeaguesSection', () => {
     ['past the end', ['A'], '99', ['B', 'C', 'A']],
     ['together', ['A', 'B'], '2', ['C', 'A', 'B']]
   ])('moves selected leagues %s to the rank set in bulk', (_label, selected, typed, expected) => {
-    ldcSettings.leagues = ['A', 'B', 'C'].map((league, index) =>
-      makeLeague({ id: `ldc-ui-${league}`, name: league, rank: index + 1 })
-    );
+    threeLeagues(selected);
     vi.stubGlobal('prompt', () => typed);
-    act(() => {
-      useLdcStore.setState({
-        selectedLeagueIds: selected.map((league) => `ldc-ui-${league}`),
-        settings: { ...useLdcStore.getState().settings, leagues: ldcSettings.leagues }
-      });
-    });
 
     act(() => {
       container.querySelector<HTMLButtonElement>('#ldc-bulk-change-rank')?.click();
@@ -167,5 +165,34 @@ describe('LdcLeaguesSection', () => {
     expect(ldcSettings.leagues.map((league) => [league.name, league.rank])).toEqual(
       expected.map((league, index) => [league, index + 1])
     );
+  });
+
+  it.each([
+    ['past the end on the last league', 'C', '99', '3'],
+    ['below one', 'B', '0', '2'],
+    ['with a fraction', 'A', '2.9', '1'],
+    ['in exponent form', 'A', '1e1', '1']
+  ])('shows the stored rank again after one %s', (_label, name, typed, shown) => {
+    threeLeagues();
+    const selector = `input[data-field="rank"][data-row-id="ldc-ui-${name}"]`;
+    const input = getInput(selector);
+
+    act(() => input.focus());
+    input.value = typed;
+    act(() => input.blur());
+
+    expect(leagueNames()).toEqual(['A', 'B', 'C']);
+    expect(getInput(selector).value).toBe(shown);
+  });
+
+  it.each(['2.9', '3abc', '1e1'])('ignores %s as a bulk rank', (typed) => {
+    threeLeagues(['A']);
+    vi.stubGlobal('prompt', () => typed);
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('#ldc-bulk-change-rank')?.click();
+    });
+
+    expect(leagueNames()).toEqual(['A', 'B', 'C']);
   });
 });

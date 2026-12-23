@@ -25,7 +25,7 @@ import {
 } from './ldcRepairs';
 import { buildLdcLeagueRows } from './ldcTableModel';
 import { normalizeLdcStars } from './ldcValidation';
-import { placeAtRanks } from './placeAtRanks';
+import { parseRank, placeAtRanks } from './placeAtRanks';
 import { useLdcStore } from './useLdcStore';
 
 import type { LdcIssue } from './ldcIssues';
@@ -153,8 +153,8 @@ function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValu
   const trimmedValue = rawValue.trim();
 
   if (field === 'rank') {
-    const nextRank = Number.parseInt(trimmedValue, 10);
-    if (Number.isNaN(nextRank) || nextRank < 1) {
+    const nextRank = parseRank(trimmedValue);
+    if (nextRank === null) {
       return;
     }
 
@@ -511,8 +511,8 @@ export function LdcLeaguesSection() {
       return;
     }
 
-    const rankValue = Number.parseInt(response, 10);
-    if (Number.isNaN(rankValue) || rankValue < 1) {
+    const rankValue = parseRank(response);
+    if (rankValue === null) {
       showAlertModal('Nieprawidłowa wartość', 'Nieprawidłowa wartość ranku (minimum 1).');
       return;
     }

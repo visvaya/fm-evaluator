@@ -35,6 +35,39 @@ const existingLeague = (name: string, rank: number) => ({
 const addedLeague = (name: string, rank: number) => ({ name, nation: 'Polska', rank, stars: 3 });
 const leagueOrder = () => ldcSettings.leagues.map((league) => `${league.rank} ${league.name}`);
 
+const renderDialogs = (open: () => void) => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => {
+    root.render(createElement(LdcMissingDialogs));
+    open();
+  });
+
+  return {
+    click: (label: string) =>
+      act(() => {
+        [...container.querySelectorAll('button')]
+          .find((button) => button.textContent === label)
+          ?.click();
+      }),
+    close: () => {
+      act(() => root.unmount());
+      container.remove();
+    },
+    type: (selector: string, value: string) =>
+      act(() => {
+        const input = container.querySelector<HTMLInputElement>(selector);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+          input,
+          value
+        );
+        input?.dispatchEvent(new Event('input', { bubbles: true }));
+      })
+  };
+};
+
 const undoAndRedo = () => {
   useLdcStore.getState().undo();
   useLdcStore.getState().redo();
@@ -90,9 +123,9 @@ describe('ldcMissing draft history', () => {
     });
 
     it('gives each of several added leagues its rank, whatever their order', () => {
-      addLeagues([addedLeague('Fourth', 4), addedLeague('First', 1)]);
+      addLeagues([addedLeague('Third', 3), addedLeague('First', 1)]);
 
-      expect(leagueOrder()).toEqual(['1 First', '2 A', '3 B', '4 Fourth', '5 C']);
+      expect(leagueOrder()).toEqual(['1 First', '2 A', '3 Third', '4 B', '5 C']);
     });
 
     it('keeps leagues sharing a rank next to each other in the given order', () => {
@@ -105,6 +138,41 @@ describe('ldcMissing draft history', () => {
       addLeagues([addedLeague('Far', 90), addedLeague('Near', 40)]);
 
       expect(leagueOrder()).toEqual(['1 A', '2 B', '3 C', '4 Near', '5 Far']);
+    });
+
+    it('keeps a league ranked past the list last when others are added above it', () => {
+      addLeagues([addedLeague('Unmatched', 4), addedLeague('X', 1)]);
+
+      expect(leagueOrder()).toEqual(['1 X', '2 A', '3 B', '4 C', '5 Unmatched']);
+    });
+
+    it.each(['-5', '0', '1e1', '2.9'])(
+      'puts a league last when the add dialog gets %s',
+      (typed) => {
+        const { click, type, close } = renderDialogs(() =>
+          useLdcMissingStore.getState().openAddDialog(candidate('New'))
+        );
+
+        type('input[type="number"][min="1"]', typed);
+        click('Dodaj');
+
+        expect(leagueOrder()).toEqual(['1 A', '2 B', '3 C', '4 New']);
+        close();
+      }
+    );
+
+    it.each(['-5', '1e1'])('puts leagues last when the bulk dialog gets %s', (typed) => {
+      const { click, type, close } = renderDialogs(() =>
+        useLdcMissingStore
+          .getState()
+          .openBulkAddDialog([candidate('X'), candidate('Y')], 'Polska', 'Polska')
+      );
+
+      type('input[placeholder="Rank"]', typed);
+      click('Dodaj wszystkie');
+
+      expect(leagueOrder()).toEqual(['1 A', '2 B', '3 C', '4 X', '5 Y']);
+      close();
     });
 
     it('treats a rank below one as the first place', () => {
