@@ -15,3 +15,16 @@ export function createImportRowLimitError(message: string): ImportRowLimitError 
 export function isImportRowLimitError(error: unknown): error is ImportRowLimitError {
   return error instanceof Error && 'code' in error && error.code === ROW_LIMIT_CODE;
 }
+
+const CANCELLED_CODE = 'import-cancelled' as const;
+
+/** Raised when the user cancels all remaining files in a dialog; the batch stops there. */
+export function createImportCancelledError(): Error {
+  return Object.assign(new Error('Przetwarzanie zostało anulowane przez użytkownika.'), {
+    code: CANCELLED_CODE
+  });
+}
+
+export function isImportCancelledError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === CANCELLED_CODE;
+}

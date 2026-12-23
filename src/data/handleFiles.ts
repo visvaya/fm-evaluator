@@ -106,32 +106,18 @@ export async function handleFiles(files: FileList | File[] | null, force = false
   let admittedFiles: File[] = [];
   let noticesAdded = false;
 
-  const updateUIState = (type, visible, message = '', _extraClasses = []) => {
-    if (!visible) {
-      if (type === 'error') {
-        return;
-      }
-
-      useTableStore.getState().clearImportStatus();
-      return;
-    }
-
-    if (type === 'error') {
+  const updateUIState = (kind: 'error' | 'info' | 'processing', message: string) => {
+    if (kind === 'error') {
       useTableStore.getState().setImportStatus({
         canRetry: failedFiles.length > 0,
         details: message ? message.split('<br>') : [],
-        kind: 'error',
+        kind,
         message: 'Import completed with errors.'
       });
       return;
     }
 
-    useTableStore.getState().setImportStatus({
-      canRetry: false,
-      details: [],
-      kind: message.toLowerCase().includes('przetwarz') ? 'processing' : 'info',
-      message
-    });
+    useTableStore.getState().setImportStatus({ canRetry: false, details: [], kind, message });
   };
 
   try {
@@ -158,7 +144,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
           // Carry the refusal into the batch result so a mixed selection still reports it.
           errors.push(message);
           refusalMessages.push(message);
-          updateUIState('error', true, refusalMessages.join('<br>'));
+          updateUIState('error', refusalMessages.join('<br>'));
           addAudit(
             'file_too_large',
             { limitBytes: IMPORT_LIMITS.importFileSizeBytes, name: file.name, size: file.size },
@@ -178,7 +164,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
 
         if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
         refusalMessages.push(duplicateMessages[reason]);
-        updateUIState('error', true, refusalMessages.join('<br>'));
+        updateUIState('error', refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
       }
     });
@@ -190,18 +176,17 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     if (newFiles.length === 0) {
       // Keep the error status set by duplicate or size rejection; show info only if none was rejected.
       if (preflight.rejectedFiles.length === 0) {
-        updateUIState('status', true, 'Wszystkie pliki zostały już wczytane.');
+        updateUIState('info', 'Wszystkie pliki zostały już wczytane.');
       } else if (failedFiles.length > 0) {
         // Only failures a retry can bypass (duplicates) get the retry offer.
-        updateUIState('error', true, refusalMessages.join('<br>'));
+        updateUIState('error', refusalMessages.join('<br>'));
       }
       return;
     }
 
     const plural =
       newFiles.length === 1 ? '' : (getCurrentLanguage() || 'en') === 'pl' ? 'ów' : 's';
-    updateUIState('status', true, t('processing_files', 'ui', { count: newFiles.length, plural }));
-    updateUIState('error', false);
+    updateUIState('processing', t('processing_files', 'ui', { count: newFiles.length, plural }));
     if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
     // Helper function to update status with progress
@@ -210,7 +195,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
       if (currentFile !== null && totalFiles !== null && totalFiles > 1) {
         statusMsg = `[${currentFile}/${totalFiles}] ${message}`;
       }
-      updateUIState('status', true, statusMsg);
+      updateUIState('processing', statusMsg);
     };
 
     const batch = parseQueue.then(async () => {
@@ -260,15 +245,15 @@ export async function handleFiles(files: FileList | File[] | null, force = false
 
     // "Cancel all" keeps the status visible; files read before it still reach the analysis below.
     if (batchResult.cancelled) {
-      updateStatus('Anulowano przetwarzanie pozostałych plików');
+      updateUIState('info', 'Anulowano przetwarzanie pozostałych plików');
       if (batchResult.importedFiles.length === 0) return;
     }
 
     // Display errors if any occurred
     if (errors.length > 0) {
-      updateUIState('status', true, 'Wystąpiły błędy podczas wczytywania plików.');
+      updateUIState('info', 'Wystąpiły błędy podczas wczytywania plików.');
       // Duplicate refusals are not import errors, but the user still needs to see them here.
-      updateUIState('error', true, [...new Set([...refusalMessages, ...errors])].join('<br>'));
+      updateUIState('error', [...new Set([...refusalMessages, ...errors])].join('<br>'));
 
       // Continue only if at least one file from this batch succeeded
       if (batchResult.importedFiles.length === 0) {
@@ -314,7 +299,6 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
     updateUIState(
       'error',
-      true,
       `Błąd: ${error.message || 'Nieoczekiwany błąd podczas przetwarzania plików'}`
     );
   } finally {

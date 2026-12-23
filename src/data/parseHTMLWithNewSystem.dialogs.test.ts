@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import './goldenLegacyGlobals';
 import { processor } from './dataProcessor';
+import { isImportCancelledError } from './importErrors';
 
 const PUBLIC_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'public');
 const HTML =
@@ -89,7 +90,7 @@ describe('parse dialogs', () => {
     setConfidence(0.5);
     modal.resolve({ cancelAll: true, cancelled: true });
 
-    await expect(load('second.html')).rejects.toThrow('Anuluj wszystkie');
+    await expect(load('second.html')).rejects.toSatisfy(isImportCancelledError);
     expect(processor.fileStack).toMatchObject([{ name: 'first.html' }]);
   });
 

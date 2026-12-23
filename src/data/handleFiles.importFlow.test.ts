@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
-import { createImportRowLimitError } from './importErrors';
+import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -164,7 +164,7 @@ describe('handleFiles import flow', () => {
     processorMock.parseHTML = vi
       .fn()
       .mockResolvedValueOnce({ type: 'attr' })
-      .mockRejectedValueOnce(new Error('Anuluj wszystkie'));
+      .mockRejectedValueOnce(createImportCancelledError());
     const { handleFiles, useTableStore } = await loadImportFlow();
 
     await handleFiles([
@@ -175,6 +175,19 @@ describe('handleFiles import flow', () => {
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({ name: 'Imported Player', uid: '1' })
     ]);
+  });
+
+  it('marks the running import as processing in any interface language', async () => {
+    const { handleFiles, useTableStore } = await loadImportFlow();
+    const kinds: string[] = [];
+    processorMock.parseHTML = vi.fn(() => {
+      kinds.push(useTableStore.getState().importStatus.kind);
+      return Promise.resolve({ type: 'attr' });
+    });
+
+    await handleFiles([new File(['<table></table>'], 'first.html')]);
+
+    expect(kinds).toEqual(['processing']);
   });
 
   it('imports the valid file when the selection also has an oversized and a duplicate file', async () => {

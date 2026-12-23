@@ -10,7 +10,7 @@ import { computeStructureHash } from './computeStructureHash';
 import { detectFileType } from './detectFileType';
 import { extractAgeFromDob } from './extractAgeFromDob';
 import { readImportedRows, type CutCellCount } from './importedCellText';
-import { createImportRowLimitError } from './importErrors';
+import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
 const moneyParser = new CurrencyParser();
@@ -447,7 +447,7 @@ export async function parseHTMLWithNewSystemData(
       if (userChoices?.cancelled) {
         if (userChoices.cancelAll) {
           console.log('[DataProcessor] User cancelled all remaining files');
-          throw new Error('Przetwarzanie zostało anulowane przez użytkownika (Anuluj wszystkie).');
+          throw createImportCancelledError();
         }
         throw new Error('Anulowano weryfikację formatu. Plik nie został wczytany.');
       }

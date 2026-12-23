@@ -1,7 +1,7 @@
 import { IMPORT_LIMITS } from '@/config/importLimits';
 import { removeUntilStable } from '@/utils/removeUntilStable';
 
-import { isImportRowLimitError } from './importErrors';
+import { isImportCancelledError, isImportRowLimitError } from './importErrors';
 
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
 const FILE_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-file-language-choice';
@@ -386,7 +386,7 @@ export async function processImportedFilesBatch({
       });
       recordParseSuccess(result, file, successTargets);
     } catch (error) {
-      if (error instanceof Error && error.message.includes('Anuluj wszystkie')) {
+      if (isImportCancelledError(error)) {
         cancelled = true;
         onStatus('Anulowano przetwarzanie pozostałych plików', null, null);
         break;
