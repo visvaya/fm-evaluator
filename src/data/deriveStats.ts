@@ -18,7 +18,32 @@ function toFullMinutes(value: unknown, covered: number | undefined, mins: number
   return covered && typeof value === 'number' ? (value * mins) / covered : value;
 }
 
-export function deriveProcessorStats({
+/** Per row, the fields the last run filled in where the import had no value. */
+const filledByDerivation = new WeakMap<object, [string, unknown][]>();
+
+function isUnfilled(value: unknown) {
+  return value === undefined || value === null || value === '';
+}
+
+/** Recomputes the derived fields of a row from its imported values and the current settings. */
+export function deriveProcessorStats(args: DeriveStatsArgs) {
+  const { player } = args;
+  for (const [key, previous] of filledByDerivation.get(player) ?? []) {
+    if (previous === undefined) delete player[key];
+    else player[key] = previous;
+  }
+
+  const imported = { ...player };
+  fillDerivedStats(args);
+  filledByDerivation.set(
+    player,
+    Object.keys(player)
+      .filter((key) => isUnfilled(imported[key]) && player[key] !== imported[key])
+      .map((key) => [key, imported[key]])
+  );
+}
+
+function fillDerivedStats({
   cleanValue,
   defaultPossession,
   getTeamPossession,

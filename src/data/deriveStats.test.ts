@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { useSettingsStore } from '../store/useSettingsStore';
+
 import { deriveProcessorStats } from './deriveStats';
 
 function cleanValue(value: unknown) {
@@ -13,6 +15,15 @@ function cleanValue(value: unknown) {
 
   const parsed = Number(value);
   return Number.isNaN(parsed) ? value : parsed;
+}
+
+function derive(player: Record<string, unknown>) {
+  deriveProcessorStats({
+    cleanValue,
+    defaultPossession: 50,
+    getTeamPossession: () => null,
+    player
+  });
 }
 
 describe('deriveProcessorStats', () => {
@@ -106,6 +117,35 @@ describe('deriveProcessorStats', () => {
 
     expect(player['Sv %']).toBe('80.0');
     expect(player['Save Efficiency']).toBe('1.75');
+  });
+
+  it('recomputes its own fields when the penalty xG factor changes', () => {
+    const player: Record<string, unknown> = {
+      Mins: '90',
+      xG: '1.50',
+      Pens: '1',
+      Gls: '2',
+      Shots: '4'
+    };
+    derive(player);
+    expect(player['NP-xG/90']).toBe('0.74');
+
+    useSettingsStore.getState().applySettings({ penaltyXGFactor: 1 });
+    derive(player);
+    useSettingsStore.getState().resetSettings();
+
+    expect(player['NP-xG/90']).toBe('0.50');
+    expect(player['NP-Gls-NP-xG/90']).toBe('1.50');
+    expect(player['Non-pen xGC']).toBe('0.50');
+    expect(player['Non-pen xGC/90']).toBe('0.50');
+  });
+
+  it('keeps imported values of derivable fields', () => {
+    const player: Record<string, unknown> = { Mins: '90', xG: '1.50', 'NP-xG/90': '0.11' };
+    derive(player);
+    derive(player);
+
+    expect(player['NP-xG/90']).toBe('0.11');
   });
 });
 
