@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadUIStateDb } from './db';
-import { clearAllState, loadUIState, saveUIState } from './state';
+import { loadLdcSettingsDb, loadUIStateDb, restoreDbBackup } from './db';
+import { clearAllState, loadUIState, restoreState, saveUIState } from './state';
 
 // Mock the Dexie db module – we test localStorage path only (sync)
 vi.mock('./db', () => ({
   clearAll: vi.fn(() => Promise.resolve()),
+  loadLdcMappingsDb: vi.fn(() => Promise.resolve(null)),
+  loadLdcSettingsDb: vi.fn(() => Promise.resolve(null)),
+  restoreDbBackup: vi.fn(() => Promise.resolve()),
   loadUIStateDb: vi.fn(() => Promise.resolve(null)),
   saveUIStateDb: vi.fn(() => Promise.resolve())
 }));
@@ -97,6 +100,38 @@ describe('storage/state', () => {
       vi.mocked(loadUIStateDb).mockImplementationOnce(load);
 
       await expect(loadUIState()).resolves.toEqual({ rowsPerPage: 25 });
+    });
+  });
+
+  describe('restoreState', () => {
+    const record = { createdAt: 1, id: 1, payload: '' };
+    const LDC_KEY = 'fm24-evaluator-ldc-v1'; // gitleaks:allow (localStorage key name, not a secret)
+    const MAPPINGS_KEY = 'fm24-evaluator-ldc-mappings-v1';
+
+    it('drops the web storage copies of current database rows', async () => {
+      vi.mocked(loadUIStateDb).mockResolvedValueOnce({ rowsPerPage: 100 });
+      vi.mocked(loadLdcSettingsDb).mockResolvedValueOnce({ enabled: true });
+      localStorage.setItem(STATE_KEY, '{}');
+      localStorage.setItem(LDC_KEY, '{}');
+      // No database row: this copy is the only one, so it stays.
+      localStorage.setItem(MAPPINGS_KEY, '{}');
+
+      await restoreState(record);
+
+      expect(restoreDbBackup).toHaveBeenCalledWith(record);
+      expect(localStorage.getItem(STATE_KEY)).toBeNull();
+      expect(localStorage.getItem(LDC_KEY)).toBeNull();
+      expect(localStorage.getItem(MAPPINGS_KEY)).toBe('{}');
+    });
+
+    it('keeps the copies when the restore fails', async () => {
+      vi.mocked(loadUIStateDb).mockResolvedValueOnce({ rowsPerPage: 100 });
+      vi.mocked(restoreDbBackup).mockRejectedValueOnce(new Error('broken'));
+      localStorage.setItem(STATE_KEY, '{}');
+
+      await expect(restoreState(record)).rejects.toThrow('broken');
+
+      expect(localStorage.getItem(STATE_KEY)).toBe('{}');
     });
   });
 

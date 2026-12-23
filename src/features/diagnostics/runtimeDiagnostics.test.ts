@@ -1,26 +1,190 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createDbBackup } from '@/storage/db';
+import { clearAllState, restoreState } from '@/storage/state';
+
 import {
+  applyServiceWorkerUpdate,
   buildDiagnosticsSnapshot,
   resetDiagnosticsStore,
+  restoreBackup,
   runHardReset,
   useDiagnosticsStore
 } from './runtimeDiagnostics';
 
+vi.mock('@/storage/db', () => ({
+  createDbBackup: vi.fn(),
+  getDbHealth: vi.fn(),
+  listDbBackups: vi.fn(() => Promise.resolve([])),
+  subscribeToDbEvents: vi.fn()
+}));
+vi.mock('@/storage/state', () => ({ clearAllState: vi.fn(), restoreState: vi.fn() }));
+
+function stubBrowser({ confirmed = true, onLine = true, serviceWorker = undefined as unknown }) {
+  const browser = {
+    alert: vi.fn(),
+    confirm: vi.fn(() => confirmed),
+    location: { reload: vi.fn() }
+  };
+  vi.stubGlobal('window', browser);
+  vi.stubGlobal('navigator', { onLine, serviceWorker });
+  return browser;
+}
+
+function stubRegistration(registration: object) {
+  stubBrowser({
+    serviceWorker: Object.assign(new EventTarget(), {
+      getRegistration: () => Promise.resolve(registration)
+    })
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+
 describe('runHardReset', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   it('asks with the caller-supplied message and changes nothing when declined', async () => {
-    const confirm = vi.fn(() => false);
-    const reload = vi.fn();
-    vi.stubGlobal('window', { confirm, location: { reload } });
+    const browser = stubBrowser({ confirmed: false });
 
     await runHardReset('Deletes the saved LDC mappings. Continue?');
 
-    expect(confirm).toHaveBeenCalledWith('Deletes the saved LDC mappings. Continue?');
-    expect(reload).not.toHaveBeenCalled();
+    expect(browser.confirm).toHaveBeenCalledWith('Deletes the saved LDC mappings. Continue?');
+    expect(clearAllState).not.toHaveBeenCalled();
+    expect(browser.location.reload).not.toHaveBeenCalled();
+  });
+
+  it('refuses offline, because the reload could not load the app again', async () => {
+    const browser = stubBrowser({ onLine: false });
+
+    await runHardReset('Continue?');
+
+    expect(browser.alert).toHaveBeenCalledWith('hard_reset_offline');
+    expect(clearAllState).not.toHaveBeenCalled();
+    expect(browser.location.reload).not.toHaveBeenCalled();
+  });
+
+  it('deletes the data and reloads without a message', async () => {
+    const browser = stubBrowser({});
+
+    await runHardReset('Continue?');
+
+    expect(clearAllState).toHaveBeenCalled();
+    expect(browser.alert).not.toHaveBeenCalled();
+    expect(browser.location.reload).toHaveBeenCalled();
+  });
+
+  it('tells the user when a delete step fails, then reloads', async () => {
+    const browser = stubBrowser({});
+    vi.mocked(clearAllState).mockRejectedValueOnce(new Error('blocked'));
+
+    await runHardReset('Continue?');
+
+    expect(browser.alert).toHaveBeenCalledWith('hard_reset_failed');
+    expect(browser.location.reload).toHaveBeenCalled();
+  });
+});
+
+describe('restoreBackup', () => {
+  const record = { createdAt: 0, id: 3, payload: '' };
+  const stored = { createdAt: 1, id: 4, payload: '' };
+
+  beforeEach(() => {
+    resetDiagnosticsStore();
+    vi.mocked(createDbBackup).mockResolvedValue(stored);
+  });
+
+  it('changes nothing when the confirmation is declined', async () => {
+    const browser = stubBrowser({ confirmed: false });
+
+    await restoreBackup(record);
+
+    expect(browser.confirm).toHaveBeenCalledWith('restore_backup_confirm');
+    expect(createDbBackup).not.toHaveBeenCalled();
+    expect(restoreState).not.toHaveBeenCalled();
+  });
+
+  it('saves the current data, restores, then reloads the page', async () => {
+    const browser = stubBrowser({});
+
+    await restoreBackup(record);
+
+    expect(createDbBackup).toHaveBeenCalledWith('backup_before_restore');
+    expect(vi.mocked(createDbBackup).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(restoreState).mock.invocationCallOrder[0] ?? 0
+    );
+    expect(restoreState).toHaveBeenCalledWith(record);
+    expect(browser.location.reload).toHaveBeenCalled();
+  });
+
+  it('does not restore when the current data cannot be saved', async () => {
+    const browser = stubBrowser({});
+    vi.mocked(createDbBackup).mockRejectedValueOnce(new Error('quota'));
+
+    await restoreBackup(record);
+
+    expect(restoreState).not.toHaveBeenCalled();
+    expect(browser.location.reload).not.toHaveBeenCalled();
+    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('quota');
+  });
+
+  it('keeps the page when the restore fails', async () => {
+    const browser = stubBrowser({});
+    vi.mocked(restoreState).mockRejectedValueOnce(new Error('broken'));
+
+    await restoreBackup(record);
+
+    expect(browser.location.reload).not.toHaveBeenCalled();
+    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('broken');
+  });
+});
+
+describe('applyServiceWorkerUpdate', () => {
+  beforeEach(() => {
+    resetDiagnosticsStore();
+  });
+
+  it('applies a downloaded update without asking the server', async () => {
+    const waiting = { postMessage: vi.fn() };
+    const update = vi.fn(() => Promise.reject(new TypeError('offline')));
+    stubRegistration({ update, waiting });
+
+    await expect(applyServiceWorkerUpdate()).resolves.toBe(true);
+
+    expect(update).not.toHaveBeenCalled();
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+  });
+
+  it('logs a failed update check', async () => {
+    stubRegistration({ update: () => Promise.reject(new TypeError('offline')), waiting: null });
+
+    await expect(applyServiceWorkerUpdate()).resolves.toBe(false);
+
+    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('sw_update_check_failed');
+  });
+
+  it('waits for an update that is still installing', async () => {
+    const worker = Object.assign(new EventTarget(), { state: 'installing' });
+    const waiting = { postMessage: vi.fn() };
+    const registration = { installing: worker, update: vi.fn(), waiting: null as unknown };
+    stubRegistration(registration);
+
+    const applied = applyServiceWorkerUpdate();
+    await vi.waitFor(() =>
+      expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('sw_update_downloading')
+    );
+    worker.state = 'installed';
+    registration.waiting = waiting;
+    worker.dispatchEvent(new Event('statechange'));
+
+    await expect(applied).resolves.toBe(true);
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
   });
 });
 

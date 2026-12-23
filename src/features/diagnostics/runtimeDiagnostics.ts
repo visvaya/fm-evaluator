@@ -1,16 +1,15 @@
 import { create } from 'zustand';
 
+import { t } from '@/i18n';
 import {
-  addAudit,
   createDbBackup,
   getDbHealth,
   listDbBackups,
-  restoreDbBackup,
   subscribeToDbEvents,
   type BackupRecord,
   type DbHealthReport
 } from '@/storage/db';
-import { clearAllState } from '@/storage/state';
+import { clearAllState, restoreState } from '@/storage/state';
 import { startWebVitalsSampler, type VitalName, type VitalSample } from '@/telemetry/webVitals';
 
 import { attachServiceWorkerLifecycle } from './serviceWorkerLifecycle';
@@ -454,14 +453,18 @@ export async function refreshBackupList() {
 
 export async function restoreBackup(record: BackupRecord) {
   if (useDiagnosticsStore.getState().tabRole !== 'primary') return;
+  const date = new Date(record.createdAt).toLocaleString('pl-PL');
+  if (!window.confirm(t('restore_backup_confirm', 'ui', { date }))) return;
   try {
+    // The restore overwrites the current data, so it is saved first.
+    await createDbBackup(t('backup_before_restore'));
     appendDiagnosticsLog(`Przywracam backup #${record.id}…`);
-    await restoreDbBackup(record);
-    appendDiagnosticsLog(`Przywrócono backup #${record.id}.`);
-    await refreshBackupList();
-    await refreshDbHealth(true);
+    await restoreState(record);
+    // The state in memory is older than the restored rows and the next save would write it back.
+    window.location.reload();
   } catch (error) {
     appendDiagnosticsLog(`Przywrócenie backupu nie powiodło się: ${error}`);
+    await refreshBackupList();
   }
 }
 
@@ -703,12 +706,29 @@ function registerServiceWorker() {
   });
 }
 
+function whenInstalled(worker: null | ServiceWorker): Promise<void> {
+  if (worker?.state !== 'installing') return Promise.resolve();
+  appendDiagnosticsLog(t('sw_update_downloading'));
+  return new Promise((resolve) => {
+    worker.addEventListener('statechange', () => resolve(), { once: true });
+  });
+}
+
 /** User action: activate a waiting service worker update and reload once it controls the page. */
 export async function applyServiceWorkerUpdate(): Promise<boolean> {
   if (!navigator.serviceWorker) return false;
   const registration = await navigator.serviceWorker.getRegistration();
   if (!registration) return false;
-  await registration.update();
+  // A downloaded update is applied as it is, also offline.
+  if (!registration.waiting) {
+    try {
+      await registration.update();
+    } catch (error) {
+      appendDiagnosticsLog(t('sw_update_check_failed', 'ui', { error: String(error) }));
+      return false;
+    }
+    await whenInstalled(registration.installing);
+  }
   const applied = attachServiceWorkerLifecycle({
     container: navigator.serviceWorker,
     registration,
@@ -729,12 +749,16 @@ export async function triggerRollback() {
 
 /** `confirmMessage` is the translated text that names everything the reset deletes. */
 export async function runHardReset(confirmMessage: string) {
+  // Offline the reload could not load the app again: its cache and worker would be gone.
+  if (navigator.onLine === false) {
+    window.alert(t('hard_reset_offline'));
+    return;
+  }
   const confirmed = window.confirm(confirmMessage);
   if (!confirmed) return;
 
   try {
     console.log('[HardReset] Starting reset sequence...');
-    await addAudit('hard_reset_triggered', { reason: 'user' }, 'warn');
 
     if (window.caches && caches.keys) {
       const keys = await caches.keys();
@@ -753,12 +777,12 @@ export async function runHardReset(confirmMessage: string) {
     }
 
     await clearAllState();
-    await addAudit('hard_reset_completed', {}, 'info');
 
     console.log('[HardReset] Reset completed successfully.');
   } catch (error) {
     console.error('[HardReset] Failed', error);
-    await addAudit('hard_reset_failed', { error: String(error) }, 'error');
+    // The audit log may be deleted or closed by now, so only an alert can report this.
+    window.alert(t('hard_reset_failed', 'ui', { error: String(error) }));
   } finally {
     window.location.reload();
   }
