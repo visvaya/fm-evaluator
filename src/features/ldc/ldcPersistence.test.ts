@@ -57,7 +57,29 @@ describe('loadPersistedLdcSettings', () => {
     await expect(loadPersistedLdcSettings(onUnreadable)).resolves.toBeNull();
 
     expect(setItem).toHaveBeenCalledWith('fm-evaluator-ldc-unreadable', JSON.stringify(stored));
-    expect(onUnreadable).toHaveBeenCalled();
+    expect(onUnreadable).toHaveBeenCalledWith(true);
+  });
+  it('does not claim a copy that could not be stored', async () => {
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce({ alphaBasket: 12, leagues: [] });
+    vi.stubGlobal('localStorage', {
+      setItem: () => {
+        throw new Error('quota');
+      }
+    });
+    const onUnreadable = vi.fn();
+
+    await loadPersistedLdcSettings(onUnreadable);
+
+    expect(onUnreadable).toHaveBeenCalledWith(false);
+  });
+  it('rounds stars that are off the half step instead of rejecting the settings', async () => {
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce({
+      leagues: [{ name: 'A', nation: '', rank: 1, stars: 3.3 }]
+    });
+
+    const payload = await loadPersistedLdcSettings();
+
+    expect(payload?.leagues[0]?.stars).toBe(3.5);
   });
   it('tells the user when the settings could not be saved', async () => {
     vi.mocked(saveLdcStoredSettings).mockResolvedValueOnce(false);

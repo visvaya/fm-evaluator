@@ -269,4 +269,15 @@ describe('useLdcStore', () => {
     useLdcStore.getState().redo();
     expect(useLdcStore.getState().settings.groupBy).toBe('nation');
   });
+
+  it('keeps the sort order through undo and redo', async () => {
+    await useLdcStore.getState().syncFromLegacy();
+    useLdcStore.getState().setModel('simple');
+    useLdcStore.getState().setSortColumn('name');
+
+    useLdcStore.getState().undo();
+    expect(useLdcStore.getState().settings.sortColumn).toBe('name');
+    useLdcStore.getState().redo();
+    expect(useLdcStore.getState().settings.sortColumn).toBe('name');
+  });
 });

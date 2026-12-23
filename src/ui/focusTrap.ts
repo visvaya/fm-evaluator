@@ -43,6 +43,11 @@ interface TrapState {
 
 const activeTraps = new Map<HTMLElement, TrapState>();
 
+/** Dialogs stack: only the one opened last reacts to keys. */
+export function isTopTrap(container: HTMLElement): boolean {
+  return [...activeTraps.keys()].at(-1) === container;
+}
+
 export function createFocusTrap(container: HTMLElement, options: FocusTrapOptions = {}): FocusTrap {
   const defaultOptions: FocusTrapOptions = {
     escapeDeactivates: true,
@@ -64,8 +69,7 @@ export function createFocusTrap(container: HTMLElement, options: FocusTrapOption
     previouslyFocused: null
   };
 
-  // Dialogs stack: only the one opened last reacts.
-  const isCovered = () => [...activeTraps.keys()].at(-1) !== container;
+  const isCovered = () => !isTopTrap(container);
 
   function handleKeyDown(event: KeyboardEvent): void {
     if (state.paused || isCovered()) return;

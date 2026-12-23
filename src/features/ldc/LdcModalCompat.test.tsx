@@ -37,6 +37,35 @@ const getInput = (selector: string): HTMLInputElement => {
   return input;
 };
 
+const pressUndo = () => {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, key: 'z' }));
+  });
+};
+
+const click = (selector: string) => {
+  act(() => document.querySelector<HTMLElement>(selector)?.click());
+};
+
+const typeInto = (input: HTMLInputElement, text: string) => {
+  // Set past React's own value tracker, so that the input event counts as typing.
+  act(() => {
+    Reflect.set(HTMLInputElement.prototype, 'value', text, input);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+
+/** The edit session starts on a timer. */
+const renderInSession = async (root: Root) => {
+  useLdcStore.setState({ sessionBaseline: null });
+  act(() => {
+    root.render(<LdcModalCompat />);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  });
+};
+
 describe('LdcModalCompat', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -87,8 +116,6 @@ describe('LdcModalCompat', () => {
           leagues: [],
           mappings: {},
           model: 'basket',
-          sortColumn: 'rank',
-          sortDirection: 'asc',
           timestamp: Date.now()
         }
       ],
@@ -558,8 +585,6 @@ describe('LdcModalCompat', () => {
           ],
           mappings: {},
           model: 'basket',
-          sortColumn: 'rank',
-          sortDirection: 'asc',
           timestamp: Date.now() - 1
         },
         {
@@ -581,8 +606,6 @@ describe('LdcModalCompat', () => {
           ],
           mappings: {},
           model: 'basket',
-          sortColumn: 'rank',
-          sortDirection: 'asc',
           timestamp: Date.now()
         }
       ],
@@ -719,5 +742,44 @@ describe('LdcModalCompat', () => {
     leave();
 
     expect(input.value).toBe('Premier League');
+  });
+
+  it('keeps a mappings filter inside the dialog, where Escape closes it first', () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    click('#ldc-manage-mappings-btn');
+    click('button[aria-label="Filtruj kolumnę Liga źródłowa"]');
+
+    const panel = container.querySelector('#ldc-mappings-modal');
+    expect(panel?.contains(document.querySelector('#ldc-mappings-filter-source'))).toBe(true);
+
+    pressEscape();
+
+    expect(document.querySelector('#ldc-mappings-filter-source')).toBeNull();
+    expect(container.querySelector('#ldc-mappings-modal')).not.toBeNull();
+  });
+
+  it('drops a value still being typed when Escape cancels', async () => {
+    await renderInSession(root);
+    const alpha = getInput('#ldc-alpha-basket');
+    act(() => alpha.focus());
+    typeInto(alpha, '3');
+
+    pressEscape();
+    act(() => alpha.blur());
+
+    expect(ldcSettings.alphaBasket).toBe(1.7);
+  });
+
+  it('leaves the session alone on Ctrl+Z while a dialog lies on top', async () => {
+    await renderInSession(root);
+    click('#ldc-enabled');
+    click('#ldc-manage-mappings-btn');
+    act(() => document.querySelector<HTMLElement>(':focus')?.blur());
+
+    pressUndo();
+
+    expect(useLdcStore.getState().settings.enabled).toBe(true);
   });
 });

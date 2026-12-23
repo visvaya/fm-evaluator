@@ -8,7 +8,11 @@ import {
 } from '@/ldcStorage';
 import { showAlertModal } from '@/ui/ldcModalHelpers';
 
-import { formatLdcValidationError, parseLdcSettingsPayload } from './ldcValidation';
+import {
+  formatLdcValidationError,
+  normalizeLdcStars,
+  parseLdcSettingsPayload
+} from './ldcValidation';
 
 import type { LDCModel, LdcSortColumn, LeagueData, LegacyLeagueMappings } from '@/config/ldcConfig';
 
@@ -54,24 +58,49 @@ function auditPersistenceError(type: 'load' | 'save', error: unknown) {
 }
 
 // The next save overwrites what could not be read, so a copy stays behind.
-function keepUnreadableCopy(payload: unknown) {
+function keepUnreadableCopy(payload: unknown): boolean {
   try {
     const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
     localStorage.setItem(UNREADABLE_LDC_STORAGE_KEY, text);
+    return true;
   } catch (error) {
     auditPersistenceError('save', error);
+    return false;
   }
+}
+
+// Stars off the half step were once accepted; they must not reject all the settings.
+function repairStars(payload: unknown): unknown {
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    !('leagues' in payload) ||
+    !Array.isArray(payload.leagues)
+  ) {
+    return payload;
+  }
+
+  return {
+    ...payload,
+    leagues: payload.leagues.map((league: unknown) =>
+      typeof league === 'object' &&
+      league !== null &&
+      'stars' in league &&
+      typeof league.stars === 'number'
+        ? { ...league, stars: normalizeLdcStars(league.stars) }
+        : league
+    )
+  };
 }
 
 function validatePersistedPayload(
   payload: unknown,
-  onUnreadable?: () => void
+  onUnreadable?: (isCopied: boolean) => void
 ): null | PersistedLdcSettingsPayload {
-  const result = parseLdcSettingsPayload(payload);
+  const result = parseLdcSettingsPayload(repairStars(payload));
   if (!result.success) {
     auditPersistenceError('load', formatLdcValidationError(result.error));
-    keepUnreadableCopy(payload);
-    onUnreadable?.();
+    onUnreadable?.(keepUnreadableCopy(payload));
     return null;
   }
 
@@ -96,7 +125,7 @@ function validatePersistedPayload(
 }
 
 export async function loadPersistedLdcSettings(
-  onUnreadable?: () => void
+  onUnreadable?: (isCopied: boolean) => void
 ): Promise<null | PersistedLdcSettingsPayload> {
   const stored = await loadLdcStoredSettings();
   return stored ? validatePersistedPayload(stored, onUnreadable) : null;

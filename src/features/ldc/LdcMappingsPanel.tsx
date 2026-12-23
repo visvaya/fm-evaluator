@@ -226,7 +226,15 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
     onRequestClose();
   };
 
-  const [, dialogRef] = useDialogFocusTrap(requestClose, isOpen);
+  // Escape closes the filter popover first.
+  const [dialog, dialogRef] = useDialogFocusTrap(() => {
+    if (filterPopoverState) {
+      setFilterPopoverState(null);
+      return;
+    }
+
+    requestClose();
+  }, isOpen);
 
   if (!isOpen) {
     return null;
@@ -583,8 +591,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
           />
         )}
 
-        {filterPopoverState ? (
+        {dialog && filterPopoverState ? (
           <LdcMappingColumnFilterPopover
+            container={dialog}
             countries={availableCountries}
             filters={filters}
             onClose={() => {

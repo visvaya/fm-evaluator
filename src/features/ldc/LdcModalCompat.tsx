@@ -15,6 +15,7 @@ import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { isTopTrap } from '@/ui/focusTrap';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { applyLdcChangesAction, calculateLDC, resetLdcSettingsAction } from '@/ui/ldcModal';
 import { loadDefaultLeaguesAction } from '@/ui/ldcModalBindings';
@@ -44,7 +45,7 @@ export function LdcModalCompat() {
     beginEditSession,
     cancelEditSession,
     historyIndex,
-    hasUnreadableSettings,
+    unreadableSettingsKey,
     historyStack,
     hydrateFromPersistence,
     isHydrated,
@@ -172,6 +173,39 @@ export function LdcModalCompat() {
     });
   }, []);
 
+  // Text that picked no league must not read as the base league in use.
+  const closeBaseLeagueDropdown = () => {
+    setBaseLeagueDraft(null);
+    setIsBaseLeagueDropdownOpen(false);
+  };
+
+  const handleCancel = () => {
+    // A field commits on blur: that has to happen before the draft is rolled back.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    closeBaseLeagueDropdown();
+    closeLdc();
+    void cancelEditSession();
+  };
+
+  // Escape closes what lies on top: a menu first, then the whole session like "Anuluj".
+  const handleEscape = () => {
+    if (isImportMenuOpen) {
+      setIsImportMenuOpen(false);
+      return;
+    }
+
+    if (isBaseLeagueDropdownOpen) {
+      closeBaseLeagueDropdown();
+      return;
+    }
+
+    handleCancel();
+  };
+
+  const [dialog, setDialog] = useDialogFocusTrap(handleEscape, isLdcOpen);
+
   useEffect(() => {
     if (!isLdcOpen) {
       return undefined;
@@ -179,6 +213,11 @@ export function LdcModalCompat() {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (isTextEntryTarget(document.activeElement) || !(event.ctrlKey || event.metaKey)) {
+        return;
+      }
+
+      // A dialog on top of this one must not undo the session behind it.
+      if (dialog && !isTopTrap(dialog)) {
         return;
       }
 
@@ -198,22 +237,10 @@ export function LdcModalCompat() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLdcOpen, redo, undo]);
+  }, [dialog, isLdcOpen, redo, undo]);
 
   const handleModelChange = (model: 'basket' | 'simple') => {
     setModel(model);
-  };
-
-  // Text that picked no league must not read as the base league in use.
-  const closeBaseLeagueDropdown = () => {
-    setBaseLeagueDraft(null);
-    setIsBaseLeagueDropdownOpen(false);
-  };
-
-  const handleCancel = () => {
-    closeBaseLeagueDropdown();
-    closeLdc();
-    void cancelEditSession();
   };
 
   const importExportActions = {
@@ -226,22 +253,6 @@ export function LdcModalCompat() {
       void syncFromLegacy();
     }
   };
-  // Escape closes what lies on top: a menu first, then the whole session like "Anuluj".
-  const handleEscape = () => {
-    if (isImportMenuOpen) {
-      setIsImportMenuOpen(false);
-      return;
-    }
-
-    if (isBaseLeagueDropdownOpen) {
-      closeBaseLeagueDropdown();
-      return;
-    }
-
-    handleCancel();
-  };
-  const [dialog, setDialog] = useDialogFocusTrap(handleEscape, isLdcOpen);
-
   const baseLeagueMatches = useMemo(() => {
     const query = baseLeagueQuery.trim().toLowerCase();
     if (!query) {
@@ -409,12 +420,12 @@ export function LdcModalCompat() {
 
         {/* Scrollable content */}
         <div className="custom-scroll flex-1 space-y-3 overflow-y-auto p-4">
-          {hasUnreadableSettings ? (
+          {unreadableSettingsKey ? (
             <p
               className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800"
               role="alert"
             >
-              {t('ldc_unreadable_settings')}
+              {t(unreadableSettingsKey)}
             </p>
           ) : null}
 
