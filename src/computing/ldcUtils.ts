@@ -274,7 +274,8 @@ export function fuzzyMatchLeague(
   country: string,
   ldcLeagues: LeagueData[]
 ): FuzzyMatchResult | null {
-  const countryLeagues = ldcLeagues.filter((l) => l.nation === country);
+  // An unknown country leaves the choice of candidates to the caller.
+  const countryLeagues = country ? ldcLeagues.filter((l) => l.nation === country) : ldcLeagues;
   if (countryLeagues.length === 0) return null;
 
   let bestMatch: LeagueData | null = null;
