@@ -1,5 +1,5 @@
 {
-  "total": 614,
+  "total": 613,
   "byCode": {
     "TS18046": 1,
     "TS18047": 41,
@@ -12,7 +12,7 @@
     "TS2379": 4,
     "TS2412": 1,
     "TS2531": 1,
-    "TS2532": 151,
+    "TS2532": 150,
     "TS2533": 7,
     "TS2538": 8,
     "TS2564": 8,
@@ -71,7 +71,7 @@
     "src/export/deterministicExport.ts": 4,
     "src/features/diagnostics/runtimeDiagnostics.test.ts": 2,
     "src/features/diagnostics/runtimeDiagnostics.ts": 3,
-    "src/features/ldc/LdcLeaguesSection.tsx": 5,
+    "src/features/ldc/LdcLeaguesSection.tsx": 4,
     "src/features/ldc/LdcMappingFilters.tsx": 1,
     "src/features/ldc/LdcMappingTargetPicker.tsx": 3,
     "src/features/ldc/LdcMappingsPanel.tsx": 6,

@@ -25,9 +25,11 @@ import {
 } from './ldcRepairs';
 import { buildLdcLeagueRows } from './ldcTableModel';
 import { normalizeLdcStars } from './ldcValidation';
+import { parseRank, placeAtRanks } from './placeAtRanks';
 import { useLdcStore } from './useLdcStore';
 
 import type { LdcIssue } from './ldcIssues';
+import type { LeagueData } from '@/config/ldcConfig';
 
 const VIRTUALIZATION_THRESHOLD = 120;
 const ROW_ESTIMATE = 44;
@@ -132,6 +134,16 @@ function getLeagueIndexById(leagueId: string) {
   return ldcSettings.leagues.findIndex((league) => league.id === leagueId);
 }
 
+/** Moves the leagues to consecutive places from the rank; the caller renumbers the list. */
+function moveLeaguesToRank(leagueIds: readonly string[], rank: number) {
+  const moving = new Set(leagueIds);
+  const isMoving = (league: LeagueData) => moving.has(league.id ?? '');
+  ldcSettings.leagues = placeAtRanks(
+    ldcSettings.leagues.filter((league) => !isMoving(league)),
+    ldcSettings.leagues.filter(isMoving).map((league) => ({ ...league, rank }))
+  );
+}
+
 function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValue: string) {
   const leagueIndex = getLeagueIndexById(leagueId);
   if (leagueIndex === -1) {
@@ -141,14 +153,13 @@ function commitLeagueField(leagueId: string, field: LeagueEditableField, rawValu
   const trimmedValue = rawValue.trim();
 
   if (field === 'rank') {
-    const nextRank = Number.parseInt(trimmedValue, 10);
-    if (Number.isNaN(nextRank) || nextRank < 1) {
+    const nextRank = parseRank(trimmedValue);
+    if (nextRank === null) {
       return;
     }
 
     commitLeagueMutation(() => {
-      ldcSettings.leagues[leagueIndex].rank = nextRank;
-      ldcSettings.leagues = ldcSettings.leagues.toSorted((left, right) => left.rank - right.rank);
+      moveLeaguesToRank([leagueId], nextRank);
     });
     return;
   }
@@ -500,24 +511,14 @@ export function LdcLeaguesSection() {
       return;
     }
 
-    const rankValue = Number.parseInt(response, 10);
-    if (Number.isNaN(rankValue) || rankValue < 1) {
+    const rankValue = parseRank(response);
+    if (rankValue === null) {
       showAlertModal('Nieprawidłowa wartość', 'Nieprawidłowa wartość ranku (minimum 1).');
       return;
     }
 
     commitLeagueMutation(() => {
-      const selected = new Set(selectedLeagueIds);
-      ldcSettings.leagues = ldcSettings.leagues
-        .map((league) =>
-          selected.has(league.id ?? '')
-            ? {
-                ...league,
-                rank: rankValue
-              }
-            : league
-        )
-        .toSorted((left, right) => left.rank - right.rank);
+      moveLeaguesToRank(selectedLeagueIds, rankValue);
     });
   };
 

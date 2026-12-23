@@ -12,6 +12,7 @@ import {
   type MissingLeagueCandidate,
   type MissingLeagueCountryGroup
 } from '../features/ldc/missingLeaguesModel';
+import { placeAtRanks } from '../features/ldc/placeAtRanks';
 import { useLdcMissingStore } from '../features/ldc/useLdcMissingStore';
 import { useLdcStore } from '../features/ldc/useLdcStore';
 
@@ -26,8 +27,9 @@ interface NewLeague {
 
 /** Adds leagues with a mapping each, as a single undo step. */
 export function addLeagues(leagues: readonly NewLeague[]): void {
-  leagues.forEach(({ name, nation, rank, stars }) => {
-    ldcSettings.leagues.push({
+  ldcSettings.leagues = placeAtRanks(
+    ldcSettings.leagues,
+    leagues.map(({ name, nation, rank, stars }) => ({
       inputScore: 0,
       ldcRaw: 0,
       multiplier: 1,
@@ -35,8 +37,8 @@ export function addLeagues(leagues: readonly NewLeague[]): void {
       nation,
       rank,
       stars: ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null
-    });
-  });
+    }))
+  );
   ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
   calculateLDC();
   leagues.forEach(({ name, nation }) => {

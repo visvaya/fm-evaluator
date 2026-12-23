@@ -50,6 +50,7 @@ const LeagueRow = memo(function LeagueRow({
   showLdcRaw: boolean;
 }) {
   const [resetCount, setResetCount] = useState(0);
+  const [rankResets, setRankResets] = useState(0);
   // Remounts the uncontrolled fields, so that they show the stored values again.
   const resetFields = () => setResetCount((count) => count + 1);
 
@@ -79,10 +80,14 @@ const LeagueRow = memo(function LeagueRow({
           data-league-index={String(row.originalIndex)}
           data-row-id={row.rowId}
           defaultValue={String(row.league.rank)}
-          key={`rank-${row.league.rank}`}
+          key={`rank-${row.league.rank}-${rankResets}`}
           min="1"
           onBlur={(event) => {
             onCommitField(row.rowId, 'rank', event.target.value);
+            // A rejected or clamped rank leaves the stored one, so only this counter clears the text.
+            if (event.target.value !== String(row.league.rank)) {
+              setRankResets((count) => count + 1);
+            }
           }}
           title="Pozycja ligi na liście. Niższy = lepsza liga"
           type="number"
