@@ -109,4 +109,23 @@ describe('parse dialogs', () => {
 
     await expect(load('skipped.html')).resolves.toMatchObject({ rowCount: 1 });
   });
+
+  it('asks once when the answer applies to all files of the batch', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.5);
+    modal.resolve({ applyToAll: true, decimalSeparator: '.' });
+    await load('one.html');
+    await load('two.html');
+
+    expect(modal.show).toHaveBeenCalledTimes(1);
+    expect(processor.fileStack).toHaveLength(2);
+  });
+
+  it('drops the guessed columns when the header dialog is cancelled', async () => {
+    const modal = stubModal('HeaderMappingModal');
+    modal.resolve(null);
+    await load('header.html', HTML.replace('Pace', 'Unknown column'));
+
+    expect(processor.fileStack).toMatchObject([{ columnMap: { 0: 'basic_uid', 1: 'basic_name' } }]);
+  });
 });
