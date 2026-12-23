@@ -54,6 +54,12 @@ describe('useSettingsStore', () => {
   });
 
   describe('initFromLoaded', () => {
+    it('replaces a stored percentile that is not a number', () => {
+      useSettingsStore.getState().initFromLoaded({ percentile: Number.NaN });
+
+      expect(useSettingsStore.getState().settings.percentile).toBe(95);
+    });
+
     it('merges loaded partial into current settings', () => {
       useSettingsStore.getState().initFromLoaded({ percentile: 75, normalizeTotal: true });
       const settings = useSettingsStore.getState().settings;
