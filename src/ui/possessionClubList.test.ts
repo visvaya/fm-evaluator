@@ -64,6 +64,19 @@ describe('possessionClubList', () => {
       expect(content).toContain('Lech');
     });
 
+    it('lists the clubs of the import, not only of the current ranking', () => {
+      setPlayerRuntimeRows([{ Club: 'Legia' }, { Klub: 'Lech' }, { basic_club: 'Warta' }]);
+      useTableStore.setState({
+        analysisReady: true,
+        data: [{ club: 'Legia', name: 'Player', statScore: 0, totalScore: 0, uid: '1' }]
+      });
+      renderPossessionClubList('');
+      const content = document.querySelector('#possession-club-list')?.textContent ?? '';
+      expect(content).toContain('Legia');
+      expect(content).toContain('Lech');
+      expect(content).toContain('Warta');
+    });
+
     it('shows possession badge when club has saved value', () => {
       const proc = makeProcessor();
       proc.setTeamPossession('Legia', 60);

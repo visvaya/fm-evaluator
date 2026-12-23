@@ -6,6 +6,8 @@ import { t as i18nT, getCurrentLanguage } from '../lib/i18nBridge';
 import { useTableStore } from '../store/useTableStore';
 
 const UI_MESSAGE_FALLBACKS = {
+  analysis_zero_rows_fallback:
+    'Imported {count} player rows. Analysis for {position} returned 0 rows, so the imported table is shown.',
   analysis_failed: 'Analysis failed.',
   analysis_in_progress: 'Analyzing {position} with {engine}...',
   analysis_rendered_rows: 'Rendered {count} player rows.',
@@ -40,8 +42,6 @@ export const useDataBoundary = () => {
     importStatus,
     isAnalyzing,
     setAnalyzing,
-    setData,
-    setFilteredData,
     setImportStatus
   } = useTableStore();
   const processingPlural = getCurrentLanguage() === 'pl' ? 'ów' : 's';
@@ -61,14 +61,19 @@ export const useDataBoundary = () => {
       });
 
       try {
-        const results = runImportedAnalysis(engine, position);
-        setData(results);
-        setFilteredData(results);
+        const { length } = runImportedAnalysis(engine, position);
         setImportStatus({
           canRetry: false,
           details: [],
-          kind: 'success',
-          message: t('analysis_rendered_rows', { count: results.length })
+          ...(length > 0
+            ? { kind: 'success', message: t('analysis_rendered_rows', { count: length }) }
+            : {
+                kind: 'info',
+                message: t('analysis_zero_rows_fallback', {
+                  count: useTableStore.getState().data.length,
+                  position
+                })
+              })
         });
       } catch (error) {
         console.error('[DataBoundary] Analysis failed:', error);
@@ -82,7 +87,7 @@ export const useDataBoundary = () => {
         setAnalyzing(false);
       }
     },
-    [bootstrap.ready, setAnalyzing, setData, setFilteredData, setImportStatus]
+    [bootstrap.ready, setAnalyzing, setImportStatus]
   );
 
   const processFiles = useCallback(

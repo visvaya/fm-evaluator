@@ -338,7 +338,8 @@ function renderCellContent(c: Column, p: Player, isBestModeActive = false): stri
   switch (c.id) {
     case 'attrScore': {
       if (isBestMode) {
-        const roleStr = p.bestRole?.attrRole || p.bestRole?.role || '';
+        // The score is that of the first role in `role` (the primary one).
+        const roleStr = p.bestRole?.role?.split('/')[0] ?? '';
         return renderScoreWithRole(p.attrScore, roleStr);
       }
       return renderBar(p.attrScore, p.shouldItalicizeAttrScore);
@@ -471,7 +472,8 @@ function renderCellContent(c: Column, p: Player, isBestModeActive = false): stri
 
     case 'statScore': {
       if (isBestMode) {
-        const roleStr = p.bestRole?.statRole || p.bestRole?.role || '';
+        // The score is that of the first role in `role` (the primary one).
+        const roleStr = p.bestRole?.role?.split('/')[0] ?? '';
         return renderScoreWithRole(p.statScore, roleStr);
       }
       return renderBar(p.statScore, p.shouldItalicizeStatScore);

@@ -36,4 +36,27 @@ describe('SettingsShell', () => {
       root.unmount();
     });
   });
+
+  it('keeps the minutes threshold automatic when the user saves without typing one', async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    useSettingsStore.setState({ settings: { ...defaultSettings } });
+    useSettingsStore.getState().applySettings({ adaptiveMinMins: 150 });
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    act(() => {
+      root.render(<SettingsShell />);
+    });
+    const input = container.querySelector<HTMLInputElement>('#setting-min-minutes');
+    expect(input?.value).toBe('');
+    expect(input?.placeholder).toBe('150');
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('#save-settings')?.click();
+    });
+
+    expect(useSettingsStore.getState().settings.minMins).toBeNull();
+    act(() => {
+      root.unmount();
+    });
+  });
 });

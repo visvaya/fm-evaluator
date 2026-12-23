@@ -1,11 +1,14 @@
+import { resolveTotalScore } from './scorePostProcessing';
+
 import type { ScoreEntry } from './calculateScoresForAllRoles';
 
 const SCORE_EPSILON = 0.001;
-const DEFAULT_ROLE = 'DC';
 
 export interface BestRoleDetails {
   attrRole: string;
   attrScore: number;
+  /** All scores of the first role in `role`, the one the player is described by. */
+  primaryRoleScore: ScoreEntry;
   role: string;
   statRole: string;
   statScore: number;
@@ -66,13 +69,7 @@ function collectGlobalScoreEntries(roleScoresMap: Map<any, ScoreEntry[]>) {
 
   for (const [uid, scores] of roleScoresMap.entries()) {
     for (const score of scores) {
-      allScoresArray.push({
-        attrScore: score.attrScore,
-        role: score.role,
-        statScore: score.statScore,
-        totalScore: score.totalScore,
-        uid
-      });
+      allScoresArray.push({ ...score, uid });
     }
   }
 
@@ -126,10 +123,6 @@ function normalizeValue(value: number, min: number, max: number) {
   return value;
 }
 
-function combineNormalizedScores(attrScore: number, statScore: number) {
-  return (attrScore + statScore) / 2;
-}
-
 function applyNormalizedScores({
   bounds,
   normalizeAttr,
@@ -156,7 +149,7 @@ function applyNormalizedScores({
   if (normalizeTotal) {
     nextTotalScore = normalizeValue(score.totalScore, bounds.total.min, bounds.total.max);
   } else if (normalizeStat || normalizeAttr) {
-    nextTotalScore = combineNormalizedScores(nextAttrScore, nextStatScore);
+    nextTotalScore = resolveTotalScore(nextAttrScore, nextStatScore, score.hasAttr, score.hasStat);
   }
 
   const playerScores = roleScoresMap.get(score.uid);
@@ -184,10 +177,7 @@ export function normalizeRoleScoresMap({
 
   // Group by role so each role is normalized independently – the best player
   // in each role reaches 20.0 rather than being penalized by a different role's max.
-  const scoresByRole = new Map<string, GlobalScoreEntry[]>();
-  for (const entry of collectGlobalScoreEntries(roleScoresMap)) {
-    scoresByRole.set(entry.role, [...(scoresByRole.get(entry.role) ?? []), entry]);
-  }
+  const scoresByRole = Map.groupBy(collectGlobalScoreEntries(roleScoresMap), (entry) => entry.role);
 
   for (const roleScores of scoresByRole.values()) {
     const bounds = collectScoreBounds({
@@ -220,12 +210,17 @@ export function buildPlayerBestRoleDetails(roleScoresMap: Map<any, ScoreEntry[]>
     }
 
     const bestTotal = collectTiedRoles(scores, 'totalScore');
+    const primaryRole = bestTotal.roleNames.split('/')[0];
+    const primaryRoleScore = scores.find((score) => score.role === primaryRole);
+    // Always found: the name comes from these scores.
+    if (!primaryRoleScore) continue;
     const bestStat = collectTiedRoles(scores, 'statScore');
     const bestAttr = collectTiedRoles(scores, 'attrScore');
 
     playerBestRoles.set(uid, {
       attrRole: bestAttr.roleNames,
       attrScore: bestAttr.score,
+      primaryRoleScore,
       role: bestTotal.roleNames,
       statRole: bestStat.roleNames,
       statScore: bestStat.score,
@@ -235,23 +230,4 @@ export function buildPlayerBestRoleDetails(roleScoresMap: Map<any, ScoreEntry[]>
   }
 
   return playerBestRoles;
-}
-
-export function inferMostCommonPrimaryRole(playerBestRoles: Map<any, BestRoleDetails>) {
-  const roleCounts = new Map<string, number>();
-  let mostCommonRole = DEFAULT_ROLE;
-  let maxCount = 0;
-
-  for (const bestRole of playerBestRoles.values()) {
-    const primaryRole = bestRole.role.split('/')[0];
-    const nextCount = (roleCounts.get(primaryRole) || 0) + 1;
-    roleCounts.set(primaryRole, nextCount);
-
-    if (nextCount > maxCount) {
-      maxCount = nextCount;
-      mostCommonRole = primaryRole;
-    }
-  }
-
-  return mostCommonRole;
 }

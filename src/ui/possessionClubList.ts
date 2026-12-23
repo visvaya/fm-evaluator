@@ -1,5 +1,5 @@
 import { legacyClubActionAttrs } from '@/features/legacyRuntime/legacyActionAttributes';
-import { getActivePlayerRows } from '@/lib/playerRowsRuntime';
+import { getPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 
 import { collator } from '../config/columns';
 import { getProcessor } from '../lib/processorBridge';
@@ -25,7 +25,8 @@ export function renderPossessionClubList(filterText = ''): void {
     listContainer.textContent = 'Brak danych. Wgraj plik HTML.';
     return;
   }
-  const source = getActivePlayerRows();
+  // The import, not the ranking: a single-role ranking leaves whole clubs out.
+  const source = getPlayerRuntimeRows();
   if (source.length === 0) {
     listContainer.textContent = 'Brak danych. Wgraj plik HTML.';
     return;
@@ -33,7 +34,8 @@ export function renderPossessionClubList(filterText = ''): void {
 
   const clubsSet = new Set<string>();
   source.forEach((p) => {
-    const club = p.club || p.Club;
+    const { basic_club: basicClub, Club, club: rowClub, Klub } = p;
+    const club: unknown = rowClub || basicClub || Club || Klub;
     if (club && typeof club === 'string') clubsSet.add(club);
   });
 

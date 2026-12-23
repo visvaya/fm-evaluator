@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeStatScore } from './computeStatScore';
+import { POSITION_FILTERS, STATS_CONFIG } from '../config/scoreConfig';
+
+import { computeStatScore, isSkippedStat } from './computeStatScore';
 
 import type { StatDistribution } from './computeStatScore';
 
@@ -93,16 +95,28 @@ describe('computeStatScore – normal path', () => {
     expect(sD[0].score).toBeCloseTo(15);
   });
 
-  it('counts missing stats and treats them as 0', () => {
-    const player = { ...BASE_PLAYER, Gls: null };
-    const { missingStatCount, sD } = computeStatScore(
-      player,
-      ['Gls'],
+  it('leaves a missing stat out and renormalizes the remaining weights', () => {
+    const { missingStatCount, sD, sScore, totalStatWeight } = computeStatScore(
+      { ...BASE_PLAYER, 'Gls/90': null },
+      ['Gls', 'Gls/90'],
       { isLow: false, position: 'ST', statDist: DIST_FLAT },
       cleanValue
     );
     expect(missingStatCount).toBe(1);
-    expect(sD[0].val).toBe('-');
+    expect(sD[1]).toMatchObject({ score: null, val: '-' });
+    expect(sScore).toBe(sD[0].score);
+    expect(totalStatWeight).toBeCloseTo(1.5);
+  });
+
+  it('gives no stat score when more than half of the weight is missing', () => {
+    const { sScore, totalStatWeight } = computeStatScore(
+      { ...BASE_PLAYER, Gls: null },
+      ['Gls', 'Gls/90'],
+      { isLow: false, position: 'ST', statDist: DIST_FLAT },
+      cleanValue
+    );
+    expect(sScore).toBe(0);
+    expect(totalStatWeight).toBe(0);
   });
 
   it('uses p50/range for GK Pas %', () => {
@@ -126,27 +140,6 @@ describe('computeStatScore – normal path', () => {
       cleanValue
     );
     expect(sD[0].score).toBeCloseTo(11);
-  });
-
-  it('marks skipped stats with score 0 and still adds weight', () => {
-    // ZERO_SKIPPABLE_STATS: xGP/90 is skipped when totalSaves=0
-    const player = { ...BASE_PLAYER, 'xGP/90': 0, Svh: 0, Svt: 0, Svp: 0 };
-    const { sD, sScore } = computeStatScore(
-      player,
-      ['xGP/90'],
-      { isLow: false, position: 'GK', statDist: DIST_FLAT },
-      cleanValue
-    );
-    // xGP/90 is in SKIPPABLE_STATS for GK and totalSaves=0 → should be skipped
-    // Alternatively it may be in ZERO_SKIPPABLE_STATS - check via skipped field
-    const entry = sD[0];
-    if (entry.skipped) {
-      expect(entry.score).toBe(0);
-      expect(sScore).toBe(0);
-    } else {
-      // stat not skippable in this config – just passes
-      expect(entry.score).toBeGreaterThanOrEqual(0);
-    }
   });
 
   it('returns totalStatWeight summing all weights', () => {
@@ -185,34 +178,88 @@ describe('computeStatScore – normal path', () => {
   });
 });
 
-describe('detectSourceZero (via computeStatScore)', () => {
-  it('skips Asts/90 when xA/90 is 0', () => {
-    const player = { ...BASE_PLAYER, 'Asts/90': 0, 'xA/90': 0 };
-    const { sD } = computeStatScore(
-      player,
-      ['Asts/90'],
-      {
-        isLow: false,
-        position: 'MC',
-        statDist: { 'Asts/90': { iqr: 0.1, median: 0.1, p50: 0.1, range: 0.2 } }
-      },
-      cleanValue
-    );
-    expect(sD[0].skipped).toBe(true);
+function scoredAndSkipped(stat: string, player: Record<string, unknown>) {
+  const { sD } = computeStatScore(
+    player,
+    [stat],
+    { isLow: false, position: 'MC', statDist: {} },
+    cleanValue
+  );
+  return sD.map(({ score, skipped }) => ({ scored: score !== null, skipped }));
+}
+
+describe('zero values', () => {
+  it('scores a zero count', () => {
+    expect(scoredAndSkipped('CCC/90', { CCC: 0, 'CCC/90': 0 })).toEqual([
+      { scored: true, skipped: false }
+    ]);
   });
 
-  it('does not skip Asts/90 when xA/90 > 0', () => {
-    const player = { ...BASE_PLAYER, 'Asts/90': 0.3, 'xA/90': 0.3 };
-    const { sD } = computeStatScore(
-      player,
-      ['Asts/90'],
-      {
-        isLow: false,
-        position: 'MC',
-        statDist: { 'Asts/90': { iqr: 0.1, median: 0.1, p50: 0.1, range: 0.2 } }
-      },
-      cleanValue
-    );
-    expect(sD[0].skipped).toBe(false);
+  it('scores a zero rate that had attempts', () => {
+    expect(scoredAndSkipped('Hdr %', { 'Hdr %': 0, 'Hdrs A': 5 })).toEqual([
+      { scored: true, skipped: false }
+    ]);
+  });
+
+  it('leaves out a zero rate without attempts', () => {
+    expect(scoredAndSkipped('Hdr %', { 'Hdr %': 0, 'Hdrs A': 0 })).toEqual([
+      { scored: false, skipped: true }
+    ]);
+  });
+
+  it('scores a non-zero rate whose attempts column is absent', () => {
+    expect(scoredAndSkipped('Hdr %', { 'Hdr %': 40 })).toEqual([{ scored: true, skipped: false }]);
+  });
+
+  it.each([
+    ['Pres C %', { 'Pres C %': 0, 'Pas A': 200, 'Pres A': 0 }],
+    ['Dist/90', { 'Dist/90': '0', Distance: '-' }],
+    ['Pas %', { 'Pas %': 0, 'Pas A': 0 }],
+    ['ShT %', { 'ShT %': 0, Shots: 0 }],
+    ['Tck W %', { 'Tck W %': 0, 'Tck A': 0 }]
+  ])('leaves out %s without its source', (stat, player) => {
+    expect(scoredAndSkipped(stat, player)).toEqual([{ scored: false, skipped: true }]);
+  });
+
+  it.each([
+    ['Pres C %', { 'Pres C %': 0, 'Pres A': 20 }],
+    ['Dist/90', { 'Dist/90': 0, Distance: 100 }],
+    ['Pas %', { 'Pas %': 0, 'Pas A': 3 }]
+  ])('scores a zero %s with a source', (stat, player) => {
+    expect(scoredAndSkipped(stat, player)).toEqual([{ scored: true, skipped: false }]);
+  });
+});
+
+describe('isSkippedStat – rates without attempts', () => {
+  const configured = [
+    ...Object.values(STATS_CONFIG).flat(),
+    ...Object.values(POSITION_FILTERS).flatMap((filters) => Object.keys(filters))
+  ];
+  // Every percentage or per-attempt ratio that a role scores or filters by.
+  const rates = [
+    ...new Set(
+      [...configured, 'Cr C/A'].filter((name) =>
+        /%|C\/A|\/Shot|Tck Qual|Tck R|Save Efficiency/.test(name)
+      )
+    )
+  ];
+
+  it.each(rates)('treats %s as a gap without attempts, whether 0 or absent', (name) => {
+    expect(isSkippedStat(name, { [name]: '0' }, cleanValue)).toBe(true);
+    expect(isSkippedStat(name, {}, cleanValue)).toBe(true);
+  });
+
+  it.each([
+    ['Conv %', 'Shots'],
+    ['Cr C/A', 'Cr A'],
+    ['CCC %', 'Ch C/90'],
+    ['NP-xG/Shot', 'statistic_shots'],
+    ['Gls In Box %', 'Gls'],
+    ['In Box Conv %', 'Shots'],
+    ['Shts In %', 'Shots'],
+    ['Pr Pass Yield %', 'Pas A'],
+    ['Duels Win %', 'Hdrs A']
+  ])('keeps a 0 %s with attempts as a value', (name, attempts) => {
+    expect(isSkippedStat(name, { [name]: '0', [attempts]: 4 }, cleanValue)).toBe(false);
   });
 });

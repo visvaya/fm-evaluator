@@ -1,10 +1,8 @@
 /* eslint-disable fp/no-mutation -- Shared LDC computation cache is intentionally mutable across React and legacy compat render paths. */
 
+import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import {
   createLeagueIdentityKey,
-  getMappingTarget,
-  getMappingTargetName,
-  getMappingTargetNation,
   loadLeagueMappings,
   resolveMappingTargetLeague
 } from '@/computing/ldcMappings';
@@ -18,7 +16,6 @@ import {
   getOptimalMultiplierPrecision,
   getPlayerDataHash,
   isFreeAgent,
-  normalizeLeagueNameForGrouping,
   validateLeague
 } from '@/computing/ldcUtils';
 import { ldcComputationCache } from '@/config/ldcConfig';
@@ -56,9 +53,6 @@ function getMatchedLeagues(settings: LDCSettings) {
   const matchedLeagues = new Set<string>();
   const playerRows = getPlayerRuntimeRows();
   if (playerRows.length > 0) {
-    const playerLeagueKeys = new Set<string>();
-    const playerLeagueNamesWithoutNation = new Set<string>();
-
     // Thousands of players share a few hundred leagues: resolve each pair once.
     const playerLeagues = new Map(
       playerRows.flatMap((player) => {
@@ -74,50 +68,10 @@ function getMatchedLeagues(settings: LDCSettings) {
       })
     );
 
+    const leagueIndex = indexLeagues(settings.leagues);
     playerLeagues.forEach(({ division, playerNation }) => {
-      const mappedTarget = getMappingTarget(mappings, division, playerNation);
-      const mappedLeague = resolveMappingTargetLeague(mappedTarget, settings.leagues);
-      if (mappedLeague) {
-        playerLeagueKeys.add(createLeagueIdentityKey(mappedLeague.name, mappedLeague.nation));
-        return;
-      }
-
-      const mappedName = getMappingTargetName(mappedTarget);
-      if (mappedName) {
-        const mappedNation = getMappingTargetNation(mappedTarget);
-        if (mappedNation) {
-          playerLeagueKeys.add(createLeagueIdentityKey(mappedName, mappedNation));
-        } else {
-          playerLeagueNamesWithoutNation.add(normalizeLeagueNameForGrouping(mappedName));
-        }
-        return;
-      }
-
-      const normalizedDivision = normalizeLeagueNameForGrouping(division);
-      if (playerNation) {
-        playerLeagueKeys.add(createLeagueIdentityKey(division, playerNation));
-        playerLeagueKeys.add(createLeagueIdentityKey(normalizedDivision, playerNation));
-      } else {
-        playerLeagueNamesWithoutNation.add(normalizedDivision);
-      }
-    });
-
-    const leagueNameCounts = new Map<string, number>();
-    settings.leagues.forEach((league) => {
-      const normalizedName = normalizeLeagueNameForGrouping(league.name);
-      leagueNameCounts.set(normalizedName, (leagueNameCounts.get(normalizedName) ?? 0) + 1);
-    });
-
-    settings.leagues.forEach((league) => {
-      const normalizedName = normalizeLeagueNameForGrouping(league.name);
-      const isMatchedByIdentity =
-        playerLeagueKeys.has(createLeagueIdentityKey(league.name, league.nation)) ||
-        playerLeagueKeys.has(createLeagueIdentityKey(normalizedName, league.nation));
-      const isUniqueUnscopedMatch =
-        leagueNameCounts.get(normalizedName) === 1 &&
-        playerLeagueNamesWithoutNation.has(normalizedName);
-
-      if (isMatchedByIdentity || isUniqueUnscopedMatch) {
+      const league = findPlayerLeague(leagueIndex, mappings, division, playerNation);
+      if (league) {
         matchedLeagues.add(createLeagueIdentityKey(league.name, league.nation));
       }
     });

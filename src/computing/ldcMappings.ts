@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-delete, fp/no-mutation */
+/* eslint-disable fp/no-mutation */
 
 import { errorText } from '@/utils/errorText';
 
@@ -68,7 +68,7 @@ export function findLeagueByNameAndNation(
 
 /**
  * Lookups over one league list: a unique exact name match first, then a unique match by normalized
- * name. Build it once for a batch of lookups; the normalized index is built on first need.
+ * name, both with and without a nation. Build it once for a batch of lookups; the normalized index is built on first need.
  */
 function createLeagueLookup(leagues: readonly LeagueData[]) {
   const byExactName = Map.groupBy(leagues, (league) => league.name);
@@ -85,11 +85,9 @@ function createLeagueLookup(leagues: readonly LeagueData[]) {
       unique(byExactName.get(leagueName) ?? []) ?? unique(normalizedGroup(leagueName)),
     byNameAndNation: (leagueName: string, nation: string): LeagueData | null => {
       const normalizedNation = normalizeNation(nation);
-      return unique(
-        normalizedGroup(leagueName).filter(
-          (league) => normalizeNation(league.nation) === normalizedNation
-        )
-      );
+      const ofNation = (matches: readonly LeagueData[]) =>
+        unique(matches.filter((league) => normalizeNation(league.nation) === normalizedNation));
+      return ofNation(byExactName.get(leagueName) ?? []) ?? ofNation(normalizedGroup(leagueName));
     }
   };
 }
@@ -149,11 +147,13 @@ export function addLeagueMapping(
   nation?: string
 ): void {
   const mappings = loadLeagueMappings();
-  mappings[createLeagueIdentityKey(source)] =
-    typeof target === 'string'
-      ? normalizeMappingTarget({ name: target, nation: nation ?? '' })
-      : normalizeMappingTarget(target);
-  saveLeagueMappings(mappings);
+  saveLeagueMappings({
+    ...mappings,
+    [createLeagueIdentityKey(source)]:
+      typeof target === 'string'
+        ? normalizeMappingTarget({ name: target, nation: nation ?? '' })
+        : normalizeMappingTarget(target)
+  });
 }
 
 export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
@@ -184,39 +184,74 @@ export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
   return ldcMappingState.initPromise;
 }
 
+// A mappings object is replaced on change, never edited, so its indexes stay valid.
+const canonicalIndexes = new WeakMap<LeagueMappings, Map<string, LdcMappingTarget>>();
+const groupedSourceIndexes = new WeakMap<
+  LeagueMappings,
+  Map<string, [string, LdcMappingTarget][]>
+>();
+
+/** A stored key with its country resolved to the name: older entries may hold a country code. */
+export function canonicalizeLeagueKey(key: string): string {
+  return createLeagueIdentityKey(parseLeagueIdentityKey(key));
+}
+
+/** Mappings by canonical key. An entry stored under the name wins over one stored under a code. */
+function indexByCanonicalKey(mappings: LeagueMappings) {
+  const cached = canonicalIndexes.get(mappings);
+  if (cached) return cached;
+
+  const entries = Object.entries(mappings).map(
+    ([key, target]) => [canonicalizeLeagueKey(key), target, key] as const
+  );
+  const index = new Map(
+    entries
+      .toSorted((left, right) => Number(left[0] === left[2]) - Number(right[0] === right[2]))
+      .map(([canonicalKey, target]) => [canonicalKey, target])
+  );
+  canonicalIndexes.set(mappings, index);
+  return index;
+}
+
+/** The mapping stored for exactly this league name and country. */
+export function getOwnMappingTarget(
+  mappings: LeagueMappings,
+  leagueName: string,
+  nation = ''
+): LdcMappingTarget | null {
+  return indexByCanonicalKey(mappings).get(createLeagueIdentityKey(leagueName, nation)) ?? null;
+}
+
 export function getMappingTarget(
   mappings: LeagueMappings,
   sourceLeagueName: string,
   sourceNation = ''
 ): LdcMappingTarget | null {
-  const normalizedSourceName = normalizeLeagueNameForGrouping(sourceLeagueName);
-  const hasSourceNation = sourceNation.trim().length > 0;
-  const directKeys = hasSourceNation
-    ? [
-        createLeagueIdentityKey(sourceLeagueName, sourceNation),
-        createLeagueIdentityKey(normalizedSourceName, sourceNation)
-      ]
-    : [sourceLeagueName, normalizedSourceName];
+  const direct =
+    getOwnMappingTarget(mappings, sourceLeagueName, sourceNation) ??
+    getOwnMappingTarget(mappings, normalizeLeagueNameForGrouping(sourceLeagueName), sourceNation);
+  if (direct) return direct;
 
-  for (const key of directKeys) {
-    if (mappings[key]) {
-      return mappings[key];
-    }
-  }
+  const matches = indexByGroupedSource(mappings).get(
+    groupedSourceKey(sourceLeagueName, sourceNation)
+  );
 
-  const normalizedSourceNation = normalizeNation(sourceNation);
-  const matches = Object.entries(mappings).filter(([key]) => {
-    const source = parseLeagueIdentityKey(key);
-    if (normalizeLeagueNameForGrouping(source.name) !== normalizedSourceName) {
-      return false;
-    }
+  return matches?.length === 1 ? (matches[0]?.[1] ?? null) : null;
+}
 
-    return normalizedSourceNation.length === 0
-      ? normalizeNation(source.nation).length === 0
-      : normalizeNation(source.nation) === normalizedSourceNation;
-  });
+function groupedSourceKey(name: string, nation: string): string {
+  return `${normalizeLeagueNameForGrouping(name)}${LEAGUE_IDENTITY_SEPARATOR}${normalizeNation(nation)}`;
+}
 
-  return matches.length === 1 ? matches[0][1] : null;
+function indexByGroupedSource(mappings: LeagueMappings) {
+  const index =
+    groupedSourceIndexes.get(mappings) ??
+    Map.groupBy([...indexByCanonicalKey(mappings)], ([key]) => {
+      const source = parseLeagueIdentityKey(key);
+      return groupedSourceKey(source.name, source.nation);
+    });
+  groupedSourceIndexes.set(mappings, index);
+  return index;
 }
 
 export function getMappingTargetName(target: LdcMappingTarget | null | undefined): string {
@@ -255,12 +290,6 @@ export function loadLeagueMappings(): LeagueMappings {
     ldcMappingState.cache = {};
   }
   return ldcMappingState.cache || {};
-}
-
-export function removeLeagueMapping(source: LdcLeagueReference | string): void {
-  const mappings = loadLeagueMappings();
-  delete mappings[createLeagueIdentityKey(source)];
-  saveLeagueMappings(mappings);
 }
 
 const mappingsTransaction: { active: boolean; backup: LeagueMappings | null } = {

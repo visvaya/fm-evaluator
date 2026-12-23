@@ -7,6 +7,7 @@ import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { ldcSettings } from '@/config/ldcConfig';
 import {
   buildMissingLeagueRecheckSummary,
+  getDefaultBasketStars,
   type MissingLeagueCandidate,
   type MissingLeagueCountryGroup,
   type MissingLeagueSubGroup
@@ -76,19 +77,23 @@ function getSelectedLeagues(
 }
 
 function addSuggestedLeagues(leagues: MissingLeagueCandidate[]) {
+  const defaultStars = getDefaultBasketStars(ldcSettings.leagues);
   addLeagues(
     leagues.map((league) => ({
       name: league.name,
       nation: league.nation || '',
       rank: league.suggestedRank || ldcSettings.leagues.length + 1,
-      stars: league.suggestedStars || null
+      stars: league.suggestedStars ?? defaultStars
     }))
   );
 }
 
 function confirmAddLeague(league: MissingLeagueCandidate) {
   const openAddDialog = useLdcMissingStore.getState().openAddDialog;
-  const stars = league.suggestedStars || null;
+  // The simple model stores no stars, so only the basket model has a default to add and show.
+  const stars =
+    league.suggestedStars ??
+    (ldcSettings.model === 'basket' ? getDefaultBasketStars(ldcSettings.leagues) : null);
   const rank = league.suggestedRank || ldcSettings.leagues.length + 1;
   const suggestionText = stars === null ? `rank: ${rank}` : `gwiazdki: ${stars}, rank: ${rank}`;
 

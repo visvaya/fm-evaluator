@@ -137,18 +137,4 @@ describe('possessionModal', () => {
     expect(document.querySelector('#possession-club-list')?.textContent).toContain('Lech');
     expect(document.querySelector('#possession-club-list')?.textContent).toContain('55%');
   });
-
-  it('prefers analyzed store rows when analysis is ready', () => {
-    setPlayerRuntimeRows([{ club: 'Imported Club', uid: 'imported' }] as any[]);
-    useTableStore.setState({
-      analysisReady: true,
-      data: [{ club: 'Analyzed Club', uid: 'analyzed' }] as any[]
-    });
-
-    renderPossessionClubList('');
-
-    const content = document.querySelector('#possession-club-list')?.textContent ?? '';
-    expect(content).toContain('Analyzed Club');
-    expect(content).not.toContain('Imported Club');
-  });
 });

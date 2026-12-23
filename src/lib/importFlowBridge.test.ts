@@ -153,12 +153,7 @@ describe('importFlowBridge', () => {
   });
 
   it('restores imported rows when automatic analysis returns no rows', () => {
-    vi.spyOn(analysisServiceModule, 'runAnalysis').mockImplementation(() => {
-      useTableStore.getState().setData([]);
-      useTableStore.getState().setFilteredData([]);
-      useTableStore.getState().setAnalysisReady(false);
-      return [];
-    });
+    vi.spyOn(analysisServiceModule, 'runAnalysis').mockReturnValue([]);
     useTableStore.setState({
       currentEngine: 'FMTweak',
       currentPosition: 'BEST'
@@ -178,7 +173,7 @@ describe('importFlowBridge', () => {
       details: [],
       kind: 'info',
       message:
-        'Imported 1 player rows. Automatic analysis for BEST returned 0 rows, so the imported table is shown.'
+        'Imported 1 player rows. Analysis for BEST returned 0 rows, so the imported table is shown.'
     });
     expect(useTableStore.getState().comparisonRuntime).toBeNull();
     expect(getPlayerRuntimeRows()).toEqual([
@@ -232,12 +227,7 @@ describe('importFlowBridge', () => {
   });
 
   it('keeps retryable failures and the retry in the analysis fallback status', () => {
-    vi.spyOn(analysisServiceModule, 'runAnalysis').mockImplementation(() => {
-      useTableStore.getState().setData([]);
-      useTableStore.getState().setFilteredData([]);
-      useTableStore.getState().setAnalysisReady(false);
-      return [];
-    });
+    vi.spyOn(analysisServiceModule, 'runAnalysis').mockReturnValue([]);
     addPendingImportNotices([], ['broken.html: parse failed']);
     useTableStore.setState({
       currentEngine: 'FMTweak',
@@ -252,7 +242,7 @@ describe('importFlowBridge', () => {
       details: ['broken.html: parse failed'],
       kind: 'info',
       message:
-        'Imported 1 player rows. Automatic analysis for BEST returned 0 rows, so the imported table is shown.'
+        'Imported 1 player rows. Analysis for BEST returned 0 rows, so the imported table is shown.'
     });
   });
 

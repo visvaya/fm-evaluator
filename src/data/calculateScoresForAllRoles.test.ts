@@ -193,4 +193,17 @@ describe('calculateScoresForAllRolesData', () => {
 
     expect([...statDistributionCache.keys()]).toEqual(cachedKeys);
   });
+
+  it('applies the same missing-stat rules as the breakdown', () => {
+    const scores = calculateScoresForAllRolesData({
+      cleanValue,
+      engine: 'Default',
+      mergedData: [{ UID: 'gk', Position: 'GK', Mins: 900, 'Sv %': 70 }],
+      statDistributionCache: new Map(),
+      threshold: null
+    });
+
+    // Four of the five goalkeeper key stats are missing, so there is no stat score.
+    expect(scores.get('gk')).toMatchObject([{ hasStat: false, statScore: 0 }]);
+  });
 });
