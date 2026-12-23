@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { normalizeLeagueNameForGrouping } from '@/computing/ldcNameNormalization';
+import { improvedLeagueMatching } from '@/computing/ldcUtils';
 
 import {
   buildMissingLeagueCandidates,
@@ -97,7 +98,22 @@ describe('missingLeaguesModel', () => {
     expect(result).toEqual([expect.objectContaining({ name: 'Liga Pro Serie C' })]);
   });
 
-  it('suggests stars from the candidates when the country is unknown', () => {
+  it('suggests no league when the grouped name stands for several of them', () => {
+    const [candidate] = buildMissingLeagueCandidates(
+      [{ 'Based In': 'EGY', Division: 'Liga Pro Serie C' }],
+      [
+        { name: 'Liga Pro Serie A', nation: 'Egipt', rank: 1, stars: 3 },
+        { name: 'Liga Pro Serie B', nation: 'Egipt', rank: 2, stars: 2 }
+      ],
+      {},
+      { ...deps, improvedLeagueMatching, normalizeLeagueNameForGrouping },
+      true
+    );
+
+    expect(candidate?.suggestedMatch).toBeNull();
+  });
+
+  it('suggests no stars or rank from the whole list when the country is unknown', () => {
     const [candidate] = buildMissingLeagueCandidates(
       [{ Division: 'Unlisted' }],
       [
@@ -109,7 +125,7 @@ describe('missingLeaguesModel', () => {
       true
     );
 
-    expect(candidate?.suggestedStars).toBe(3.5);
+    expect(candidate).toMatchObject({ suggestedRank: 3, suggestedStars: null });
   });
 
   it('keeps same-name player leagues from different nations separate', () => {
