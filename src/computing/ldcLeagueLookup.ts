@@ -1,4 +1,10 @@
-import { type ClubLeague, type LdcPlayerRow, ldcCache, ldcSettings } from '../config/ldcConfig';
+import {
+  type ClubLeague,
+  type LdcPlayerRow,
+  type LeagueMappings,
+  ldcCache,
+  ldcSettings
+} from '../config/ldcConfig';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
 import {
@@ -23,7 +29,54 @@ export function getLDCForLeague(
 export function getLDCForLeagueRaw(leagueName: string, leagueNation = ''): number {
   if (!ldcSettings.enabled || !leagueName) return 1;
 
-  const mappings = loadLeagueMappings();
+  return findPlayerLeague(ldcCache, loadLeagueMappings(), leagueName, leagueNation) ?? 1;
+}
+
+/**
+ * The keys a player's league can be found under. Exact names win; a grouped name is a key only when
+ * it stands for a single league.
+ */
+export function indexLeagues<T extends { name: string; nation?: string }>(
+  leagues: readonly T[]
+): Map<string, T> {
+  const keyOf = (name: string, league: T) => createLeagueIdentityKey(name, league.nation ?? '');
+  const exactKeys = new Set(leagues.map((league) => keyOf(league.name, league)));
+  const byGroupedKey = Map.groupBy(leagues, (league) =>
+    keyOf(normalizeLeagueNameForGrouping(league.name), league)
+  );
+  const byGroupedName = Map.groupBy(leagues, (league) =>
+    normalizeLeagueNameForGrouping(league.name)
+  );
+  const index = new Map<string, T>();
+
+  const setUnlessExact = (key: string, league: T) => {
+    if (!exactKeys.has(key)) index.set(key, league);
+  };
+  // Without a country a name is enough only when no other league groups under it.
+  byGroupedName.forEach(([league, ...others], groupedName) => {
+    if (league && others.length === 0) {
+      setUnlessExact(league.name, league);
+      setUnlessExact(groupedName, league);
+    }
+  });
+  byGroupedKey.forEach(([league, ...others], key) => {
+    if (league && others.length === 0) setUnlessExact(key, league);
+  });
+  leagues.forEach((league) => index.set(keyOf(league.name, league), league));
+
+  return index;
+}
+
+/**
+ * The one rule that ties a player's league to a listed one, for scoring and for diagnostics.
+ * `index` is keyed as `indexLeagues` keys it; `leagueNation` is already canonical.
+ */
+export function findPlayerLeague<T>(
+  index: ReadonlyMap<string, T>,
+  mappings: LeagueMappings,
+  leagueName: string,
+  leagueNation: string
+): T | undefined {
   const mappedTarget = getMappingTarget(mappings, leagueName, leagueNation);
   const searchName = mappedTarget
     ? getMappingTargetName(mappedTarget) || leagueName
@@ -32,11 +85,9 @@ export function getLDCForLeagueRaw(leagueName: string, leagueNation = ''): numbe
   const targetNation = getMappingTargetNation(mappedTarget) || leagueNation;
 
   // Without a mapping the league's own name comes before the name of its group.
-  return (
-    (mappedTarget ? searchNames : [leagueName, ...searchNames])
-      .map((name) => ldcCache.get(createLeagueIdentityKey(name, targetNation)))
-      .find((multiplier) => multiplier !== undefined) ?? 1
-  );
+  return (mappedTarget ? searchNames : [leagueName, ...searchNames])
+    .map((name) => index.get(createLeagueIdentityKey(name, targetNation)))
+    .find((match) => match !== undefined);
 }
 
 export function findClubLeagues(clubName: string, countryCode: null | string = null): ClubLeague[] {

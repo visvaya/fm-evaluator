@@ -1,8 +1,11 @@
 /* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, sonarjs/no-nested-conditional, unicorn/no-array-sort */
 
-import { createLeagueIdentityKey, parseLeagueIdentityKey } from '@/computing/ldcMappings';
+import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
+import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { COUNTRY_CODE_MAP } from '@/config/constants';
 import { pluralPl } from '@/utils/pluralPl';
+
+import type { LeagueMappings } from '@/config/ldcConfig';
 
 export interface LdcLeagueMatch {
   name: string;
@@ -67,85 +70,6 @@ export interface DetectMissingLeaguePlayer {
   Nation?: string;
 }
 
-export type LeagueMappingRecord = Record<string, string | { name: string; nation: string }>;
-
-/**
- * Mirrors the runtime lookup in getMappingTarget: nation-scoped sources only
- * match nation-scoped mapping keys, nation-less sources only nation-less keys.
- * A mapping that the runtime would ignore must not hide a league here.
- */
-function findSourceMappingTarget(
-  mappings: LeagueMappingRecord,
-  sourceName: string,
-  sourceNation: string,
-  normalizeName: (value: string) => string,
-  canonicalizeNation: (value: string) => string
-): string | undefined | { name: string; nation: string } {
-  const normalizedName = normalizeName(sourceName);
-  const hasNation = sourceNation.trim().length > 0;
-  const directKeys = hasNation
-    ? [
-        createLeagueIdentityKey(sourceName, sourceNation),
-        createLeagueIdentityKey(normalizedName, sourceNation)
-      ]
-    : [sourceName, normalizedName];
-
-  for (const key of directKeys) {
-    if (mappings[key] !== undefined) {
-      return mappings[key];
-    }
-  }
-
-  // sourceNation is already canonical (it comes from the injected
-  // canonicalizer); only the mapping-key side may still hold raw FM codes.
-  const normalizedNation = sourceNation.trim().toLocaleLowerCase();
-  const matches = Object.entries(mappings).filter(([key]) => {
-    const source = parseLeagueIdentityKey(key);
-    if (normalizeName(source.name) !== normalizedName) {
-      return false;
-    }
-
-    return normalizedNation.length === 0
-      ? source.nation.trim().length === 0
-      : canonicalizeNation(source.nation).trim().toLocaleLowerCase() === normalizedNation;
-  });
-
-  return matches.length === 1 ? matches[0][1] : undefined;
-}
-
-/**
- * A mapping only counts as resolved when its target still points at an
- * existing league; otherwise the runtime falls back to the neutral 1.000
- * multiplier and the league must stay visible in the missing list.
- */
-function mappingTargetResolves(
-  target: string | { name: string; nation: string },
-  ldcLeagues: readonly LdcLeagueMatch[],
-  normalizeName: (value: string) => string,
-  canonicalizeNation: (value: string) => string
-): boolean {
-  const targetName = typeof target === 'string' ? target : target.name;
-  const targetNation = typeof target === 'string' ? '' : (target.nation ?? '').trim();
-  const normalizedTargetName = normalizeName(targetName);
-  const nameMatches = ldcLeagues.filter(
-    (league) => normalizeName(league.name) === normalizedTargetName
-  );
-
-  if (targetNation.length === 0) {
-    const exactMatches = ldcLeagues.filter((league) => league.name === targetName);
-    return exactMatches.length === 1 || nameMatches.length === 1;
-  }
-
-  const normalizedTargetNation = canonicalizeNation(targetNation).trim().toLocaleLowerCase();
-  const nationMatches = nameMatches.filter(
-    (league) =>
-      canonicalizeNation(league.nation ?? '')
-        .trim()
-        .toLocaleLowerCase() === normalizedTargetNation
-  );
-  return nationMatches.length === 1;
-}
-
 function sortDisplayNames(a: string, b: string) {
   const aIsOther = a === 'Inne';
   const bIsOther = b === 'Inne';
@@ -164,13 +88,15 @@ function sortDisplayNames(a: string, b: string) {
 export function buildMissingLeagueCandidates(
   players: readonly DetectMissingLeaguePlayer[],
   ldcLeagues: LdcLeagueMatch[],
-  leagueMappings: LeagueMappingRecord,
+  leagueMappings: LeagueMappings,
   deps: DetectMissingLeagueDependencies,
   preferStarsSuggestion: boolean
 ): MissingLeagueCandidate[] {
   if (players.length === 0) {
     return [];
   }
+
+  const leagueIndex = indexLeagues(ldcLeagues);
 
   const playerLeagues = new Map<
     string,
@@ -195,22 +121,8 @@ export function buildMissingLeagueCandidates(
     // their home country instead of the country they actually play in.
     const countryCode = String(player['Based In'] || '');
     const country = deps.mapCountryCode(countryCode);
-    const mappingTarget = findSourceMappingTarget(
-      leagueMappings,
-      originalName,
-      country,
-      deps.normalizeLeagueNameForGrouping,
-      deps.mapCountryCode
-    );
-    if (
-      mappingTarget !== undefined &&
-      mappingTargetResolves(
-        mappingTarget,
-        ldcLeagues,
-        deps.normalizeLeagueNameForGrouping,
-        deps.mapCountryCode
-      )
-    ) {
+    // A league that scoring finds is not missing.
+    if (findPlayerLeague(leagueIndex, leagueMappings, originalName, country)) {
       return;
     }
 
@@ -254,17 +166,6 @@ export function buildMissingLeagueCandidates(
         candidateNormalizedNames.set(normalized, league);
       }
     });
-    const directMatches = ldcLeagues.filter(
-      (league) => deps.normalizeLeagueNameForGrouping(league.name) === leagueInfo.normalized
-    );
-    const hasCountryMatch = directMatches.some(
-      (league) => leagueInfo.country.length > 0 && league.nation === leagueInfo.country
-    );
-    const hasUniqueUnscopedMatch = leagueInfo.country.length === 0 && directMatches.length === 1;
-    if (hasCountryMatch || hasUniqueUnscopedMatch) {
-      continue;
-    }
-
     let bestMatch: LdcLeagueMatch | null = null;
     let bestMatchType = 'none';
     let bestMatchScore = 0;
@@ -361,21 +262,20 @@ export function buildMissingLeagueCandidates(
       }
     }
 
-    const similarLeagues = ldcLeagues.filter((league) => league.nation === leagueInfo.country);
     let suggestedStars: null | number = null;
     let suggestedRank = ldcLeagues.length + 1;
 
     if (bestMatch) {
       suggestedStars = bestMatch.stars;
       suggestedRank = bestMatch.rank;
-    } else if (similarLeagues.length > 0 && preferStarsSuggestion) {
+    } else if (candidateLeagues.length > 0 && preferStarsSuggestion) {
       const avgStars =
-        similarLeagues.reduce((sum, league) => sum + (league.stars || 0), 0) /
-        similarLeagues.length;
+        candidateLeagues.reduce((sum, league) => sum + (league.stars || 0), 0) /
+        candidateLeagues.length;
       suggestedStars = Math.round(avgStars * 2) / 2;
-    } else if (similarLeagues.length > 0) {
+    } else if (candidateLeagues.length > 0) {
       const avgRank =
-        similarLeagues.reduce((sum, league) => sum + league.rank, 0) / similarLeagues.length;
+        candidateLeagues.reduce((sum, league) => sum + league.rank, 0) / candidateLeagues.length;
       suggestedRank = Math.round(avgRank);
     }
 

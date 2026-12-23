@@ -2109,7 +2109,7 @@
       "count": 2
     },
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unnecessary-type-conversion": {
       "count": 1

@@ -122,6 +122,19 @@ describe('ldcTableModel', () => {
     expect(rows.map((row) => row.league.nation)).toEqual(['Anglia']);
   });
 
+  it('marks only the listed league of a group that a player plays in', () => {
+    setPlayerRuntimeRows([{ 'Based In': 'ECU', Division: 'LigaPro Bet593 Serie A' }]);
+
+    const rows = buildRows(
+      makeSettings([
+        makeLeague({ id: 'a', name: 'LigaPro Bet593 Serie A', nation: 'Ekwador', rank: 1 }),
+        makeLeague({ id: 'b', name: 'LigaPro Bet593 Serie B', nation: 'Ekwador', rank: 2 })
+      ])
+    );
+
+    expect(rows.map((row) => row.isMatched)).toEqual([true, false]);
+  });
+
   it('marks only the country-specific mapping target as matched', () => {
     const settings = makeSettings([
       makeLeague({ id: 'league-1', name: 'Premier League', nation: 'Anglia', rank: 1 }),

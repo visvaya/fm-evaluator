@@ -6,8 +6,8 @@
  */
 import { type LeagueData, ldcCache, ldcSettings } from '../config/ldcConfig';
 
-import { createLeagueIdentityKey, resolveMappingTargetLeague } from './ldcMappings';
-import { normalizeLeagueNameForGrouping } from './ldcUtils';
+import { indexLeagues } from './ldcLeagueLookup';
+import { resolveMappingTargetLeague } from './ldcMappings';
 
 declare global {
   interface Window {
@@ -181,40 +181,8 @@ export function computeLDC(): void {
     league.multiplier = league.ldcRaw / baseLDC;
   });
 
-  cacheMultipliers(leagues);
-}
-
-/** Exact names win; a grouped name is a key only when it stands for a single league. */
-function cacheMultipliers(leagues: readonly LeagueData[]): void {
   ldcCache.clear();
-  const identityKeys = new Set(
-    leagues.map((league) => createLeagueIdentityKey(league.name, league.nation))
-  );
-  const byGroupedKey = Map.groupBy(leagues, (league) =>
-    createLeagueIdentityKey(normalizeLeagueNameForGrouping(league.name), league.nation)
-  );
-  const groupedNameCounts = new Map<string, number>();
-  leagues.forEach((league) => {
-    const grouped = normalizeLeagueNameForGrouping(league.name);
-    groupedNameCounts.set(grouped, (groupedNameCounts.get(grouped) ?? 0) + 1);
-  });
-
-  const setUnlessExact = (key: string, multiplier: number) => {
-    if (!identityKeys.has(key)) ldcCache.set(key, multiplier);
-  };
-  leagues.forEach((league) => {
-    const grouped = normalizeLeagueNameForGrouping(league.name);
-    if (groupedNameCounts.get(grouped) === 1) {
-      setUnlessExact(league.name, league.multiplier);
-      setUnlessExact(grouped, league.multiplier);
-    }
-  });
-  byGroupedKey.forEach(([league, ...others], key) => {
-    if (league && others.length === 0) setUnlessExact(key, league.multiplier);
-  });
-  leagues.forEach((league) => {
-    ldcCache.set(createLeagueIdentityKey(league.name, league.nation), league.multiplier);
-  });
+  indexLeagues(leagues).forEach((league, key) => ldcCache.set(key, league.multiplier));
 }
 
 // ---------------------------------------------------------------------------
