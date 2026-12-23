@@ -50,7 +50,7 @@ function parseOne(
 const parserApi = {
   parseBatch(request: BatchParseRequest): BatchParseResult {
     const start = performance.now();
-    const formatContext = request.formatContext ?? {};
+    const { formatContext } = request;
     const languageConfig = request.languageConfig ?? {};
     const normalizationConfig = toNormalizationConfig(request.normalizationConfig);
     const results = request.values.map((value) =>

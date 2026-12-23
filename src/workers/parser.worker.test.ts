@@ -86,6 +86,19 @@ describe('worker parseBatch in the node environment', () => {
     expect(batch(['£100 p/w'], WAGE, { normalizationConfig: null })).toEqual([{ value: 100 }]);
   });
 
+  it('answers the ping that the bridge waits for', () => {
+    expect(workerApi?.ping()).toBe('pong');
+  });
+
+  it('reports a cell it cannot parse without losing the rest of the batch', () => {
+    // A number where the export text is expected makes the currency parser throw.
+    const VALUE: SchemaInfo = { id: 'basic_transfer_value', type: 'currency' };
+    const [bad, good] = batch([], VALUE, { values: [5, '\u00A3100'] });
+    expect(bad?.value).toBeNull();
+    expect(bad?.error).toContain('TypeError');
+    expect(good).toEqual({ value: 100 });
+  });
+
   it('translates enums through the language config', () => {
     const languageConfig = { valueTranslations: { position: { 'O (L)': 'D (L)' } } };
     expect(batch(['O (L)'], { id: 'basic_position', type: 'enum' }, { languageConfig })).toEqual([
