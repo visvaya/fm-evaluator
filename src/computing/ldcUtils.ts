@@ -8,7 +8,11 @@ import Fuse from 'fuse.js';
 import { ldcSettings } from '../config/ldcConfig';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
-import { getMappingTarget, loadLeagueMappings, resolveMappingTargetLeague } from './ldcMappings';
+import {
+  createLeagueIdentityKey,
+  loadLeagueMappings,
+  resolveMappingTargetLeague
+} from './ldcMappings';
 import { normalizeLeagueNameForGrouping } from './ldcNameNormalization';
 import { canonicalizeNation } from './ldcNations';
 
@@ -144,11 +148,12 @@ export function checkDuplicateNames(
     .map(({ name }) => name);
 }
 
-export function checkMappingConflicts(leagueName: string): string[] {
+/** Problems of the mapping stored for this league itself. */
+export function checkMappingConflicts(leagueName: string, nation = ''): string[] {
   const mappings = loadLeagueMappings();
   const conflicts: string[] = [];
 
-  const target = getMappingTarget(mappings, leagueName);
+  const target = mappings[createLeagueIdentityKey(leagueName, nation)];
   if (target) {
     const targetExists = resolveMappingTargetLeague(target, ldcSettings.leagues);
     if (!targetExists) {
@@ -615,7 +620,7 @@ export function validateLeague(
     errors.push('Rank musi być większy od 0');
   }
 
-  const mappingConflicts = checkMappingConflicts(league.name);
+  const mappingConflicts = checkMappingConflicts(league.name, league.nation);
   if (mappingConflicts.length > 0) {
     errors.push(`Konflikt w mapowaniach: ${mappingConflicts.join(', ')}`);
   }

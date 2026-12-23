@@ -1,4 +1,9 @@
-import { resolveMappingTargetLeague } from '@/computing/ldcMappings';
+import {
+  createLeagueIdentityKey,
+  loadLeagueMappings,
+  parseLeagueIdentityKey,
+  resolveMappingTargetLeague
+} from '@/computing/ldcMappings';
 import { buildLeagueNameIndex, formatLdcRaw, validateLeague } from '@/computing/ldcUtils';
 import { pluralPl } from '@/utils/pluralPl';
 
@@ -111,7 +116,33 @@ function buildConfigurationIssues(settings: LDCSettings): ConfigurationIssue[] {
     });
   });
 
-  return issues;
+  return [...issues, ...buildLostMappingIssues(settings.leagues)];
+}
+
+function formatLeagueLabel(name: string, nation: string) {
+  return nation ? `${name} (${nation})` : name;
+}
+
+/** Mappings to a removed league whose source is not listed: a listed one reports its own. */
+function buildLostMappingIssues(leagues: LeagueData[]): ConfigurationIssue[] {
+  const listed = new Set(
+    leagues.map((league) => createLeagueIdentityKey(league.name, league.nation))
+  );
+
+  return Object.entries(loadLeagueMappings())
+    .filter(
+      ([source, target]) => !listed.has(source) && !resolveMappingTargetLeague(target, leagues)
+    )
+    .map(([source, target]) => {
+      const { name, nation = '' } = parseLeagueIdentityKey(source);
+      return {
+        affectedLeagueIds: [],
+        id: `configuration-mapping-${source}`,
+        kind: 'configuration',
+        summary: `Mapowanie do nieistniejącej ligi: "${formatLeagueLabel(target.name, target.nation)}"`,
+        title: `${formatLeagueLabel(name, nation)}: mapowanie wymaga poprawy`
+      };
+    });
 }
 
 export function detectTieringConflicts(leagues: LeagueData[]): TieringProblem[] {
