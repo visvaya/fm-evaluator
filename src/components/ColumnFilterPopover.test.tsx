@@ -110,4 +110,21 @@ describe('ColumnFilterPopover', () => {
       'Pokaż tylko kluby z przypisanym posiadaniem piłki (1)'
     );
   });
+
+  it('persists once when all visible values are toggled', () => {
+    const persist = vi.fn();
+    Object.assign(window, { persistUIState: persist });
+    act(() => {
+      root.render(
+        createElement(ColumnFilterPopover, { columnId: 'club', isOpen: true, type: 'complex' })
+      );
+    });
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('#toggle-visible-btn-club')?.click();
+    });
+
+    expect(useTableStore.getState().activeFilters).toEqual({ club: ['Lech', 'Legia'] });
+    expect(persist).toHaveBeenCalledOnce();
+  });
 });

@@ -9,6 +9,7 @@ import {
 import {
   buildRangeFilterValue,
   buildSearchFilterValue,
+  setSelectedValues,
   toggleFilterValue,
   type FilterMode
 } from '@/ui/filterModel';
@@ -62,6 +63,7 @@ interface TableState {
   setAnalyzing: (isAnalyzing: boolean) => void;
   setBootstrapState: (bootstrap: Partial<BootstrapState>) => void;
   setComparisonRuntime: (comparisonRuntime: null | PlayerDetailsComparisonRuntime) => void;
+  setColumnFilterValues: (id: string, values: string[], selected: boolean) => void;
   setCurrentPage: (currentPage: number) => void;
   setData: (data: Player[]) => void;
   setEngine: (currentEngine: EngineId) => void;
@@ -108,6 +110,17 @@ function commitLegacyFilterState(activeFilters: Record<string, FilterValue>) {
   markFiltersDirty();
   markHeadersDirty();
   persistUIState();
+}
+
+function commitListFilter(id: string, values: string[]) {
+  const nextFilters = { ...legacyTableStore.activeFilters };
+  if (values.length === 0) {
+    delete nextFilters[id];
+  } else {
+    nextFilters[id] = values;
+  }
+  commitLegacyFilterState(nextFilters);
+  return nextFilters;
 }
 
 export const useTableStore = create<TableState>((set) => ({
@@ -227,20 +240,22 @@ export const useTableStore = create<TableState>((set) => ({
       currentSort
     }));
   },
+  setColumnFilterValues: (id, values, selected) =>
+    set((state) => ({
+      activeFilters: commitListFilter(
+        id,
+        setSelectedValues(legacyTableStore.activeFilters[id], values, selected)
+      ),
+      compatRevision: state.compatRevision + 1,
+      currentPage: 1
+    })),
   toggleColumnFilterValue: (id, value) =>
-    set((state) => {
-      const nextValues = toggleFilterValue(legacyTableStore.activeFilters[id], value);
-      const nextFilters = { ...legacyTableStore.activeFilters };
-      if (nextValues.length === 0) {
-        delete nextFilters[id];
-      } else {
-        nextFilters[id] = nextValues;
-      }
-      commitLegacyFilterState(nextFilters);
-      return {
-        activeFilters: nextFilters,
-        compatRevision: state.compatRevision + 1,
-        currentPage: 1
-      };
-    })
+    set((state) => ({
+      activeFilters: commitListFilter(
+        id,
+        toggleFilterValue(legacyTableStore.activeFilters[id], value)
+      ),
+      compatRevision: state.compatRevision + 1,
+      currentPage: 1
+    }))
 }));

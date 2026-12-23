@@ -51,6 +51,7 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
   const activeFilters = useTableStore((state) => state.activeFilters);
   const applyColumnFilter = useTableStore((state) => state.applyColumnFilter);
   const setPositionFilterMode = useTableStore((state) => state.setPositionFilterMode);
+  const setColumnFilterValues = useTableStore((state) => state.setColumnFilterValues);
   const toggleColumnFilterValue = useTableStore((state) => state.toggleColumnFilterValue);
   const [listQuery, setListQuery] = useState('');
   const [showOnlyActive, setShowOnlyActive] = useState(false);
@@ -152,16 +153,9 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
   };
 
   const toggleVisibleValues = () => {
-    const visibleSet = new Set(filteredValues);
     const allChecked =
       filteredValues.length > 0 && filteredValues.every((value) => selectedValues.includes(value));
-    uniqueValues
-      .filter((value) => visibleSet.has(value))
-      .forEach((value) => {
-        if (selectedValues.includes(value) === allChecked) {
-          toggleColumnFilterValue(columnId, value);
-        }
-      });
+    setColumnFilterValues(columnId, filteredValues, !allChecked);
   };
 
   const matchedLeagueCount =
