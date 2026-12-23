@@ -103,6 +103,7 @@ export function buildMissingLeagueCandidates(
     { country: string; countryCode: string; normalized: string; original: string }
   >();
 
+  // Many players share a league: match each name and country once.
   players.forEach((player) => {
     const division = player.Division;
     if (typeof division !== 'string' || deps.isFreeAgent(division)) {
@@ -121,11 +122,6 @@ export function buildMissingLeagueCandidates(
     // their home country instead of the country they actually play in.
     const countryCode = String(player['Based In'] || '');
     const country = deps.mapCountryCode(countryCode);
-    // A league that scoring finds is not missing.
-    if (findPlayerLeague(leagueIndex, leagueMappings, originalName, country)) {
-      return;
-    }
-
     const playerLeagueKey = createLeagueIdentityKey(originalName, country);
     if (!playerLeagues.has(playerLeagueKey)) {
       playerLeagues.set(playerLeagueKey, {
@@ -147,6 +143,10 @@ export function buildMissingLeagueCandidates(
 
   for (const leagueInfo of playerLeagues.values()) {
     const { original: originalName } = leagueInfo;
+    // A league that scoring finds is not missing.
+    if (findPlayerLeague(leagueIndex, leagueMappings, originalName, leagueInfo.country)) {
+      continue;
+    }
     // Contract: league identity is name+nation. When the source country is
     // known, suggestions may only come from leagues of that country.
     // Without a source country, only globally-unique names are unambiguous;
@@ -159,13 +159,20 @@ export function buildMissingLeagueCandidates(
               normalizedNameCounts.get(deps.normalizeLeagueNameForGrouping(league.name)) === 1
           );
     const candidateNames = new Set(candidateLeagues.map((league) => league.name));
-    const candidateNormalizedNames = new Map<string, LdcLeagueMatch>();
-    candidateLeagues.forEach((league) => {
-      const normalized = deps.normalizeLeagueNameForGrouping(league.name);
-      if (!candidateNormalizedNames.has(normalized)) {
-        candidateNormalizedNames.set(normalized, league);
-      }
-    });
+    const groups = Map.groupBy(candidateLeagues, (league) =>
+      deps.normalizeLeagueNameForGrouping(league.name)
+    );
+    // A grouped name that stands for several leagues cannot pick one of them.
+    const candidateNormalizedNames = new Map(
+      [...groups].flatMap(([normalized, [league, ...others]]) =>
+        league && others.length === 0 ? [[normalized, league] as const] : []
+      )
+    );
+    const ownGroup = groups.get(leagueInfo.normalized) ?? [];
+    const similarCandidates =
+      ownGroup.length > 1
+        ? candidateLeagues.filter((league) => !ownGroup.includes(league))
+        : candidateLeagues;
     let bestMatch: LdcLeagueMatch | null = null;
     let bestMatchType = 'none';
     let bestMatchScore = 0;
@@ -221,7 +228,7 @@ export function buildMissingLeagueCandidates(
     }
 
     if (!bestMatch) {
-      for (const ldcLeague of candidateLeagues) {
+      for (const ldcLeague of similarCandidates) {
         if (
           leagueInfo.normalized === 'Divisões Regionais' &&
           ldcLeague.name.includes('AF Porto') &&
@@ -242,11 +249,11 @@ export function buildMissingLeagueCandidates(
     if (!bestMatch) {
       const leaguesForFuzzy =
         leagueInfo.normalized === 'Divisões Regionais'
-          ? candidateLeagues.filter(
+          ? similarCandidates.filter(
               (league) =>
                 !(league.name.includes('AF Porto') && league.name !== 'Divisões Regionais')
             )
-          : candidateLeagues;
+          : similarCandidates;
       const fuzzyMatch = deps.fuzzyMatchLeague(
         originalName,
         leagueInfo.normalized,
@@ -268,12 +275,12 @@ export function buildMissingLeagueCandidates(
     if (bestMatch) {
       suggestedStars = bestMatch.stars;
       suggestedRank = bestMatch.rank;
-    } else if (candidateLeagues.length > 0 && preferStarsSuggestion) {
+    } else if (leagueInfo.country && candidateLeagues.length > 0 && preferStarsSuggestion) {
       const avgStars =
         candidateLeagues.reduce((sum, league) => sum + (league.stars || 0), 0) /
         candidateLeagues.length;
       suggestedStars = Math.round(avgStars * 2) / 2;
-    } else if (candidateLeagues.length > 0) {
+    } else if (leagueInfo.country && candidateLeagues.length > 0) {
       const avgRank =
         candidateLeagues.reduce((sum, league) => sum + league.rank, 0) / candidateLeagues.length;
       suggestedRank = Math.round(avgRank);
