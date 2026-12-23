@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ldcMappingState, ldcSettings } from '../config/ldcConfig';
+import { ldcSettings } from '../config/ldcConfig';
 import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
 import { identifyReserveTeamLeague } from './ldc';
@@ -21,7 +21,6 @@ import {
   improvedLeagueMatching,
   isFreeAgent,
   fuzzyMatchLeague,
-  isLeagueMatched,
   levenshteinDistance,
   normalizeLeagueNameForGrouping,
   normalizeRomanNumerals,
@@ -593,33 +592,6 @@ describe('ldcUtils', () => {
       ]);
 
       expect(getPlayerDataHash()).not.toBe(initialHash);
-    });
-
-    it('detects matched leagues from the shared runtime rows', () => {
-      setPlayerRuntimeRows([{ Division: 'Ekstraklasa', uid: '10' }]);
-
-      expect(isLeagueMatched('Ekstraklasa')).toBe(true);
-      expect(isLeagueMatched('Premier League')).toBe(false);
-    });
-
-    it('resolves a nation-scoped mapping only through Based In, never through Nation', () => {
-      // A country-scoped mapping keyed on 'Brazylia' must not apply to a
-      // player whose Based In is unknown, even if their Nation happens to
-      // match that key - Nation is nationality, not league country.
-      vi.stubGlobal('localStorage', {
-        getItem: vi.fn(() =>
-          JSON.stringify({
-            ['Liga TestowaBrazylia']: { name: 'Serie A', nation: 'Brazylia' }
-          })
-        ),
-        removeItem: vi.fn(),
-        setItem: vi.fn()
-      });
-      ldcMappingState.cache = null;
-
-      setPlayerRuntimeRows([{ Division: 'Liga Testowa', Nation: 'Brazylia', uid: '20' }]);
-
-      expect(isLeagueMatched('Serie A')).toBe(false);
     });
 
     it('ignores Nation when hashing player identities', () => {

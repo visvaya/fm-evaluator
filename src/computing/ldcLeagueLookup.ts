@@ -123,18 +123,3 @@ export function getPlayerLeagueMultiplier(player: LdcPlayerRow | null | undefine
   const playerCountry = player['Based In'] || null;
   return getLDCForLeague(league, clubName, playerCountry);
 }
-
-export function filterPlayersByLDC(
-  players: LdcPlayerRow[],
-  minMultiplier: null | number = null,
-  maxMultiplier: null | number = null
-): LdcPlayerRow[] {
-  if (!ldcSettings.enabled || (!minMultiplier && !maxMultiplier)) return players;
-
-  return players.filter((player) => {
-    const multiplier = getPlayerLeagueMultiplier(player);
-    if (minMultiplier !== null && multiplier < minMultiplier) return false;
-    if (maxMultiplier !== null && multiplier > maxMultiplier) return false;
-    return true;
-  });
-}

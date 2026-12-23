@@ -186,13 +186,3 @@ export function applyLDCToStats(player: LdcPlayerRow): void {
     }
   });
 }
-
-export function getLDCTooltip(statName: string, player: LdcPlayerRow): string {
-  if (!ldcSettings.enabled) return '';
-  const original = player[`${statName}_original`] as number | undefined;
-  const multiplier = player[`${statName}_ldc_multiplier`] as number | undefined;
-  if (original !== undefined && multiplier !== undefined && multiplier !== 1) {
-    return `Po przemnożeniu: ${statText(player[statName])} (Przed: ${original.toFixed(2)})`;
-  }
-  return '';
-}

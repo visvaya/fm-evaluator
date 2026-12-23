@@ -8,13 +8,7 @@ import Fuse from 'fuse.js';
 import { ldcSettings } from '../config/ldcConfig';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
-import {
-  getMappingTarget,
-  getMappingTargetName,
-  getMappingTargetNation,
-  loadLeagueMappings,
-  resolveMappingTargetLeague
-} from './ldcMappings';
+import { getMappingTarget, loadLeagueMappings, resolveMappingTargetLeague } from './ldcMappings';
 import { normalizeLeagueNameForGrouping } from './ldcNameNormalization';
 import { canonicalizeNation } from './ldcNations';
 
@@ -491,45 +485,6 @@ export function isFreeAgent(division: string): boolean {
   const trimmed = division.trim();
   if (trimmed === '-' || trimmed.startsWith('-')) return true;
   if (trimmed.length < 3) return true;
-  return false;
-}
-
-export function isLeagueMatched(leagueName: string, leagueNation = ''): boolean {
-  const playerRows = getPlayerRuntimeRows();
-  if (playerRows.length === 0) return false;
-
-  const mappings = loadLeagueMappings();
-  const normalizedName = normalizeLeagueNameForGrouping(leagueName);
-
-  for (const player of playerRows) {
-    const division = player.Division;
-    if (isFreeAgent(division)) continue;
-
-    const playerLeague = division.trim();
-    const playerNormalized = normalizeLeagueNameForGrouping(playerLeague);
-    // Based In (league country) drives matching; Nation (player nationality)
-    // must not be a fallback here (scoring never reads it either).
-    const playerNation = canonicalizeNation(String(player['Based In'] || ''));
-
-    if (
-      (playerLeague === leagueName || playerNormalized === normalizedName) &&
-      (!leagueNation || !playerNation || playerNation === leagueNation)
-    ) {
-      return true;
-    }
-
-    const mappedTarget = getMappingTarget(mappings, playerLeague, playerNation);
-    const mappedLeague = getMappingTargetName(mappedTarget);
-    const mappedNation = getMappingTargetNation(mappedTarget);
-    if (
-      (mappedLeague === leagueName ||
-        normalizeLeagueNameForGrouping(mappedLeague) === normalizedName) &&
-      (!leagueNation || !mappedNation || mappedNation === leagueNation)
-    ) {
-      return true;
-    }
-  }
-
   return false;
 }
 
