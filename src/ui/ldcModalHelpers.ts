@@ -94,15 +94,23 @@ export function showConfirmModal(
   );
 }
 
-export function showConfirmModalAsync(title: string, message: string): Promise<boolean> {
+/** "OK" is true, "Anuluj" is false, leaving the dialog any other way is null. */
+export function showQuestionModalAsync(title: string, message: string): Promise<boolean | null> {
   return new Promise((resolve) => {
-    showConfirmModal(
+    showChoiceModal(
       title,
       message,
-      () => resolve(true),
-      () => resolve(false)
+      [
+        { id: 'modal-cancel-btn', label: 'Anuluj', onSelect: () => resolve(false) },
+        { id: 'modal-confirm-btn', isPrimary: true, label: 'OK', onSelect: () => resolve(true) }
+      ],
+      () => resolve(null)
     );
   });
+}
+
+export async function showConfirmModalAsync(title: string, message: string): Promise<boolean> {
+  return (await showQuestionModalAsync(title, message)) === true;
 }
 
 /**
