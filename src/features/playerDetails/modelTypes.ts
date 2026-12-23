@@ -37,7 +37,6 @@ export interface PlayerDetailsModel {
   bestRoleSummary: string[];
   club: string;
   footSummary: string;
-  graphicsLabel: string;
   league: string;
   mins: string;
   name: string;

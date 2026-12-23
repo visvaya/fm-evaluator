@@ -11,9 +11,14 @@ export function PlayerDetailsScoreCards({
 }>) {
   return (
     <div data-testid="player-details-score-cards" className="grid gap-4">
-      <ScoreCard label="TOTAL" value={totalScore} accentClass="text-text-primary" />
-      <ScoreCard label="STAT" value={statScore} accentClass="text-positive" />
-      <ScoreCard label="ATTR" value={attrScore} accentClass="text-accent" />
+      <ScoreCard
+        label="TOTAL"
+        value={totalScore}
+        textClass="text-text-primary"
+        barClass="bg-text-primary"
+      />
+      <ScoreCard label="STAT" value={statScore} textClass="text-positive" barClass="bg-positive" />
+      <ScoreCard label="ATTR" value={attrScore} textClass="text-accent" barClass="bg-accent" />
     </div>
   );
 }

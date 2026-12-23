@@ -139,7 +139,6 @@ vi.mock('@/store/useTableStore', () => ({
 
 vi.mock('@/store/useWorkspaceStore', () => ({
   useWorkspaceStore: () => ({
-    graphicsEnabled: true,
     restoreFocus: restoreFocusMock
   })
 }));

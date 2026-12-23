@@ -132,4 +132,40 @@ test.describe('PlayerDetails metric comparison', () => {
     );
     expect(d3Resources).toEqual([]);
   });
+
+  test('draws score bars, initials and requirement labels inside their boxes', async ({ page }) => {
+    // The drop-zone input stays disabled until the app has finished booting.
+    const fileInput = page.locator('#drop-zone-container input[type="file"]');
+    await expect(fileInput).toBeEnabled();
+    await fileInput.setInputFiles(
+      path.join(directoryName, '..', 'goldens', 'fixtures', 'fm-export-en-uk.html')
+    );
+    const rows = page.locator('#table-body tr:not(.virtual-spacer)');
+    await expect(rows.first()).toBeVisible({ timeout: importFlowTimeout });
+    await runAnalysisForOutfieldRole(page);
+    await rows.filter({ hasText: 'Luan Silva' }).click();
+    const drawer = page.locator('[data-testid="player-details-drawer"]');
+
+    const bars = drawer.locator('[data-testid="player-details-score-cards"] .h-2 > div');
+    await expect(bars).toHaveCount(3);
+    for (const bar of await bars.all()) {
+      await expect.soft(bar).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+
+    await expect.soft(drawer.getByText('LS', { exact: true })).toBeVisible();
+
+    // Luan Silva's Aer A/90 minimum (1.7) lies below the whole distribution, at the left end.
+    const labels = drawer.getByText(/^(min|max) [\d.]+$/);
+    await expect(labels.first()).toBeVisible();
+    for (const label of await labels.all()) {
+      const [labelBox, trackBox] = await Promise.all([
+        label.boundingBox(),
+        label.locator('xpath=../..').boundingBox()
+      ]);
+      expect.soft(labelBox!.x).toBeGreaterThanOrEqual(trackBox!.x - 0.5);
+      expect
+        .soft(labelBox!.x + labelBox!.width)
+        .toBeLessThanOrEqual(trackBox!.x + trackBox!.width + 0.5);
+    }
+  });
 });

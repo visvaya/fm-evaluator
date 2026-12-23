@@ -59,6 +59,12 @@ function getUnavailableReason(
   return null;
 }
 
+// Moves a label back by its own width in proportion to its marker's position, so it is centred
+// mid-track and stays inside the track at either end.
+function labelShift(percent: number) {
+  return { translate: `-${percent}%` };
+}
+
 function FilterRangePreview({
   comparisonRuntime,
   currentPosition,
@@ -111,7 +117,10 @@ function FilterRangePreview({
             className="absolute inset-y-1 w-0.5 bg-warning"
             style={{ left: `${markers.filterMinPercent}%` }}
           >
-            <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-[10px] font-mono text-warning">
+            <span
+              className="absolute -top-5 whitespace-nowrap text-[10px] font-mono text-warning"
+              style={labelShift(markers.filterMinPercent)}
+            >
               min {markers.filterMin}
             </span>
           </div>
@@ -121,7 +130,10 @@ function FilterRangePreview({
             className="absolute inset-y-1 w-0.5 bg-warning"
             style={{ left: `${markers.filterMaxPercent}%` }}
           >
-            <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-[10px] font-mono text-warning">
+            <span
+              className="absolute -top-5 whitespace-nowrap text-[10px] font-mono text-warning"
+              style={labelShift(markers.filterMaxPercent)}
+            >
               max {markers.filterMax}
             </span>
           </div>
@@ -130,7 +142,10 @@ function FilterRangePreview({
           className="absolute inset-y-0 w-1 rounded-full bg-positive"
           style={{ left: `${markers.playerPercent}%` }}
         >
-          <span className="absolute -bottom-5 -translate-x-1/2 whitespace-nowrap text-[10px] font-mono text-positive">
+          <span
+            className="absolute -bottom-5 whitespace-nowrap text-[10px] font-mono text-positive"
+            style={labelShift(markers.playerPercent)}
+          >
             {item.value}
           </span>
         </div>
