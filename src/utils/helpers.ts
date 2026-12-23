@@ -49,13 +49,3 @@ export function normalizeDiacritics(str: null | string | undefined): null | stri
   if (!str || typeof str !== 'string') return str;
   return str.normalize('NFD').replaceAll(/[\u0300-\u036F]/g, '');
 }
-
-export function translateHeaderToInterfaceLang(
-  englishHeader: null | string | undefined
-): null | string | undefined {
-  if (!englishHeader || ((window as any).i18n?.currentLanguage || 'en') === 'en') {
-    return englishHeader;
-  }
-  // New system handles translations via language config files
-  return englishHeader;
-}

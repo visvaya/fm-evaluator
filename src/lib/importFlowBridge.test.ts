@@ -8,7 +8,7 @@ import { clearPlayerRuntimeRows, getPlayerRuntimeRows } from '@/lib/playerRuntim
 import { useTableStore } from '@/store/useTableStore';
 
 import * as analysisServiceModule from './analysisService';
-import { changeMergeMode, registerImportFlowBridge } from './importFlowBridge';
+import { changeMergeMode, continueImportFlowProcessing } from './importFlowBridge';
 import { addPendingImportNotices, takePendingImportNotices } from './importNotices';
 
 describe('importFlowBridge', () => {
@@ -43,8 +43,6 @@ describe('importFlowBridge', () => {
       },
       mergeMode: 'merge'
     });
-
-    registerImportFlowBridge();
   });
 
   it('merges loaded files again when the merge mode changes', () => {
@@ -70,7 +68,7 @@ describe('importFlowBridge', () => {
       }
     ];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     const state = useTableStore.getState();
     expect(state.analysisReady).toBe(false);
@@ -107,7 +105,7 @@ describe('importFlowBridge', () => {
     ];
     processor.mergedData = [{ Name: 'Player', UID: 7 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     const { details, kind } = useTableStore.getState().importStatus;
     expect(kind).toBe('success');
@@ -125,7 +123,7 @@ describe('importFlowBridge', () => {
     });
     processor.mergedData = [{ Name: 'Player', UID: 7 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(runAnalysis).toHaveBeenCalledWith('FMTweak', 'BEST');
   });
@@ -134,7 +132,7 @@ describe('importFlowBridge', () => {
     processor.calculatedScores = [{ uid: 'stale-analysis' }] as any;
     processor.mergedData = [{ Club: 'Legia', Name: 'Fresh Import', UID: 7 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(processor.calculatedScores).toEqual([]);
     expect(useTableStore.getState().comparisonRuntime).toBeNull();
@@ -160,7 +158,7 @@ describe('importFlowBridge', () => {
     });
     processor.mergedData = [{ Club: 'Legia', Name: 'Fallback Player', UID: 9 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(useTableStore.getState().data).toEqual([
       expect.objectContaining({
@@ -187,7 +185,7 @@ describe('importFlowBridge', () => {
   it('sets an error status when the import produced no rows', () => {
     processor.mergedData = [];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: false,
@@ -202,7 +200,7 @@ describe('importFlowBridge', () => {
     addPendingImportNotices(['duplicate refused'], ['broken.html: parse failed']);
     processor.mergedData = [{ Name: 'Player', UID: 7 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: true,
@@ -216,7 +214,7 @@ describe('importFlowBridge', () => {
     addPendingImportNotices([], ['broken.html: parse failed']);
     processor.mergedData = [];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: true,
@@ -235,7 +233,7 @@ describe('importFlowBridge', () => {
     });
     processor.mergedData = [{ Club: 'Legia', Name: 'Fallback Player', UID: 9 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: true,
@@ -250,7 +248,7 @@ describe('importFlowBridge', () => {
     addPendingImportNotices(['duplicate refused'], []);
     processor.mergedData = [{ Name: 'Player', UID: 7 }];
 
-    (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing?.();
+    continueImportFlowProcessing();
 
     expect(useTableStore.getState().importStatus).toEqual({
       canRetry: false,

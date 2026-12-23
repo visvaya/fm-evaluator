@@ -4284,17 +4284,8 @@
     }
   },
   "src/utils/helpers.ts": {
-    "sonarjs/no-invariant-returns": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
-      "count": 4
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
+      "count": 3
     }
   },
   "src/workerBridge/parserBridge.test.ts": {

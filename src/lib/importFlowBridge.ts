@@ -104,8 +104,3 @@ export function changeMergeMode(mergeMode: MergeMode): void {
     finalizeImportedData();
   }
 }
-
-export function registerImportFlowBridge() {
-  (window as Window & { onContinueFileProcessing?: () => void }).onContinueFileProcessing =
-    continueImportFlowProcessing;
-}

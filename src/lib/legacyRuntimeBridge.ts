@@ -34,7 +34,7 @@ import { translatePosition, translateValue } from '@/i18n/translate';
 import { detectLanguage, setLanguage, updateUI } from '@/i18n/updateUi';
 import * as ldcStorage from '@/ldcStorage';
 import { runAnalysis as runImportedAnalysis } from '@/lib/analysisService';
-import { continueImportFlowProcessing, registerImportFlowBridge } from '@/lib/importFlowBridge';
+import { continueImportFlowProcessing } from '@/lib/importFlowBridge';
 import { registerLegacyActionBridge } from '@/lib/legacyActionBridge';
 import { requestTableSync } from '@/lib/reactTableCompat';
 import { applyLegacyUIState } from '@/stateSync';
@@ -109,12 +109,7 @@ import {
 } from '@/ui/tableOrchestrator';
 import { bindLegacyUpload } from '@/upload';
 import { createFileMetaHelper } from '@/uploadMeta';
-import {
-  debounce,
-  getFeetStars,
-  normalizeDiacritics,
-  translateHeaderToInterfaceLang
-} from '@/utils/helpers';
+import { debounce, getFeetStars, normalizeDiacritics } from '@/utils/helpers';
 
 let runtimeBridgePromise: null | Promise<void> = null;
 let compatMirrorsBound = false;
@@ -268,7 +263,6 @@ function registerGlobals(): void {
     toggleCol,
     togglePin,
     toggleShowActiveInFilter,
-    translateHeaderToInterfaceLang,
     translatePosition,
     translateValue,
     updateFilterCounts,
@@ -305,7 +299,6 @@ async function waitForCompatBinding(bind: () => boolean, maxAttempts = 20): Prom
 async function initializeBridge(): Promise<void> {
   registerGlobals();
   bindCompatMirrors();
-  registerImportFlowBridge();
   await i18n.init();
   await waitForCompatBinding(bindLegacyUpload);
 
