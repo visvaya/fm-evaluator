@@ -38,8 +38,20 @@ export function addLeagueWithValues(
   ldcSettings.leagues.push(newLeague);
   ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
   calculateLDC();
-  void useLdcStore.getState().syncFromLegacy();
   addLeagueMapping({ name: originalName, nation }, { name: originalName, nation });
+  void useLdcStore.getState().syncFromLegacy();
+  checkMissingLeagues();
+}
+
+/** Maps player leagues to one LDC league, as a single undo step. */
+export function mapMissingLeagues(
+  leagues: readonly { name: string; nation: string }[],
+  target: { name: string; nation: string }
+): void {
+  leagues.forEach(({ name, nation }) => {
+    addLeagueMapping({ name, nation }, target);
+  });
+  void useLdcStore.getState().syncFromLegacy();
   checkMissingLeagues();
 }
 

@@ -601,4 +601,23 @@ describe('LdcModalCompat', () => {
     expect(useLdcStore.getState().settings.alphaBasket).toBe(committed);
     expect(input.value).toBe(String(committed));
   });
+  it('records a mappings import as a history step', async () => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    // The editing session starts on a timer and resets the history.
+    await act(() => new Promise((resolve) => window.setTimeout(resolve, 40)));
+    const before = useLdcStore.getState().historyStack.length;
+    const input = container.querySelector<HTMLInputElement>('#ldc-import-mappings-file');
+    const file = new File([JSON.stringify({ mappings: { EPL: 'Premier League' } })], 'm.json');
+    Object.defineProperty(input, 'files', { value: [file] });
+
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await vi.waitFor(() => {
+        expect(useLdcStore.getState().historyStack.length).toBeGreaterThan(before);
+      });
+    });
+    document.querySelector<HTMLButtonElement>('#modal-ok-btn')?.click();
+  });
 });

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ui/ldcMissing', () => ({
   addLeagueWithValues: vi.fn(),
-  checkMissingLeagues: vi.fn()
+  mapMissingLeagues: vi.fn()
 }));
 
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';

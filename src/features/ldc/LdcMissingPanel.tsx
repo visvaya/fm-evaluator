@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { addLeagueMapping, createLeagueIdentityKey } from '@/computing/ldcMappings';
+import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { ldcSettings } from '@/config/ldcConfig';
 import {
   buildMissingLeagueRecheckSummary,
@@ -13,7 +13,12 @@ import {
 } from '@/features/ldc/missingLeaguesModel';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
 import { cn } from '@/lib/utils';
-import { addLeagueWithValues, checkMissingLeagues, detectMissingLeagues } from '@/ui/ldcMissing';
+import {
+  addLeagueWithValues,
+  checkMissingLeagues,
+  detectMissingLeagues,
+  mapMissingLeagues
+} from '@/ui/ldcMissing';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
 
 function getToneClasses(tone: 'neutral' | 'positive' | 'warning') {
@@ -352,16 +357,10 @@ function CountryGroupSection({
                   if (!targetLeague) {
                     return;
                   }
-                  group.leagues.forEach((league) => {
-                    addLeagueMapping(
-                      { name: league.name, nation: league.nation },
-                      {
-                        name: targetLeague.name,
-                        nation: targetLeague.nation ?? ''
-                      }
-                    );
+                  mapMissingLeagues(group.leagues, {
+                    name: targetLeague.name,
+                    nation: targetLeague.nation ?? ''
                   });
-                  checkMissingLeagues();
                 }}
                 onOpenGroupAdd={(group, country) =>
                   onOpenBulkAddDialog(group.leagues, `Dostosuj dodawanie lig (${country})`, country)
@@ -431,14 +430,10 @@ function SubGroupSection({
           if (!league.suggestedMatch) {
             return;
           }
-          addLeagueMapping(
-            { name: league.name, nation: league.nation },
-            {
-              name: league.suggestedMatch.name,
-              nation: league.suggestedMatch.nation ?? ''
-            }
-          );
-          checkMissingLeagues();
+          mapMissingLeagues([league], {
+            name: league.suggestedMatch.name,
+            nation: league.suggestedMatch.nation ?? ''
+          });
         }}
         onManualMatch={() => onOpenManualMatch(league)}
         onToggleSelection={() => onToggleSelection(league)}
@@ -556,14 +551,10 @@ function SubGroupSection({
                 if (!league.suggestedMatch) {
                   return;
                 }
-                addLeagueMapping(
-                  { name: league.name, nation: league.nation },
-                  {
-                    name: league.suggestedMatch.name,
-                    nation: league.suggestedMatch.nation ?? ''
-                  }
-                );
-                checkMissingLeagues();
+                mapMissingLeagues([league], {
+                  name: league.suggestedMatch.name,
+                  nation: league.suggestedMatch.nation ?? ''
+                });
               }}
               onManualMatch={() => onOpenManualMatch(league)}
               onToggleSelection={() => onToggleSelection(league)}

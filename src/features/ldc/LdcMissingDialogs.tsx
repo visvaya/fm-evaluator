@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 
-import { addLeagueMapping } from '@/computing/ldcMappings';
 import { ldcSettings } from '@/config/ldcConfig';
 import {
   useLdcMissingStore,
@@ -8,7 +7,7 @@ import {
   type LdcMissingBulkAddDialogPayload,
   type LdcMissingMatchDialogPayload
 } from '@/features/ldc/useLdcMissingStore';
-import { checkMissingLeagues, addLeagueWithValues } from '@/ui/ldcMissing';
+import { addLeagueWithValues, mapMissingLeagues } from '@/ui/ldcMissing';
 
 function buildSelectableLeagues() {
   return ldcSettings.leagues
@@ -364,17 +363,11 @@ function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
                 return;
               }
 
-              payload.leagues.forEach((league) => {
-                addLeagueMapping(
-                  { name: league.name, nation: league.nation },
-                  {
-                    name: selectedLeague.name,
-                    nation: selectedLeague.nation
-                  }
-                );
+              mapMissingLeagues(payload.leagues, {
+                name: selectedLeague.name,
+                nation: selectedLeague.nation
               });
               closeDialog();
-              checkMissingLeagues();
             }}
             type="button"
           >

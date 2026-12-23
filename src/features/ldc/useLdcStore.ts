@@ -212,7 +212,8 @@ function applyHistorySnapshot(snapshot: LdcHistorySnapshot) {
       baseLeague: snapshot.baseLeague,
       baseLeagueNation: snapshot.baseLeagueNation,
       enabled: snapshot.enabled,
-      groupBy: DEFAULT_LDC_SETTINGS.groupBy,
+      // A view setting: history steps do not carry it.
+      groupBy: ldcSettings.groupBy,
       leagues: normalizeLeagues(snapshot.leagues),
       model: snapshot.model,
       sortColumn: snapshot.sortColumn,
@@ -418,6 +419,11 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     const settings = readLegacySettings();
     set({
       ...deriveProblems(settings),
+      ...pushHistory(
+        get().historyStack,
+        get().historyIndex,
+        buildHistorySnapshot(settings, clone(loadLeagueMappings()))
+      ),
       isHydrated: true,
       settings
     });

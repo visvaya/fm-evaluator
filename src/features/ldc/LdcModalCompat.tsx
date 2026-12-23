@@ -223,7 +223,7 @@ export function LdcModalCompat() {
   const importExportActions = {
     calculateLDC,
     onMappingsChanged: () => {
-      void syncFromLegacy({ pushHistory: false });
+      void syncFromLegacy();
       checkMissingLeagues();
     },
     onSettingsChanged: () => {

@@ -249,4 +249,24 @@ describe('useLdcStore', () => {
     expect(ids.every(Boolean)).toBe(true);
     expect(new Set(ids).size).toBe(3);
   });
+  it('records the enabled toggle as its own history step', async () => {
+    await useLdcStore.getState().hydrateFromPersistence();
+
+    useLdcStore.getState().setEnabled(true);
+    useLdcStore.getState().setAlphaBasket(2.4);
+    useLdcStore.getState().undo();
+
+    expect(useLdcStore.getState().settings.enabled).toBe(true);
+  });
+
+  it('keeps the table grouping through undo and redo', async () => {
+    await useLdcStore.getState().hydrateFromPersistence();
+    useLdcStore.getState().setAlphaBasket(2.4);
+    useLdcStore.getState().setGroupBy('nation');
+
+    useLdcStore.getState().undo();
+    expect(useLdcStore.getState().settings.groupBy).toBe('nation');
+    useLdcStore.getState().redo();
+    expect(useLdcStore.getState().settings.groupBy).toBe('nation');
+  });
 });
