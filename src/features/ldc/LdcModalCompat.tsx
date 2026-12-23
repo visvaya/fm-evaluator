@@ -61,7 +61,9 @@ export function LdcModalCompat() {
   const t = useUiText();
   const canRedo = historyIndex < historyStack.length - 1;
   const canUndo = historyIndex > 0;
-  const [baseLeagueQuery, setBaseLeagueQuery] = useState(settings.baseLeague);
+  // Typed search text; null shows the base league in use.
+  const [baseLeagueDraft, setBaseLeagueDraft] = useState<null | string>(null);
+  const baseLeagueQuery = baseLeagueDraft ?? settings.baseLeague;
   const [isBaseLeagueDropdownOpen, setIsBaseLeagueDropdownOpen] = useState(false);
   const [isImportMenuOpen, setIsImportMenuOpen] = useState(false);
   const [isMappingsModalOpen, setIsMappingsModalOpen] = useState(false);
@@ -77,11 +79,6 @@ export function LdcModalCompat() {
   const baseLeagueDropdownRef = useRef<HTMLDivElement | null>(null);
   const importMenuButtonRef = useRef<HTMLDivElement | null>(null);
   const importMenuDropdownRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setBaseLeagueQuery(settings.baseLeague);
-    setIsBaseLeagueDropdownOpen(false);
-  }, [settings.baseLeague]);
 
   useEffect(() => {
     if (isHydrated || isHydrating) {
@@ -189,13 +186,13 @@ export function LdcModalCompat() {
       const key = event.key.toLowerCase();
       if (key === 'z' && !event.shiftKey) {
         event.preventDefault();
-        handleUndo();
+        undo();
         return;
       }
 
       if (key === 'y' || (key === 'z' && event.shiftKey)) {
         event.preventDefault();
-        handleRedo();
+        redo();
       }
     };
 
@@ -207,15 +204,14 @@ export function LdcModalCompat() {
     setModel(model);
   };
 
-  const handleUndo = () => {
-    undo();
-  };
-
-  const handleRedo = () => {
-    redo();
+  // Text that picked no league must not read as the base league in use.
+  const closeBaseLeagueDropdown = () => {
+    setBaseLeagueDraft(null);
+    setIsBaseLeagueDropdownOpen(false);
   };
 
   const handleCancel = () => {
+    closeBaseLeagueDropdown();
     closeLdc();
     void cancelEditSession();
   };
@@ -238,7 +234,7 @@ export function LdcModalCompat() {
     }
 
     if (isBaseLeagueDropdownOpen) {
-      setIsBaseLeagueDropdownOpen(false);
+      closeBaseLeagueDropdown();
       return;
     }
 
@@ -284,8 +280,7 @@ export function LdcModalCompat() {
   const selectBaseLeague = (league: { name: string; nation: string }) => {
     ldcSettings.baseLeague = league.name;
     ldcSettings.baseLeagueNation = league.nation;
-    setBaseLeagueQuery(league.name);
-    setIsBaseLeagueDropdownOpen(false);
+    closeBaseLeagueDropdown();
     calculateLDC();
     void syncFromLegacy();
   };
@@ -313,7 +308,7 @@ export function LdcModalCompat() {
   }, []);
 
   useLayoutEffect(() => {
-    if (!isBaseLeagueDropdownOpen || baseLeagueMatches.length === 0) {
+    if (!isBaseLeagueDropdownOpen) {
       return undefined;
     }
 
@@ -332,6 +327,7 @@ export function LdcModalCompat() {
         return;
       }
 
+      setBaseLeagueDraft(null);
       setIsBaseLeagueDropdownOpen(false);
     };
 
@@ -536,12 +532,18 @@ export function LdcModalCompat() {
               id="ldc-base-league"
               value={baseLeagueQuery}
               onChange={(event) => {
-                setBaseLeagueQuery(event.target.value);
+                setBaseLeagueDraft(event.target.value);
                 setIsBaseLeagueDropdownOpen(true);
               }}
               onFocus={() => {
                 if (baseLeagueMatches.length > 0) {
                   setIsBaseLeagueDropdownOpen(true);
+                }
+              }}
+              onBlur={() => {
+                // With matches, a press on one of them blurs the field first.
+                if (baseLeagueMatches.length === 0) {
+                  closeBaseLeagueDropdown();
                 }
               }}
               placeholder="Wyszukaj ligę..."
@@ -658,7 +660,7 @@ export function LdcModalCompat() {
               id="ldc-undo"
               type="button"
               disabled={!canUndo}
-              onClick={handleUndo}
+              onClick={undo}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
               title="Cofnij ostatnią zmianę (Ctrl+Z)"
             >
@@ -668,7 +670,7 @@ export function LdcModalCompat() {
               id="ldc-redo"
               type="button"
               disabled={!canRedo}
-              onClick={handleRedo}
+              onClick={redo}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
               title="Przywróć cofniętą zmianę (Ctrl+Y)"
             >
@@ -699,6 +701,7 @@ export function LdcModalCompat() {
               id="ldc-apply"
               type="button"
               onClick={() => {
+                closeBaseLeagueDropdown();
                 void applyLdcChangesAction();
               }}
               className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"

@@ -16,6 +16,18 @@ const pressEscape = () => {
   });
 };
 
+const press = (selector: string) => {
+  act(() => {
+    document
+      .querySelector(selector)
+      ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  });
+};
+
+const blurBaseLeague = () => {
+  act(() => document.querySelector<HTMLInputElement>('#ldc-base-league')?.blur());
+};
+
 describe('LdcModalCompat', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -670,5 +682,31 @@ describe('LdcModalCompat', () => {
 
     pressEscape();
     expect(useWorkspaceStore.getState().isLdcOpen).toBe(false);
+  });
+  it.each([
+    ['another control is pressed', () => press('#ldc-enabled')],
+    ['the field is left', () => blurBaseLeague()],
+    [
+      'the dialog is closed and reopened',
+      () => {
+        act(() => document.querySelector<HTMLButtonElement>('#ldc-close')?.click());
+        act(() => useWorkspaceStore.setState({ isLdcOpen: true }));
+      }
+    ]
+  ])('drops unpicked base league text when %s', (_name, leave) => {
+    act(() => {
+      root.render(<LdcModalCompat />);
+    });
+    const input = container.querySelector<HTMLInputElement>('#ldc-base-league');
+    act(() => {
+      input.focus();
+      Reflect.set(HTMLInputElement.prototype, 'value', 'abc', input);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(input.value).toBe('abc');
+
+    leave();
+
+    expect(input.value).toBe('Premier League');
   });
 });
