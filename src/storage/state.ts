@@ -1,6 +1,15 @@
 import { DEFAULT_ROWS_PER_PAGE } from '../store/tableStore';
 
-import { clearAll as clearDb, loadUIStateDb, saveUIStateDb } from './db';
+import {
+  type BackupRecord,
+  clearAll as clearDb,
+  createDbBackup,
+  loadLdcMappingsDb,
+  loadLdcSettingsDb,
+  loadUIStateDb,
+  restoreDbBackup,
+  saveUIStateDb
+} from './db';
 
 interface UIState {
   activeFilters: Record<string, any>;
@@ -39,6 +48,49 @@ export function clearAllState() {
   removeAppKeys(localStorage);
   removeAppKeys(sessionStorage);
   return clearDb();
+}
+
+// Web storage copies of database rows, read when the database has no row (see ldcStorage.ts).
+const DB_COPIES = [
+  { key: STATE_KEY, load: loadUIStateDb, table: 'uiState' },
+  { key: 'fm24-evaluator-ldc-v1', load: loadLdcSettingsDb, table: 'ldcSettings' }, // gitleaks:allow (key name, not a secret)
+  { key: 'fm24-evaluator-ldc-mappings-v1', load: loadLdcMappingsDb, table: 'ldcMappings' }
+] as const;
+
+/** The stored copy, or undefined when there is none that could be read back. */
+function readCopy(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch (error) {
+    console.warn(`[State] Cannot read ${key}`, error);
+    return undefined;
+  }
+}
+
+/** A backup of what the app would load now, including values that only web storage holds. */
+export function createStateBackup(label?: string) {
+  const copies = Object.fromEntries(DB_COPIES.map(({ key, table }) => [table, readCopy(key)]));
+  return createDbBackup(label, copies);
+}
+
+/**
+ * Restores a backup and drops the web storage copies of the replaced rows, which would
+ * otherwise bring the newer data back. A copy without a database row is the only one and stays.
+ */
+export async function restoreState(record: BackupRecord) {
+  const replaced = await Promise.all(
+    DB_COPIES.map(async ({ key, load }) => ((await load()) ? key : null))
+  );
+  await restoreDbBackup(record);
+  // The restore is committed, so a copy that cannot be removed must not report it as failed.
+  replaced.forEach((key) => {
+    try {
+      if (key) localStorage.removeItem(key);
+    } catch (error) {
+      console.warn(`[State] Cannot remove ${key}`, error);
+    }
+  });
 }
 
 export function loadUIState() {

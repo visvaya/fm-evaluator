@@ -505,11 +505,6 @@
       "count": 1
     }
   },
-  "public/service-worker.js": {
-    "unicorn/no-array-sort": {
-      "count": 1
-    }
-  },
   "scripts/check-dist.mjs": {
     "sonarjs/no-nested-template-literals": {
       "count": 1
@@ -785,7 +780,7 @@
       "count": 1
     },
     "i18next/no-literal-string": {
-      "count": 39
+      "count": 37
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -3168,9 +3163,6 @@
     "max-classes-per-file": {
       "count": 1
     },
-    "no-empty-function": {
-      "count": 1
-    },
     "typescript/no-deprecated": {
       "count": 2
     },
@@ -3877,20 +3869,11 @@
     "max-classes-per-file": {
       "count": 1
     },
-    "promise/always-return": {
-      "count": 1
-    },
-    "promise/catch-or-return": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
       "count": 1
     },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1

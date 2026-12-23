@@ -8,7 +8,7 @@
  * and instead use unique IDs to keep tests independent.
  */
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   addAudit,
@@ -29,7 +29,8 @@ import {
   saveLdcMappingTemplatesDb,
   saveLdcSettingsDb,
   saveSettings,
-  saveUIStateDb
+  saveUIStateDb,
+  subscribeToDbEvents
 } from './db';
 
 describe('storage/db', () => {
@@ -251,6 +252,21 @@ describe('storage/db', () => {
         payload: btoa('{"invalid": "no version field"}')
       };
       await expect(restoreDbBackup(badBackup as any)).rejects.toThrow();
+    });
+  });
+
+  describe('change events', () => {
+    it('reach a subscriber in the tab that made the change', async () => {
+      const events: string[] = [];
+      const unsubscribe = subscribeToDbEvents(({ event }) => events.push(event));
+
+      await addAudit('same tab');
+      await vi.waitFor(() => expect(events).toContain('audit.added'));
+      unsubscribe();
+      events.length = 0;
+      await addAudit('after unsubscribe');
+
+      expect(events).toEqual([]);
     });
   });
 
