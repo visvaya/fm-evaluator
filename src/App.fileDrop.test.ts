@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { useTableStore } from '@/store/useTableStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { bindLegacyUpload } from '@/upload';
 
 // The real file manager and table, so their own drop handlers run before the page's.
 const { processFiles } = vi.hoisted(() => ({ processFiles: vi.fn() }));
@@ -28,6 +29,17 @@ vi.mock('@/components/ImportStatusBanner', () => ({ ImportStatusBanner: () => nu
 vi.mock('@/features/playerDetails/PlayerDetails', () => ({ PlayerDetails: () => null }));
 
 const file = new File(['<table></table>'], 'stats.html');
+
+// The document-level listener that the running app binds next to React.
+function bindFallbackImport() {
+  if (!document.querySelector('#files-input')) {
+    document.body.insertAdjacentHTML('beforeend', '<input id="files-input" type="file" />');
+  }
+  bindLegacyUpload();
+  const handleFiles = vi.fn();
+  window.handleFiles = handleFiles;
+  return handleFiles;
+}
 
 describe('a file dropped on an element with its own drop handler', () => {
   let container: HTMLDivElement;
@@ -66,11 +78,29 @@ describe('a file dropped on an element with its own drop handler', () => {
     const target = container.querySelector(selector);
     const event = new Event('drop', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+    const fallback = bindFallbackImport();
     act(() => {
       target?.dispatchEvent(event);
     });
 
     expect(target).not.toBeNull();
     expect(processFiles).toHaveBeenCalledTimes(1);
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it('is imported once when it lands on a dialog outside the page', () => {
+    const fallback = bindFallbackImport();
+    const dialog = document.createElement('div');
+    document.body.append(dialog);
+    const event = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+
+    act(() => {
+      dialog.dispatchEvent(event);
+    });
+    dialog.remove();
+
+    expect(fallback).toHaveBeenCalledExactlyOnceWith([file]);
+    expect(processFiles).not.toHaveBeenCalled();
   });
 });
