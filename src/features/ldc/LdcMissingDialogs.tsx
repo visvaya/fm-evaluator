@@ -8,7 +8,7 @@ import {
   type LdcMissingMatchDialogPayload
 } from '@/features/ldc/useLdcMissingStore';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
-import { addLeagueWithValues, mapMissingLeagues } from '@/ui/ldcMissing';
+import { addLeagues, addLeagueWithValues, mapMissingLeagues } from '@/ui/ldcMissing';
 
 function buildSelectableLeagues() {
   return ldcSettings.leagues
@@ -276,17 +276,19 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
           <button
             className="flex-1 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white"
             onClick={() => {
-              rows.forEach((row, index) => {
-                addLeagueWithValues(
-                  row.name,
-                  row.nation.trim(),
-                  ldcSettings.model === 'basket'
-                    ? Number.parseFloat(resolveRowStarsValue(row.stars)) || null
-                    : null,
-                  Number.parseInt(linkValues && linkedRank !== '' ? linkedRank : row.rank, 10) ||
-                    ldcSettings.leagues.length + index + 1
-                );
-              });
+              addLeagues(
+                rows.map((row, index) => ({
+                  name: row.name,
+                  nation: row.nation.trim(),
+                  rank:
+                    Number.parseInt(linkValues && linkedRank !== '' ? linkedRank : row.rank, 10) ||
+                    ldcSettings.leagues.length + index + 1,
+                  stars:
+                    ldcSettings.model === 'basket'
+                      ? Number.parseFloat(resolveRowStarsValue(row.stars)) || null
+                      : null
+                }))
+              );
               closeDialog();
             }}
             type="button"

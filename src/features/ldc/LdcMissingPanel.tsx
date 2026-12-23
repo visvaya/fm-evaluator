@@ -14,6 +14,7 @@ import {
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
 import { cn } from '@/lib/utils';
 import {
+  addLeagues,
   addLeagueWithValues,
   checkMissingLeagues,
   detectMissingLeagues,
@@ -71,6 +72,17 @@ function getSelectedLeagues(
         selectedSet.has(createLeagueIdentityKey(league.name, league.nation))
       )
     )
+  );
+}
+
+function addSuggestedLeagues(leagues: MissingLeagueCandidate[]) {
+  addLeagues(
+    leagues.map((league) => ({
+      name: league.name,
+      nation: league.nation || '',
+      rank: league.suggestedRank || ldcSettings.leagues.length + 1,
+      stars: league.suggestedStars || null
+    }))
   );
 }
 
@@ -676,15 +688,7 @@ export function LdcMissingPanel() {
                 showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
                 return;
               }
-              selectedLeagues.forEach((league) => {
-                addLeagueWithValues(
-                  league.name,
-                  league.nation || '',
-                  league.suggestedStars || null,
-                  league.suggestedRank || ldcSettings.leagues.length + 1
-                );
-              });
-              checkMissingLeagues();
+              addSuggestedLeagues(selectedLeagues);
             }}
             title="Dodaj zaznaczone ligi"
             type="button"
@@ -723,15 +727,7 @@ export function LdcMissingPanel() {
                 `Dodaj ${missingLeagues.length} ${pluralPl(missingLeagues.length, 'sugerowaną ligę', 'sugerowane ligi', 'sugerowanych lig')}`,
                 'Czy chcesz dodać ligi z domyślnymi gwiazdkami i rankiem, czy dostosować ręcznie?',
                 () => {
-                  missingLeagues.forEach((league) => {
-                    addLeagueWithValues(
-                      league.name,
-                      league.nation || '',
-                      league.suggestedStars || null,
-                      league.suggestedRank || ldcSettings.leagues.length + 1
-                    );
-                  });
-                  checkMissingLeagues();
+                  addSuggestedLeagues(missingLeagues);
                 },
                 () =>
                   openBulkAddDialog(

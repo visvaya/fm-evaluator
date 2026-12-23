@@ -17,30 +17,42 @@ import { useLdcStore } from '../features/ldc/useLdcStore';
 
 import { calculateLDC } from './ldcModal';
 
+interface NewLeague {
+  name: string;
+  nation: string;
+  rank: number;
+  stars: null | number;
+}
+
+/** Adds leagues with a mapping each, as a single undo step. */
+export function addLeagues(leagues: readonly NewLeague[]): void {
+  leagues.forEach(({ name, nation, rank, stars }) => {
+    ldcSettings.leagues.push({
+      inputScore: 0,
+      ldcRaw: 0,
+      multiplier: 1,
+      name,
+      nation,
+      rank,
+      stars: ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null
+    });
+  });
+  ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
+  calculateLDC();
+  leagues.forEach(({ name, nation }) => {
+    addLeagueMapping({ name, nation }, { name, nation });
+  });
+  void useLdcStore.getState().syncFromLegacy();
+  checkMissingLeagues();
+}
+
 export function addLeagueWithValues(
-  originalName: string,
+  name: string,
   nation: string,
   stars: null | number,
   rank: number
 ): void {
-  const normalizedStars =
-    ldcSettings.model === 'basket' && stars !== null ? normalizeLdcStars(stars) : null;
-  const newLeague = {
-    inputScore: 0,
-    ldcRaw: 0,
-    multiplier: 1,
-    name: originalName,
-    nation,
-    rank,
-    stars: normalizedStars
-  };
-
-  ldcSettings.leagues.push(newLeague);
-  ldcSettings.leagues.forEach((league, index) => (league.rank = index + 1));
-  calculateLDC();
-  addLeagueMapping({ name: originalName, nation }, { name: originalName, nation });
-  void useLdcStore.getState().syncFromLegacy();
-  checkMissingLeagues();
+  addLeagues([{ name, nation, rank, stars }]);
 }
 
 /** Maps player leagues to one LDC league, as a single undo step. */
