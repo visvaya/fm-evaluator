@@ -135,7 +135,9 @@ export function normalizeLeagueMappings(
       continue;
     }
 
-    normalizedMappings[source] = normalizeMappingTarget(target, lookup);
+    // Rekeyed, so that a country stored as a code is found under its name once the code is known.
+    const key = createLeagueIdentityKey(parseLeagueIdentityKey(source));
+    normalizedMappings[key] = normalizeMappingTarget(target, lookup);
   }
 
   return normalizedMappings;
