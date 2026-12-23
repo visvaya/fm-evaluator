@@ -72,8 +72,8 @@ function keepUnreadableCopy(payload: unknown): boolean {
 // Stars off the half step were once accepted; they must not reject all the settings.
 function repairStars(payload: unknown): unknown {
   if (
+    !payload ||
     typeof payload !== 'object' ||
-    payload === null ||
     !('leagues' in payload) ||
     !Array.isArray(payload.leagues)
   ) {
@@ -83,8 +83,8 @@ function repairStars(payload: unknown): unknown {
   return {
     ...payload,
     leagues: payload.leagues.map((league: unknown) =>
+      !!league &&
       typeof league === 'object' &&
-      league !== null &&
       'stars' in league &&
       typeof league.stars === 'number'
         ? { ...league, stars: normalizeLdcStars(league.stars) }
