@@ -26,25 +26,31 @@ afterAll(() => rm(builtDirectory, { force: true, recursive: true }));
 afterEach(() => vi.unstubAllGlobals());
 
 /** Builds the worker as the build does and imports that copy, so each test gets a fresh one. */
-async function importWorker(vendorAssets) {
+async function importWorker(coreAssets, vendorAssets) {
   const file = path.join(builtDirectory, `service-worker-${++builds}.mjs`);
-  const manifest = { coreAssets: [], vendorAssets, version: 'test' };
+  const manifest = { coreAssets, vendorAssets, version: 'test' };
   await writeFile(file, injectPrecacheManifest(SOURCE, manifest));
   await import(/* @vite-ignore */ pathToFileURL(file).href);
 }
 
 /** Runs the worker against in-memory caches, listed oldest first, and a fake network. */
-async function loadWorker(stored, { vendor = [] } = {}) {
+async function loadWorker(stored, { core = [], vendor = [] } = {}) {
   const stores = new Map(
     Object.entries(stored).map(([name, files]) => [
       name,
       new Map(Object.entries(files).map(([pathname, body]) => [urlOf(pathname), body]))
     ])
   );
+  const precached = [];
   const open = (name) => {
     const entries = stores.get(name) ?? new Map();
     stores.set(name, entries);
     return {
+      addAll: async (requests) => {
+        precached.push(...requests);
+      },
+      delete: async (request) => entries.delete(urlOf(request)),
+      keys: async () => [...entries.keys()].map((url) => ({ url })),
       match: async (request) =>
         entries.has(urlOf(request)) ? new Response(entries.get(urlOf(request))) : undefined,
       put: async (request, response) => {
@@ -53,9 +59,11 @@ async function loadWorker(stored, { vendor = [] } = {}) {
     };
   };
   const caches = {
+    delete: async (name) => stores.delete(name),
+    keys: async () => [...stores.keys()],
     open: async (name) => open(name),
-    match: async (request) => {
-      for (const name of stores.keys()) {
+    match: async (request, { cacheName } = {}) => {
+      for (const name of cacheName ? [cacheName] : stores.keys()) {
         const found = await open(name).match(request);
         if (found) return found;
       }
@@ -68,16 +76,37 @@ async function loadWorker(stored, { vendor = [] } = {}) {
     addEventListener: (type, listener) => {
       listeners[type] = listener;
     },
-    location: { origin: ORIGIN }
+    location: { origin: ORIGIN },
+    clients: { claim: () => undefined }
+  };
+  const dispatch = async (type, event = {}) => {
+    let work;
+    listeners[type]({
+      ...event,
+      waitUntil: (promise) => {
+        work = promise;
+      }
+    });
+    await work;
   };
   vi.stubGlobal('caches', caches);
   vi.stubGlobal('fetch', fetch);
   vi.stubGlobal('self', self);
-  await importWorker(vendor);
+  // Node's Request rejects the relative URLs that a worker resolves against its own.
+  vi.stubGlobal(
+    'Request',
+    vi.fn(function request(url, init) {
+      return { url, ...init };
+    })
+  );
+  await importWorker(core, vendor);
 
   return {
     fetch,
+    precached,
     stores,
+    activate: () => dispatch('activate'),
+    install: () => dispatch('install'),
     request(pathname, mode = 'cors') {
       let answer;
       listeners.fetch({
@@ -88,21 +117,59 @@ async function loadWorker(stored, { vendor = [] } = {}) {
       });
       return answer;
     },
-    async send(data) {
-      let work;
-      listeners.message({
-        data,
-        origin: ORIGIN,
-        waitUntil: (promise) => {
-          work = promise;
-        }
-      });
-      await work;
-    }
+    send: (data) => dispatch('message', { data, origin: ORIGIN })
   };
 }
 
 describe('service worker', () => {
+  it('fills the precache from the server, not from the HTTP cache', async () => {
+    const worker = await loadWorker({}, { core: ['/', '/i18n/messages/en.json'] });
+
+    await worker.install();
+
+    expect(worker.precached).toEqual([
+      { cache: 'reload', url: '/' },
+      { cache: 'reload', url: '/i18n/messages/en.json' }
+    ]);
+  });
+
+  it('keeps the release that was in use for rollback, not one that only waited', async () => {
+    const used = 'fm-evaluator-static-a';
+    const superseded = 'fm-evaluator-static-b';
+    const metadata = JSON.stringify({ activatedAt: 1 });
+    const worker = await loadWorker({
+      [used]: { '/': 'used page', '/__sw_metadata__': metadata },
+      [superseded]: { '/': 'never shown' },
+      [CURRENT]: {}
+    });
+
+    await worker.activate();
+
+    expect(worker.stores.get(ROLLBACK).get(`${ORIGIN}/`)).toBe('used page');
+    expect([...worker.stores.keys()]).toEqual([CURRENT, ROLLBACK]);
+  });
+
+  it('keeps the newest cache for rollback when none says it was in use', async () => {
+    const worker = await loadWorker({
+      'fm-evaluator-static-b': { '/': 'older page' },
+      'fm-evaluator-static-a': { '/': 'newer page' },
+      [CURRENT]: {}
+    });
+
+    await worker.activate();
+
+    expect(worker.stores.get(ROLLBACK).get(`${ORIGIN}/`)).toBe('newer page');
+  });
+
+  it('records that its release is in use', async () => {
+    const worker = await loadWorker({ [CURRENT]: {} });
+
+    await worker.activate();
+
+    const metadata = JSON.parse(worker.stores.get(CURRENT).get(`${ORIGIN}/__sw_metadata__`));
+    expect(metadata.activatedAt).toEqual(expect.any(Number));
+  });
+
   it('serves the start page and public files of its own release only', async () => {
     const worker = await loadWorker({
       'fm-evaluator-static-newer': { '/': 'new page', '/i18n/messages/en.json': 'new messages' },
