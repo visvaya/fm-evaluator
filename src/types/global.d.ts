@@ -4,31 +4,6 @@ declare global {
     computeStructureHash: (headers: string[]) => string;
     ContextResolver: any;
     fileMetaHelper?: {
-      checkDuplicate: (
-        file: File,
-        structureHash?: string
-      ) => Promise<{
-        contentHash?: string;
-        existingFile?: {
-          id: string;
-          importedAt: number;
-          name: string;
-          size?: number;
-          structureHash?: string;
-        };
-        isDuplicate: boolean;
-        reason?: 'content_hash' | 'name' | 'structure_hash';
-      }>;
-      clearFileRecord: (fileId: string) => Promise<void>;
-      getImportedFiles: () => Promise<
-        {
-          id: string;
-          importedAt: number;
-          name: string;
-          size?: number;
-          structureHash?: string;
-        }[]
-      >;
       isDuplicateOrClaim: (file: File) => Promise<boolean>;
       recordFile: (file: File, structureHash?: string) => Promise<void>;
       releaseClaim: (file: File) => void;

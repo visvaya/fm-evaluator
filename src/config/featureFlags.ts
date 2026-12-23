@@ -32,7 +32,6 @@ export type FeatureName =
   | 'prefetchVendor'
   | 'pyodide'
   | 'radar'
-  | 'structureHashCache'
   | 'webVitals'
   | 'workerParser';
 
@@ -92,12 +91,6 @@ const FEATURE_DEFINITIONS: FeatureConfig[] = [
     killSwitchPriority: 7,
     name: 'workerParser',
     requiresCrossOriginIsolated: true
-  },
-  {
-    defaultState: 'enabled',
-    description: 'Structure hash caching with TTL/LRU',
-    killSwitchPriority: 10,
-    name: 'structureHashCache'
   },
   {
     defaultState: 'disabled',

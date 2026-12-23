@@ -641,7 +641,6 @@
       // Imperative and legacy layers. fp/* stays enforced in the React/TS layers (features, store, computing, lib, schema, hooks, components, workerBridge). The directories below are imperative DOM, parsing and storage code slated for migration.
       "files": [
         "src/*.{ts,js}",
-        "src/cache/**/*.{ts,js}",
         "src/config/**/*.{ts,js}",
         "src/data/**/*.{ts,js}",
         "src/export/**/*.{ts,js}",
