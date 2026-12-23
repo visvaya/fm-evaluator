@@ -4,6 +4,7 @@ import { ALL_ROLES, ATTRIBUTE_COEFFS, STATS_CONFIG } from '../config/scoreConfig
 import { computeAttributeScore } from './computeAttributeScore';
 import { computeStatScore } from './computeStatScore';
 import { ensureRoleDistributions } from './roleDistributions';
+import { isInRoleGroup } from './roleGroup';
 import { resolveTotalScore } from './scorePostProcessing';
 
 export interface ScoreEntry {
@@ -38,10 +39,7 @@ export function calculateScoresForAllRolesData({
     const playerScores: ScoreEntry[] = [];
 
     for (const role of ALL_ROLES) {
-      if (role === 'GK' && p.Position !== 'GK') {
-        continue;
-      }
-      if (role !== 'GK' && p.Position === 'GK') {
+      if (!isInRoleGroup(p, role)) {
         continue;
       }
 

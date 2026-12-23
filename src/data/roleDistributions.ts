@@ -1,6 +1,8 @@
 /* eslint-disable sonarjs/cognitive-complexity, sonarjs/no-duplicated-branches */
 import { POSITION_FILTERS } from '../config/scoreConfig';
 
+import { isInRoleGroup } from './roleGroup';
+
 interface EnsureRoleDistributionsArgs {
   cleanValue: (value: unknown) => any;
   filterDistributionCache?: Map<any, any>;
@@ -25,8 +27,8 @@ export function ensureRoleDistributions({
   let cachedPool: Record<string, unknown>[] | undefined;
   const pool = () =>
     (cachedPool ??= mergedData.filter(
-      (player): player is Record<string, unknown> =>
-        (player.Position === 'GK') === (role === 'GK') &&
+      (player: Record<string, unknown>): player is Record<string, unknown> =>
+        isInRoleGroup(player, role) &&
         (threshold === null || (cleanValue(player.Mins) ?? 0) >= threshold)
     ));
 

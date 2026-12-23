@@ -13,6 +13,7 @@ import { type CleanValueFn } from './cleanValue';
 import { computeAttributeScore } from './computeAttributeScore';
 import { computeStatScore } from './computeStatScore';
 import { ensureRoleDistributions } from './roleDistributions';
+import { isInRoleGroup } from './roleGroup';
 import {
   applyBestRoleViewScores,
   applySelectedRoleBestScores,
@@ -118,7 +119,13 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   const reqAttrKeys = Object.keys(coeffs);
   const filters = POSITION_FILTERS[actualPosition] || {};
 
-  const calculatedScores: any[] = mergedData.map((p) => {
+  // A ranking for one role lists only its group; the best-role view lists everyone.
+  const rankedPlayers =
+    position === 'BEST'
+      ? mergedData
+      : mergedData.filter((player: Record<string, unknown>) => isInRoleGroup(player, position));
+
+  const calculatedScores: any[] = rankedPlayers.map((p) => {
     const mins = (cleanValue(p.Mins) as null | number) ?? 0;
     const {
       aD,

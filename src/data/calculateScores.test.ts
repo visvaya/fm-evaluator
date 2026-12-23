@@ -101,7 +101,7 @@ function makeParams(overrides: Partial<Parameters<typeof calculateScoresData>[0]
 }
 
 function makePlayer(name: string, mins = 500) {
-  return { Name: name, Mins: mins };
+  return { Name: name, Mins: mins, Position: 'GK' };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -126,6 +126,16 @@ describe('calculateScoresData', () => {
     );
 
     expect(calculatedScores).toMatchObject([{ suggestion: 'Śledź' }, { suggestion: 'Śledź' }]);
+  });
+
+  it('ranks only goalkeepers for the goalkeeper role', () => {
+    const { calculatedScores } = calculateScoresData(
+      makeParams({
+        mergedData: [makePlayer('keeper'), { ...makePlayer('striker'), Position: 'ST' }]
+      })
+    );
+
+    expect(calculatedScores).toMatchObject([{ name: 'keeper' }]);
   });
 
   it('leaves the user threshold empty when it computes the adaptive one', () => {
