@@ -149,16 +149,35 @@ describe('service worker', () => {
     expect([...worker.stores.keys()]).toEqual([CURRENT, ROLLBACK]);
   });
 
-  it('keeps the newest cache for rollback when none says it was in use', async () => {
+  it('deletes no release when it cannot tell which of them was in use', async () => {
     const worker = await loadWorker({
-      'fm-evaluator-static-b': { '/': 'older page' },
-      'fm-evaluator-static-a': { '/': 'newer page' },
+      [ROLLBACK]: { '/': 'oldest page' },
+      'fm-evaluator-static-a': { '/': 'used page' },
+      'fm-evaluator-static-b': { '/': 'never shown' },
       [CURRENT]: {}
     });
 
     await worker.activate();
 
-    expect(worker.stores.get(ROLLBACK).get(`${ORIGIN}/`)).toBe('newer page');
+    expect(worker.stores.get(ROLLBACK).get(`${ORIGIN}/`)).toBe('oldest page');
+    expect([...worker.stores.keys()]).toEqual([
+      ROLLBACK,
+      'fm-evaluator-static-a',
+      'fm-evaluator-static-b',
+      CURRENT
+    ]);
+  });
+
+  it('keeps the only earlier release for rollback, also without a record of use', async () => {
+    const worker = await loadWorker({
+      'fm-evaluator-static-a': { '/': 'used page' },
+      [CURRENT]: {}
+    });
+
+    await worker.activate();
+
+    expect(worker.stores.get(ROLLBACK).get(`${ORIGIN}/`)).toBe('used page');
+    expect([...worker.stores.keys()]).toEqual([CURRENT, ROLLBACK]);
   });
 
   it('records that its release is in use', async () => {

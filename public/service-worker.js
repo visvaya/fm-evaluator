@@ -38,10 +38,11 @@ self.addEventListener('activate', (event) => {
           key.startsWith(CACHE_PREFIX) && key !== STATIC_CACHE_NAME && key !== BACKUP_CACHE_NAME
       );
       const previous = await lastUsedCache(obsolete);
+      // Without one, nothing is deleted: the next release knows that this one was in use.
       if (previous) {
         await snapshotBackup(previous);
+        await Promise.all(obsolete.map((key) => caches.delete(key)));
       }
-      await Promise.all(obsolete.map((key) => caches.delete(key)));
       await writeMetadata(await caches.open(STATIC_CACHE_NAME), { activatedAt: Date.now() });
     })()
   );
@@ -204,8 +205,8 @@ async function respondWithHealth(source) {
   });
 }
 
-// A worker that was replaced while waiting leaves a cache that no page ever used. Without any
-// record of use, the cache created last wins: `keys` lists caches in creation order.
+// A worker that was replaced while waiting leaves a cache that no page ever used. Releases from
+// before the record of use cannot be told apart, so only a single one of them is chosen.
 async function lastUsedCache(names) {
   const activated = await Promise.all(
     names.map(async (name) => {
@@ -214,7 +215,8 @@ async function lastUsedCache(names) {
     })
   );
   const newest = Math.max(...activated);
-  return names.findLast((_name, index) => activated[index] === newest);
+  if (newest === 0 && names.length > 1) return undefined;
+  return names[activated.indexOf(newest)];
 }
 
 async function snapshotBackup(previousCacheName) {
