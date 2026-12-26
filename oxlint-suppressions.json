@@ -1320,27 +1320,6 @@
     },
     "typescript/no-base-to-string": {
       "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 4
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 5
     }
   },
   "src/data/importPipeline.golden.test.ts": {
@@ -1370,9 +1349,6 @@
     }
   },
   "src/data/importRuntime.test.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "typescript/require-await": {
       "count": 4
     }
@@ -2862,7 +2838,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unsafe-argument": {
       "count": 11
