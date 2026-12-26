@@ -2,6 +2,7 @@
 import { createLanguageConfigLoader } from '../config/languageConfigLoader';
 import { t } from '../lib/i18nBridge';
 import { universalParser } from '../parsing/universalParser';
+import { schemaRegistry, type SchemaRegistry } from '../schema/schemaRegistry';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { calculateScoresData } from './calculateScores';
@@ -27,7 +28,6 @@ import {
 } from './possessionUtils';
 
 import type { LanguageConfigLoader } from '../config/languageConfigLoader';
-import type { SchemaRegistry } from '../schema/schemaRegistry';
 import type { StatDistribution } from './computeStatScore';
 import type { FormatSettings } from './formatCorrections';
 import type { PlayerRow } from './playerRow';
@@ -105,7 +105,6 @@ export class DataProcessor {
   _initNewSystem() {
     // Check if new system modules are available
     const missing = [];
-    if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
     if (window.smartHeaderMapper === undefined) missing.push('smartHeaderMapper');
     if (window.formatInspector === undefined) missing.push('formatInspector');
 
@@ -126,7 +125,7 @@ export class DataProcessor {
     console.log('[DataProcessor] Initializing new mapping system modules...');
     this.useNewSystem = true;
     this.languageConfigLoader = createLanguageConfigLoader();
-    this.schemaRegistry = window.schemaRegistry;
+    this.schemaRegistry = schemaRegistry;
     this.smartHeaderMapper = window.smartHeaderMapper;
     this.formatInspector = window.formatInspector;
     this.universalParser = universalParser;

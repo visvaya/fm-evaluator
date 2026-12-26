@@ -2,7 +2,6 @@
 import type { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import type { formatInspector } from '../parsing/formatInspector';
 import type { parseBatch } from '../parsing/workerParser';
-import type { SchemaRegistry } from '../schema/schemaRegistry';
 import type { FileMetaHelper } from '../uploadMeta';
 
 declare global {
@@ -21,7 +20,6 @@ declare global {
     persistUIState?: () => void;
     processor: any;
     scheduleTableRender?: () => void;
-    schemaRegistry: SchemaRegistry;
     setLanguage?: (lang: string) => void;
     showLanguageChoiceModal?: (detected: string, current: string) => void;
     smartHeaderMapper: typeof smartHeaderMapper;
