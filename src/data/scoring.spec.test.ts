@@ -353,3 +353,52 @@ describe('total score and data category', () => {
     });
   });
 });
+
+const inScale = (score: number) => score >= 0 && score <= 20;
+const ascending = (scores: number[]) => scores.toSorted((a, b) => a - b);
+
+describe('invariants of a score', () => {
+  it.each([
+    { pool: [0.1, 0.2, 0.3, 0.4, 0.5], position: 'AMC', stat: 'xA/90' },
+    { pool: [0.3, 0.3, 0.3, 0.3, 0.5], position: 'AMC', stat: 'xA/90' },
+    { pool: [0.3], position: 'AMC', stat: 'xA/90' },
+    { pool: [60, 65, 70, 75, 80], position: 'GK', stat: 'Pas %' },
+    { pool: [70, 70, 70, 70], position: 'GK', stat: 'Pas %' }
+  ])('more $stat never lowers the score (pool $pool)', ({ pool, position, stat }) => {
+    const scores = [0, 0.1, 0.3, 0.31, 1, 50, 70, 75, 100].map(
+      (value) =>
+        scoreStats([stat], { [stat]: value, Mins: 900 }, poolOf(stat, pool), position).sScore
+    );
+
+    expect(scores).toEqual(ascending(scores));
+    expect(scores.every(inScale)).toBe(true);
+  });
+
+  it.each([[[10, 12, 14, 16, 18]], [[14, 14, 14, 14]]])(
+    'less of a statistic where less is better never lowers the score (pool %j)',
+    (pool) => {
+      const scores = [30, 18, 14.1, 14, 12, 1, 0].map(
+        (value) =>
+          scoreStats(
+            ['Poss Lost/90'],
+            { 'Poss Lost/90': value, Mins: 900 },
+            poolOf('Poss Lost/90', pool)
+          ).sScore
+      );
+
+      expect(scores).toEqual(ascending(scores));
+      expect(scores.every(inScale)).toBe(true);
+    }
+  );
+
+  it('a higher attribute never lowers the attribute score, where its weight is positive', () => {
+    const scores = Array.from(
+      { length: 20 },
+      (_, i) =>
+        computeAttributeScore({ Acc: i + 1, Pac: 8 }, { Acc: 1, Pac: 0.5 }, cleanValue).aScore
+    );
+
+    expect(scores).toEqual(ascending(scores));
+    expect(scores.every(inScale)).toBe(true);
+  });
+});
