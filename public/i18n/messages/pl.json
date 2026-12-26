@@ -612,6 +612,7 @@
     "page": "Strona",
     "penalty_xg_factor": "Przelicznik xG dla karnych",
     "per_page": "Na stronę:",
+    "percentile_explanation": "Odsetek porównywanych graczy z taką samą lub niższą wartością",
     "percentile_short": "Pct",
     "percentile_threshold": "Próg percentyla (Sugestie)",
     "pin": "Przypnij",

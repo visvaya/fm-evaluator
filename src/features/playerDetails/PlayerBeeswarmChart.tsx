@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { cn } from '@/lib/utils';
 
-import { getPeerValues } from './peerValues';
+import { getComparisonRefusal, getPeerValues } from './peerValues';
 
 import type { ComparisonCleanValue } from './comparisonRuntime';
 
@@ -163,22 +163,14 @@ export function buildBeeswarmChartModel({
     value
   }));
 
-  const allPoints = [
-    ...peerValues,
-    { id: 'player', type: 'player' as const, value: playerNumericValue }
-  ];
-
-  if (allPoints.length < 4) {
-    return getFallbackModel('too_few_points');
+  const values = peerValues.map((point) => point.value);
+  const refusal = getComparisonRefusal(playerNumericValue, values);
+  if (refusal) {
+    return getFallbackModel(refusal);
   }
 
-  const values = allPoints.map((point) => point.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
-    return getFallbackModel('flat_range');
-  }
+  const min = Math.min(playerNumericValue, ...values);
+  const max = Math.max(playerNumericValue, ...values);
 
   const sampledPeers = samplePeers(peerValues, Math.max(1, maxPlayers - 1));
   const laidOut = layoutPoints(

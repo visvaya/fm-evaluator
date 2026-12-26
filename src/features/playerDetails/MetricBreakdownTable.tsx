@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useUiText } from '@/hooks/useUiText';
 
-import { getComparisonPercentile } from './comparisonRuntime';
+import { getComparisonContextData, getComparisonPercentile } from './comparisonRuntime';
 import { PlayerMetricComparison } from './PlayerMetricComparison';
 
 import type { PlayerDetailsComparisonRuntime } from './comparisonRuntime';
@@ -27,12 +27,13 @@ export function MetricBreakdownTable({
   testId
 }: Readonly<MetricBreakdownTableProps>) {
   const t = useUiText();
-  const percentiles = useMemo(
-    () =>
-      rows.map((row) =>
-        getComparisonPercentile(row, { currentPosition, kind, runtime: comparisonRuntime })
-      ),
-    [comparisonRuntime, currentPosition, kind, rows]
+  // One group per table. The rows are rebuilt on every render, so only the group is kept.
+  const contextData = useMemo(
+    () => getComparisonContextData({ currentPosition, kind, runtime: comparisonRuntime }),
+    [comparisonRuntime, currentPosition, kind]
+  );
+  const percentiles = rows.map((row) =>
+    getComparisonPercentile(row, { cleanValue: comparisonRuntime.cleanValue, contextData, player })
   );
 
   return (
@@ -44,7 +45,10 @@ export function MetricBreakdownTable({
               {kind === 'attribute' ? t('attribute_short') : t('stat_short')}
             </th>
             <th className="px-3 py-2 text-right font-semibold">{t('value_short')}</th>
-            <th className="px-3 py-2 text-right font-semibold">{t('percentile_short')}</th>
+            <th className="px-3 py-2 text-right font-semibold" title={t('percentile_explanation')}>
+              <span aria-hidden="true">{t('percentile_short')}</span>
+              <span className="sr-only">{t('percentile_explanation')}</span>
+            </th>
             <th className="px-3 py-2 text-right font-semibold">{t('weight_short')}</th>
             <th className="px-3 py-2 text-right font-semibold">{t('points_short')}</th>
             <th className="px-3 py-2 text-right font-semibold">

@@ -44,8 +44,8 @@ describe('boot guard', () => {
   });
 
   it.each([
-    ['pl-PL', 'Nie udało się wczytać aplikacji. Odśwież'],
-    ['de-DE', 'The app could not load. Reload']
+    ['pl-PL', 'Aplikacja jeszcze się nie wczytała. Odśwież'],
+    ['de-DE', 'The app has not loaded yet. Reload']
   ])('offers a reload in one language when the entry script fails (%s)', async (language, text) => {
     await startGuard(language);
     expect(failure()?.hidden).toBe(true);
@@ -75,13 +75,14 @@ describe('boot guard', () => {
     expect(failure()?.hidden).toBe(false);
   });
 
-  it('stays quiet once the app has started', async () => {
+  it('leaves the panel alone once the spinner is gone', async () => {
     await startGuard('en-GB');
-    document.querySelector('#root')?.replaceChildren('app');
+    spinner()?.setAttribute('hidden', '');
+    const before = failure()?.outerHTML;
 
     failScript('module');
     vi.advanceTimersByTime(30_000);
 
-    expect(document.querySelector('#root')?.textContent).toBe('app');
+    expect(failure()?.outerHTML).toBe(before);
   });
 });

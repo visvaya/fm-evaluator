@@ -12,7 +12,7 @@ test('offers a reload in the browser language when the entry script does not loa
 
   await page.goto('/');
 
-  await expect(page.getByRole('alert')).toHaveText(/Nie udało się wczytać aplikacji\./);
+  await expect(page.getByRole('alert')).toHaveText(/Aplikacja jeszcze się nie wczytała\./);
   await expect(page.getByRole('button', { name: 'Odśwież', exact: true })).toBeVisible();
 
   await page.unroute(ENTRY_SCRIPT);

@@ -1,5 +1,6 @@
-// Offers a reload when the entry script fails or the app never starts. A classic script, so it
-// runs when the module graph does not load; index.html holds the texts in both languages.
+// Offers a reload when the entry script fails or the app has not started in time (a stalled
+// download, or an entry script that throws). A classic script, so it runs when the module graph
+// does not load; index.html holds the texts in both languages, worded for either case.
 {
   const START_LIMIT_MS = 30_000;
 

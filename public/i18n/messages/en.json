@@ -612,6 +612,7 @@
     "page": "Page",
     "penalty_xg_factor": "Penalty xG Factor",
     "per_page": "Per page:",
+    "percentile_explanation": "Share of the compared players with the same or a lower value",
     "percentile_short": "Pct",
     "percentile_threshold": "Percentile Threshold (Suggestions)",
     "pin": "Pin",

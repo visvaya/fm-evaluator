@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 
 import {
   getComparisonContextData,
+  getComparisonPlayerValue,
   getFilterDistribution,
   getFilterLimitRange
 } from './comparisonRuntime';
@@ -212,7 +213,7 @@ export function PlayerMetricComparison({
           contextData={contextData}
           height={kind === 'filter' ? 160 : 150}
           maxPlayers={comparisonRuntime.maxBeeswarmPlayers}
-          playerValue={item.chartValue}
+          playerValue={getComparisonPlayerValue(item, player, comparisonRuntime.cleanValue)}
           statName={item.sourceKey}
         />
       </div>

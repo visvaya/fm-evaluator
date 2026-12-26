@@ -3,7 +3,7 @@ import { processor } from '@/data/dataProcessor';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { calculatePercentile } from '@/ui/statPercentiles';
 
-import { getPeerValues } from './peerValues';
+import { getComparisonRefusal, getPeerValues } from './peerValues';
 
 import type { PlayerMetricBreakdownRow } from './modelTypes';
 
@@ -99,19 +99,39 @@ export function getComparisonContextData({
   });
 }
 
+/**
+ * The player's value as the comparison group holds its own. A row value is rounded to two
+ * decimals, so a small adjusted value would otherwise read as zero.
+ */
+export function getComparisonPlayerValue(
+  { chartValue, sourceKey }: { chartValue: null | number; sourceKey: string },
+  player: object,
+  cleanValue: ComparisonCleanValue
+): null | number {
+  if (chartValue === null) return null;
+
+  const exact = cleanValue(Reflect.get(player, sourceKey));
+  return typeof exact === 'number' ? exact : chartValue;
+}
+
+interface ComparisonPercentileOptions {
+  cleanValue: ComparisonCleanValue;
+  contextData: Record<string, unknown>[];
+  player: object;
+}
+
 /** Null where the comparison chart of the row is unavailable. */
 export function getComparisonPercentile(
-  { chartValue, isLow, isMissing, sourceKey }: PlayerMetricBreakdownRow,
-  options: ComparisonContextDataOptions
+  row: PlayerMetricBreakdownRow,
+  { cleanValue, contextData, player }: ComparisonPercentileOptions
 ): null | number {
-  if (isLow || isMissing || chartValue === null) return null;
+  const value = getComparisonPlayerValue(row, player, cleanValue);
+  if (row.isLow || row.isMissing || value === null) return null;
 
-  const peers = getPeerValues(
-    sourceKey,
-    getComparisonContextData(options),
-    options.runtime.cleanValue
-  );
-  const percentile = calculatePercentile(chartValue, peers);
+  const peers = getPeerValues(row.sourceKey, contextData, cleanValue);
+  if (getComparisonRefusal(value, peers)) return null;
+
+  const percentile = calculatePercentile(value, peers);
   return percentile === null ? null : Number(percentile.toFixed(1));
 }
 

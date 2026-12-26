@@ -38,18 +38,30 @@ const row: PlayerMetricBreakdownRow = {
   weight: '1'
 };
 
-function percentileCell(item: PlayerMetricBreakdownRow): string {
+function render(item: PlayerMetricBreakdownRow, subject = player, group = runtime): HTMLElement {
   const host = document.createElement('div');
   host.innerHTML = renderToStaticMarkup(
     <MetricBreakdownTable
-      comparisonRuntime={runtime}
+      comparisonRuntime={group}
       currentPosition="ST"
       kind="stat"
-      player={player}
+      player={subject}
       rows={[item]}
     />
   );
-  return host.querySelectorAll('tbody td')[2]?.textContent ?? '';
+  return host;
+}
+
+function percentileCell(...args: Parameters<typeof render>): string {
+  return render(...args).querySelectorAll('tbody td')[2]?.textContent ?? '';
+}
+
+function groupOf(values: number[]) {
+  return createPlayerDetailsComparisonRuntime({
+    cleanValue: runtime.cleanValue,
+    mergedData: values.map((value) => ({ 'ShT %': value, Mins: 900, Position: 'ST', Shots: 5 })),
+    minMins: 500
+  });
 }
 
 describe('MetricBreakdownTable percentile', () => {
@@ -73,4 +85,42 @@ describe('MetricBreakdownTable percentile', () => {
       expect(percentileCell({ ...row, ...unavailable })).toBe('–');
     }
   );
+
+  it.each([
+    ['a one-player group', [40], 'too_few_points'],
+    ['two peers', [20, 40], 'too_few_points'],
+    ['a flat range', [40, 40, 40, 40], 'flat_range'],
+    ['an empty group', [], 'too_few_points']
+  ])('is a dash where the chart refuses: %s', (_name, values, reason) => {
+    const group = groupOf(values);
+    const chart = buildBeeswarmChartModel({
+      cleanValue: group.cleanValue,
+      contextData: getComparisonContextData({
+        currentPosition: 'ST',
+        kind: 'stat',
+        runtime: group
+      }),
+      playerValue: 40,
+      statName: 'ShT %'
+    });
+
+    expect(chart.reason).toBe(reason);
+    expect(percentileCell(row, player, group)).toBe('–');
+  });
+
+  it('ranks the unrounded value where the row holds a rounded one', () => {
+    // The row value has two decimals, so 0.004 arrives as 0.
+    const subject = { ...player, 'ShT %': '0.0040' };
+
+    expect(
+      percentileCell({ ...row, chartValue: 0 }, subject, groupOf([0.001, 0.004, 0.5, 0.9]))
+    ).toBe('50%');
+  });
+
+  it('explains the percentile column on hover and to screen readers', () => {
+    const header = render(row).querySelectorAll('thead th')[2];
+
+    expect(header?.getAttribute('title')).toBe('percentile_explanation');
+    expect(header?.querySelector('.sr-only')?.textContent).toBe('percentile_explanation');
+  });
 });
