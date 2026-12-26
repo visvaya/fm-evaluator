@@ -207,8 +207,9 @@ function fillDerivedStats({
     }
 
     if (shotsTotal > 0 && shotsOutside90 !== null) {
-      const rawShotsOutside = shotsOutside90 * (mins / 90);
-      const shotsInside = Math.max(0, shotsTotal - rawShotsOutside);
+      // The rate is rounded, so the count it gives is not whole until rounded back.
+      const shotsOutside = Math.min(Number(shotsTotal), Math.round((shotsOutside90 * mins) / 90));
+      const shotsInside = shotsTotal - shotsOutside;
       player['Shts In %'] = ((shotsInside / shotsTotal) * 100).toFixed(2);
       if (shotsInside > 0 && glsInside !== null) {
         player['In Box Conv %'] = ((glsInside / shotsInside) * 100).toFixed(2);
@@ -474,8 +475,9 @@ function fillDerivedStats({
   if (!hasValue('Tck A/90')) {
     let tckA = getV('Tck A');
     if (tckA === null) tckA = getV('Tackles Attempted');
-    if (tckA === null && getV('Tck C') !== null && getV('Tck R') !== null) {
-      tckA = getV('Tck C') / (getV('Tck R') / 100);
+    if (tckA === null && getV('Tck C') !== null && getV('Tck R') > 0) {
+      // Attempts are whole; the success rate they are rebuilt from is rounded.
+      tckA = Math.round(getV('Tck C') / (getV('Tck R') / 100));
     }
     if (tckA !== null) player['Tck A/90'] = (tckA * factor90).toFixed(2);
   }

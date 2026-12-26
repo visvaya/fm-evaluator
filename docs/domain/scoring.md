@@ -12,10 +12,12 @@ The rules below are the contract of `src/data/`. Every example is a test in `src
 
 - A zero in the data is a value.
 - A rate without attempts is a gap: a shooting rate without a shot, a header rate without a header.
-- A missing value is a gap. A filter shows it as "-", never as 0.
+- A missing value is a gap; a cell such as `N/A` or `brak` is missing. A filter shows it as "-", never as 0.
 - A duel win rate is derived only from at least 10 headers and 10 tackles. Below that it is a gap.
 
-Examples: 4 shots, all from outside the box, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
+A count rebuilt from a rounded rate (shots from outside the box, tackle attempts, chances created) is rounded to a whole number.
+
+Examples: 4 shots in 1234 minutes, all from outside the box at 0.29 per 90, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
 
 ### Totals of combined files
 
@@ -33,15 +35,17 @@ The score runs from 0 to 20 and is clamped to that range.
 
 `score = 10 + (value - median) / spread * 5`
 
-- The spread is the upper quartile minus the lower quartile, at least 0.01. With `n` sorted values the median is value `floor(n / 2)` and the quartiles are values `floor(n / 4)` and `floor(n * 0.75)`, counted from 0.
+- The spread is the upper quartile minus the lower quartile. A spread above 0 and below 0.01 counts as 0.01. With `n` sorted values the median is value `floor(n / 2)` and the quartiles are values `floor(n / 4)` and `floor(n * 0.75)`, counted from 0.
 - `Pas %` of goalkeepers and `OP-KP %` use the 50th percentile as the middle and the range from the 10th to the 90th percentile as the spread.
 - Where less is better (for example `Poss Lost/90`), the difference counts the other way.
 
 Examples: the pool 0.1, 0.2, 0.3, 0.4, 0.5 of `xA/90` has median 0.3 and spread 0.2. A value of 0.4 scores 12.5, a value of 1.5 scores 20. In the pool 10, 12, 14, 16, 18 of `Poss Lost/90` (median 14, spread 4), 16 scores 7.5. In the goalkeeper pool 60, 65, 70, 75, 80 of `Pas %` (10th percentile 60, middle 70, 90th percentile 80), 75 scores 11.25.
 
+Examples of a narrow spread: in the pool 0, 0, 0.01, 0.01, 0.01 of `Int/90` (median 0.01, spread 0.01), 0.02 scores 15. In the pool 0, 0, 0.005, 0.005, 0.005 the spread counts as 0.01, so 0.01 scores 12.5.
+
 ### No spread in the pool
 
-With a spread of 0.01 or less the difference is counted in events, 5 points each:
+With a spread of exactly 0 the difference is counted in events, 5 points each:
 
 `score = 10 + events * 5`
 

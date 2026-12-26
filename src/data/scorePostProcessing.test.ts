@@ -10,7 +10,7 @@ import {
 describe('scorePostProcessing', () => {
   it('builds filter results and marks skipped stats as failed visually', () => {
     const result = buildFilterResults({
-      cleanValue: (value) => value,
+      cleanValue: (value) => (value === '' ? null : value),
       filters: {
         Agg: 10,
         'CCC/90': { max: 15 }

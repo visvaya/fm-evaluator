@@ -45,8 +45,10 @@ export function computeAttributeScore(
 
   for (const [a, w] of Object.entries(coeffs)) {
     const rawV = player[a];
-    const v = (cleanValue(rawV) as number) || 0;
-    const isMissing = rawV === undefined || rawV === null || rawV === '' || rawV === '-';
+    // Anything cleanValue does not read as a number is no value of an attribute.
+    const cleaned: unknown = cleanValue(rawV);
+    const isMissing = typeof cleaned !== 'number';
+    const v = isMissing ? 0 : cleaned;
     const isRange = !isMissing && detectRange(rawV);
 
     if (isMissing) {

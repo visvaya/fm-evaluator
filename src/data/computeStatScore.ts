@@ -6,8 +6,8 @@ import { splitRange } from './splitRange';
 
 type CleanValue = (val: unknown, isWage?: boolean) => unknown;
 
-/** The smallest spread of a distribution; a spread this small says nothing about the pool. */
-export const MIN_STAT_SPREAD = 0.01;
+/** A spread above zero but below this one is measured as this one. */
+const MIN_STAT_SPREAD = 0.01;
 
 const POINTS_PER_STEP = 5;
 
@@ -38,12 +38,12 @@ export interface StatScoreResult {
   totalStatWeight: number;
 }
 
-function isEmpty(rawV: unknown): boolean {
-  return rawV === null || rawV === undefined || rawV === '' || rawV === '-';
+function isEmpty(rawV: unknown, cleanValue: CleanValue): boolean {
+  return (cleanValue(rawV) ?? null) === null;
 }
 
 function numOf(rawV: unknown, cleanValue: CleanValue): number {
-  return isEmpty(rawV) ? 0 : Number(cleanValue(rawV)) || 0;
+  return Number(cleanValue(rawV)) || 0;
 }
 
 /** The source behind each rate or distance that a role scores or filters by. */
@@ -129,10 +129,11 @@ export function isSkippedStat(
   const isZero = typeof v === 'number' && Math.abs(v) < 0.001;
   const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
 
-  if (isEmpty(rawV) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k)) return true;
-  if ((isZero || isEmpty(rawV)) && lacksAttempts(k, player, cleanValue)) return true;
+  if (isEmpty(rawV, cleanValue) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k))
+    return true;
+  if ((isZero || isEmpty(rawV, cleanValue)) && lacksAttempts(k, player, cleanValue)) return true;
   if (!isSkippable) return false;
-  if (isEmpty(rawV)) return true;
+  if (isEmpty(rawV, cleanValue)) return true;
   if (k === 'xGP/90') {
     return ['Svh', 'Svt', 'Svp'].every((source) => numOf(player[source], cleanValue) === 0);
   }
@@ -174,7 +175,7 @@ export function computeStatScore(
     const rawV = player[k];
     const cleaned = cleanValue(rawV);
     const v = typeof cleaned === 'number' ? cleaned : null;
-    const fieldEmpty = isEmpty(rawV);
+    const fieldEmpty = isEmpty(rawV, cleanValue);
     const isSkipped = isSkippedStat(k, player, cleanValue);
 
     const isRange = !fieldEmpty && !isSkipped && detectStatRange(rawV);
@@ -212,11 +213,10 @@ export function computeStatScore(
       const usesRange = (position === 'GK' && k === 'Pas %') || k === 'OP-KP %';
       const difference = v - (usesRange ? dist.p50 : dist.median);
       const spread = usesRange ? dist.range : dist.iqr;
-      // The tolerance covers the rounding of a difference such as 90.01 - 90.
       const steps =
-        spread <= MIN_STAT_SPREAD + 1e-9
+        spread === 0
           ? eventsBetween(k, difference, player, cleanValue)
-          : difference / spread;
+          : difference / Math.max(MIN_STAT_SPREAD, spread);
       const isNegative = (NEGATIVE_STATS as readonly string[]).includes(k);
       const sc = Math.max(0, Math.min(20, 10 + (isNegative ? -steps : steps) * POINTS_PER_STEP));
       sSum += sc * w;

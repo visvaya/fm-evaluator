@@ -79,6 +79,27 @@ describe('one statistic', () => {
     expect(scoreStats(['Hdr %'], { 'Hdr %': 25, 'Hdrs A': 4 }, pool).sScore).toBeCloseTo(5);
   });
 
+  it('measures any spread above zero by the spread, at least 0.01', () => {
+    // Median 0.01, quartiles 0 and 0.01: 10 + (0.02 - 0.01) / 0.01 * 5
+    const pool = poolOf('Int/90', [0, 0, 0.01, 0.01, 0.01]);
+    const narrow = poolOf('Int/90', [0, 0, 0.005, 0.005, 0.005]);
+
+    expect(scoreStats(['Int/90'], { 'Int/90': 0.02, Mins: 900 }, pool).sScore).toBeCloseTo(15);
+    // A spread of 0.005 counts as 0.01: 10 + (0.01 - 0.005) / 0.01 * 5
+    expect(scoreStats(['Int/90'], { 'Int/90': 0.01, Mins: 900 }, narrow).sScore).toBeCloseTo(12.5);
+  });
+
+  it('takes a percentile of zero as a value', () => {
+    // Ten zeros and one outlier: both percentiles are 0, so there is no spread.
+    const pool = poolOf('OP-KP %', [...Array.from({ length: 10 }, () => 0), 40]).map((row) => ({
+      ...row,
+      'Pas A': 100
+    }));
+
+    // 2% of 100 passes is two events up.
+    expect(scoreStats(['OP-KP %'], { 'OP-KP %': 1, 'Pas A': 100 }, pool).sScore).toBeCloseTo(15);
+  });
+
   it('counts one event when the events cannot be counted', () => {
     const pool = poolOf('Tck Qual', [2, 2, 2, 2, 2]);
 
@@ -135,6 +156,12 @@ const shtsIn = (player: Record<string, unknown>) =>
     .filterResults[0];
 
 describe('gaps and zeros', () => {
+  it('leaves out a statistic whose cell reads as empty', () => {
+    const result = scoreStats(['xA/90', 'Drb/90'], { 'Drb/90': 'N/A', 'xA/90': 0.4 }, XA_POOL);
+
+    expect(result.sD[1]).toMatchObject({ missing: true, skipped: true, val: '-' });
+  });
+
   it('keeps a zero that has attempts behind it', () => {
     const player = shooter(4);
     derive(player);
@@ -166,6 +193,40 @@ describe('gaps and zeros', () => {
     }).filterResults;
 
     expect(duels).toMatchObject({ skipped: true, val: '-' });
+  });
+});
+
+describe('counts rebuilt from rounded rates', () => {
+  it('rounds shots from outside the box to whole shots', () => {
+    // 4 shots in 1234 minutes are 0.29 per 90, which rebuilds to 3.98.
+    const player: Record<string, unknown> = {
+      Mins: 1234,
+      statistic_goals: 0,
+      statistic_shots: 4,
+      statistic_shots_outside_box_per_90: 0.29
+    };
+
+    derive(player);
+
+    expect(player['Shts In %']).toBe('0.00');
+    expect(player['In Box Conv %']).toBeUndefined();
+  });
+
+  it('rounds tackle attempts rebuilt from a success rate', () => {
+    // 20 of 30 is 67%, which rebuilds to 29.85 attempts.
+    const player: Record<string, unknown> = { Mins: 1234, 'Tck C': 20, 'Tck R': 67 };
+
+    derive(player);
+
+    expect(player['Tck A/90']).toBe('2.19');
+  });
+
+  it('rebuilds no attempts from a rate of zero', () => {
+    const player: Record<string, unknown> = { Mins: 1234, 'Tck C': 0, 'Tck R': 0 };
+
+    derive(player);
+
+    expect(player['Tck A/90']).toBeUndefined();
   });
 });
 
@@ -209,6 +270,13 @@ describe('attributes', () => {
 
     expect(result.aScore).toBeCloseTo(13.33);
     expect(result.missingAttrCount).toBe(1);
+  });
+
+  it('counts an unreadable or empty cell as missing, but not a zero', () => {
+    const result = computeAttributeScore({ Acc: 'N/A', Pac: 0, Str: 'brak' }, coeffs, cleanValue);
+
+    expect(result).toMatchObject({ aScore: 0, missingAttrCount: 2, totalAttrWeight: 1 });
+    expect(computeAttributeScore({ Acc: 'abc', Pac: 10 }, coeffs, cleanValue).aScore).toBe(10);
   });
 
   it('gives no score without any of them', () => {
