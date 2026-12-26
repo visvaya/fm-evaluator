@@ -871,22 +871,22 @@
   },
   "src/config/LanguageConfigLoader.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-call": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     },
     "typescript/require-await": {
-      "count": 10
+      "count": 4
     }
   },
   "src/config/columns.ts": {
