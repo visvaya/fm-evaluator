@@ -101,7 +101,7 @@
     {
       "name": "tesseract (public/vendor/tesseract)",
       "mechanism": "manual",
-      "where": "a hand copy of tesseract.js and tesseract.js-core 7.0.0, whose packages Dependabot updates: when it bumps them, copy the new files into public/vendor/tesseract and run pnpm run sri:update, until the files are loaded from the installed packages"
+      "where": "a hand copy of tesseract.js and tesseract.js-core 7.0.0, whose packages Dependabot updates: when it bumps them, copy the new files into public/vendor/tesseract and run pnpm run sri:update (scripts/lib/vendor-tesseract.test.mjs fails until then; the language models are pinned there by checksum), until the files are loaded from the installed packages"
     },
     {
       "name": "Cropper.js 1.6.2 (public/vendor/cropper)",
