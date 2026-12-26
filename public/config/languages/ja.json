@@ -440,34 +440,34 @@
       "ST (C)": "ST (C)"
     },
     "basic_eu_national": {
-      "い​い​え": "No",
-      "は​い": "Yes"
+      "いいえ": "No",
+      "はい": "Yes"
     },
     "foot_strength": {
       "普通": "Reasonable",
       "弱い": "Weak",
-      "き​わ​め​て​強い": "Very Strong",
-      "き​わ​め​て​弱い": "Very Weak",
-      "や​や​強い": "Fairly Strong",
+      "きわめて強い": "Very Strong",
+      "きわめて弱い": "Very Weak",
+      "やや強い": "Fairly Strong",
       "強い": "Strong"
     },
     "basic_contract_type_detail": {
       "月間契約": "Month To Month",
-      "フ​ル​タ​イ​ム​契約": "Full Contract",
+      "フルタイム契約": "Full Contract",
       "期限付移籍": "Loan"
     },
     "basic_style": {
       "創造性": "Creative",
-      "フィジ​カ​ル": "Physical",
+      "フィジカル": "Physical",
       "頭脳的": "Intelligent",
-      "シュート​ス​トッパー": "Shot Stopper",
+      "シュートストッパー": "Shot Stopper",
       "リーダー": "Leader",
-      "テ​ク​ニ​カ​ル": "Technical",
-      "自信に​満ち​た": "Assertive",
+      "テクニカル": "Technical",
+      "自信に満ちた": "Assertive",
       "配球上手": "Distributor"
     },
     "basic_home_grown_status": {
-      "国内で​育成（15歳-21歳）": "Trained in nation (15-21)"
+      "国内で育成（15歳-21歳）": "Trained in nation (15-21)"
     }
   },
   "multipliers": {
