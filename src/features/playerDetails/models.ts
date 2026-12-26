@@ -17,6 +17,11 @@ export type {
   RoleRequirementItem
 } from './modelTypes';
 
+/** A score the player does not have stays missing: the drawer shows a gap, not a zero. */
+function scoreOrMissing(value: unknown): null | number {
+  return typeof value === 'number' ? value : null;
+}
+
 export function getPlayerDetailsModel(player: Player): PlayerDetailsModel {
   const position = getPositionSummary(player);
   const foot = String(player.foot || player.basic_preferred_foot || '–');
@@ -32,23 +37,23 @@ export function getPlayerDetailsModel(player: Player): PlayerDetailsModel {
   return {
     age: String(player.age ?? '–'),
     attrRows,
-    attrScore: Number(player.attrScore ?? 0),
+    attrScore: scoreOrMissing(player.attrScore),
     attrWarnings,
     bestRoleSummary,
     club: String(player.club ?? '–'),
     footSummary: `${translateStoredValue(foot) ?? translateValue(foot, 'Preferred Foot')} (L: ${leftStars} / R: ${rightStars})`,
     league: String(player.league ?? '–'),
-    mins: String(player.mins ?? '0'),
+    mins: String(player.mins ?? '–'),
     name: String(player.name ?? '–'),
     positionSummary: position.primary,
     ratioCards,
     roleRequirements: formatRoleRequirements(player),
     secondaryPositionSummary: position.secondary,
     statRows,
-    statScore: Number(player.statScore ?? 0),
+    statScore: scoreOrMissing(player.statScore),
     statWarnings,
     suggestion: translateStoredValue(player.suggestion) ?? String(player.suggestion ?? '–'),
-    totalScore: Number(player.totalScore ?? 0),
+    totalScore: scoreOrMissing(player.totalScore),
     uid: String(player.uid ?? '–'),
     value: formatPlayerValue(player.value),
     wage: formatPlayerValue(player.wage)

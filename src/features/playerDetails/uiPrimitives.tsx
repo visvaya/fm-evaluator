@@ -1,3 +1,4 @@
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 
 import type { ReactNode } from 'react';
@@ -11,9 +12,10 @@ export function ScoreCard({
   barClass: string;
   label: string;
   textClass: string;
-  value: number;
+  value: null | number;
 }>) {
-  const normalizedWidth = Math.min(100, Math.max(0, (value / 20) * 100));
+  const t = useUiText();
+  const normalizedWidth = Math.min(100, Math.max(0, ((value ?? 0) / 20) * 100));
 
   return (
     <div className="rounded-2xl border border-border bg-surface/80 p-4">
@@ -22,9 +24,16 @@ export function ScoreCard({
       </div>
       <div className="mt-3 flex items-end gap-2">
         <div className={cn('text-4xl font-semibold tracking-tight', textClass)}>
-          {value.toFixed(1)}
+          {value === null ? (
+            <>
+              <span aria-hidden="true">–</span>
+              <span className="sr-only">{t('no_data')}</span>
+            </>
+          ) : (
+            value.toFixed(1)
+          )}
         </div>
-        <div className="pb-1 text-sm text-text-muted">/ 20.0</div>
+        {value === null ? null : <div className="pb-1 text-sm text-text-muted">/ 20.0</div>}
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-border">
         {/* Tailwind generates only class names written out in full, so none is derived. */}

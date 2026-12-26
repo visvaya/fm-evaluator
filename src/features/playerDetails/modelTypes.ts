@@ -31,7 +31,7 @@ export interface RoleRequirementItem {
 export interface PlayerDetailsModel {
   age: string;
   attrRows: PlayerMetricBreakdownRow[];
-  attrScore: number;
+  attrScore: null | number;
   attrWarnings: string[];
   bestRoleSummary: string[];
   club: string;
@@ -44,10 +44,10 @@ export interface PlayerDetailsModel {
   roleRequirements: RoleRequirementItem[];
   secondaryPositionSummary: null | string;
   statRows: PlayerMetricBreakdownRow[];
-  statScore: number;
+  statScore: null | number;
   statWarnings: string[];
   suggestion: string;
-  totalScore: number;
+  totalScore: null | number;
   uid: string;
   value: string;
   wage: string;

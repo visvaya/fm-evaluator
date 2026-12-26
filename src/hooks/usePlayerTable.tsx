@@ -116,7 +116,7 @@ export function usePlayerTable() {
                     />
                   </div>
                   <span className="w-8 text-right font-mono text-[11px] font-bold">
-                    {typeof value === 'number' ? value.toFixed(1) : value || '0.0'}
+                    {typeof value === 'number' ? value.toFixed(1) : value || '–'}
                   </span>
                 </div>
               );

@@ -1477,7 +1477,7 @@
   },
   "src/features/playerDetails/models.ts": {
     "typescript/no-unnecessary-type-conversion": {
-      "count": 7
+      "count": 5
     }
   },
   "src/features/playerDetails/positionSummary.test.ts": {
