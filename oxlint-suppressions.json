@@ -871,28 +871,22 @@
   },
   "src/config/LanguageConfigLoader.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 11
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 6
+      "count": 9
     },
     "typescript/no-unsafe-call": {
-      "count": 36
+      "count": 8
     },
     "typescript/no-unsafe-member-access": {
-      "count": 38
+      "count": 8
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 9
+      "count": 8
     },
     "typescript/require-await": {
       "count": 10
-    },
-    "vitest/require-to-throw-message": {
-      "count": 1
     }
   },
   "src/config/columns.ts": {
@@ -962,30 +956,8 @@
       "count": 3
     }
   },
-  "src/config/languageConfigLoader.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    },
-    "preserve-caught-error": {
-      "count": 1
-    }
-  },
   "src/config/scoreConfig.ts": {
     "sonarjs/max-lines": {
-      "count": 1
-    }
-  },
-  "src/data/calculateMarketEfficiency.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "unicorn/consistent-function-scoping": {
       "count": 1
     }
   },
@@ -1036,53 +1008,21 @@
       "count": 1
     }
   },
-  "src/data/dataProcessor.cutCells.test.ts": {
-    "no-underscore-dangle": {
-      "count": 1
-    }
-  },
   "src/data/dataProcessor.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-classes-per-file": {
       "count": 1
     },
     "max-params": {
       "count": 2
     },
-    "no-console": {
-      "count": 1
-    },
     "no-restricted-globals": {
-      "count": 10
+      "count": 2
     },
     "no-restricted-properties": {
       "count": 1
     },
     "no-underscore-dangle": {
-      "count": 5
-    },
-    "typescript/no-explicit-any": {
-      "count": 9
-    },
-    "typescript/no-unsafe-argument": {
       "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 18
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 6
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/data/deriveStats.ts": {
@@ -1150,24 +1090,6 @@
     },
     "no-restricted-imports": {
       "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/data/importRuntime.test.ts": {
@@ -1209,14 +1131,6 @@
       "count": 4
     }
   },
-  "src/data/parseHTMLWithNewSystem.keys.test.ts": {
-    "no-underscore-dangle": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "src/data/parseHTMLWithNewSystem.ts": {
     "complexity": {
       "count": 1
@@ -1228,12 +1142,9 @@
       "count": 38
     },
     "no-restricted-globals": {
-      "count": 15
+      "count": 13
     },
     "no-restricted-properties": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     },
     "preserve-caught-error": {
@@ -1248,28 +1159,7 @@
     "sonarjs/no-nested-template-literals": {
       "count": 1
     },
-    "typescript/no-explicit-any": {
-      "count": 23
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 27
-    },
-    "typescript/no-unsafe-call": {
-      "count": 10
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 34
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 10
-    },
     "unicorn/filename-case": {
-      "count": 1
-    },
-    "unicorn/prefer-array-some": {
       "count": 1
     }
   },
@@ -1861,22 +1751,16 @@
   },
   "src/lib/analysisService.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-assignment": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/analysisService.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -1948,23 +1832,6 @@
       "count": 1
     }
   },
-  "src/lib/legacyBootstrap.ts": {
-    "no-underscore-dangle": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
   "src/lib/legacyRuntimeBridge.ts": {
     "no-await-in-loop": {
       "count": 1
@@ -1982,7 +1849,7 @@
       "count": 10
     },
     "typescript/no-unsafe-return": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 6
@@ -2458,7 +2325,7 @@
   },
   "src/types/global.d.ts": {
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 2
     }
   },
   "src/ui/ModalQueue.test.ts": {
@@ -2598,13 +2465,13 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-argument": {
       "count": 11
     },
     "typescript/no-unsafe-assignment": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-call": {
       "count": 1
@@ -2621,11 +2488,6 @@
       "count": 7
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/ui/fileStackRemap.ts": {
-    "max-params": {
       "count": 1
     }
   },
@@ -2867,17 +2729,6 @@
     },
     "unicorn/prefer-ternary": {
       "count": 3
-    }
-  },
-  "src/ui/headerMappingModal.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
     }
   },
   "src/ui/healthCheck.ts": {

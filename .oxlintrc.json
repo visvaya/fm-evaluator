@@ -300,7 +300,7 @@
     "typescript/no-useless-default-assignment": "off", // Needs strictNullChecks, which is off (tsconfig strict ratchet); turn on with strictNullChecks.
     "typescript/no-unnecessary-boolean-literal-compare": "off", // Needs strictNullChecks, which is off (tsconfig strict ratchet): it reports a config error on every file; turn on with strict.
     "unicorn/require-post-message-target-origin": "off", // postMessage is called only on service workers, workers and clients, which take no target origin; the rule cannot tell them from window.
-    "import/no-unassigned-import": "off", // Side-effect imports are the bootstrap design (legacyBootstrap, goldenLegacyGlobals, CSS in main.tsx).
+    "import/no-unassigned-import": "off", // Side-effect imports are the bootstrap design (legacyBootstrap, CSS in main.tsx).
     "oxc/no-map-spread": "off", // It asks to mutate objects inside map, against the immutability rule (fp/*); the copies are small.
     "sonarjs/void-use": "off", // Needs type information that JS plugins do not get; `void promise` is the sanctioned pattern (no-floating-promises ignoreVoid).
     "sonarjs/array-callback-without-return": "off", // Needs type information, which JS plugins do not get, so it never reports; return when oxlint passes types to JS plugins or with a native rule.

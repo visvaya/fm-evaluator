@@ -8,7 +8,9 @@ import { markFiltersDirty, store as legacyTableStore } from '@/store/tableStore'
 import { getEffectiveMinMins } from '@/store/useSettingsStore';
 import { useTableStore } from '@/store/useTableStore';
 
-export function runAnalysis(selectedEngine?: string, selectedPosition?: string): any[] {
+import type { ScoredPlayer } from '@/data/scorePostProcessing';
+
+export function runAnalysis(selectedEngine?: string, selectedPosition?: string): ScoredPlayer[] {
   const state = useTableStore.getState();
   const engine = selectedEngine || state.currentEngine || 'Default';
   const position = selectedPosition || state.currentPosition || '';

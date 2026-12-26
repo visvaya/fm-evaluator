@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const bootstrapSideEffects = [
-  '../config/languageConfigLoader.js',
-  '../lib/legacyParsingGlobals',
   '../parsing/workerParser',
   '../storage/db',
   '../storage/state'
@@ -22,14 +20,8 @@ describe('legacyBootstrap', () => {
   });
 
   it('initializes the legacy runtime bridge only once', async () => {
-    const initNewSystem = vi.fn();
     const initializeLegacyRuntimeBridge = vi.fn(async () => {});
 
-    vi.doMock('../data/dataProcessor', () => ({
-      processor: {
-        _initNewSystem: initNewSystem
-      }
-    }));
     vi.doMock('./legacyRuntimeBridge', () => ({
       initializeLegacyRuntimeBridge
     }));
@@ -42,17 +34,11 @@ describe('legacyBootstrap', () => {
     await expect(firstCall).resolves.toBeUndefined();
     await expect(secondCall).resolves.toBeUndefined();
     expect(initializeLegacyRuntimeBridge).toHaveBeenCalledTimes(1);
-    expect(initNewSystem).toHaveBeenCalledTimes(1);
   });
 
   it('propagates bootstrap failures', async () => {
     const initializeLegacyRuntimeBridge = vi.fn().mockRejectedValue(new Error('bridge failed'));
 
-    vi.doMock('../data/dataProcessor', () => ({
-      processor: {
-        _initNewSystem: vi.fn()
-      }
-    }));
     vi.doMock('./legacyRuntimeBridge', () => ({
       initializeLegacyRuntimeBridge
     }));

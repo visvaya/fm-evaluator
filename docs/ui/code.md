@@ -52,7 +52,7 @@ The biggest pain points are:
 
 ### Legacy bootstrap path still in use
 
-- `src/lib/legacyBootstrap.ts` wires imperative legacy modules, parser helpers, schema globals, storage modules and `runtime.ts`
+- `src/lib/legacyBootstrap.ts` wires imperative legacy modules, parser helpers, storage modules and `runtime.ts`
 - this is the current bridge between the React shell and older imperative subsystems
 - the archived pre-React page and its 5-line entry (index.legacy.html, src/main.ts) were removed in 2026-09
 
@@ -340,11 +340,11 @@ Today’s important initialization order is:
 
 1. React shell mounts via `main.tsx`
 2. `App.tsx` triggers `lib/legacyBootstrap.ts`
-3. legacy schema, mapping and format-inspector modules register globals
+3. the worker parser wrapper registers `window.WorkerParser`
 4. storage and runtime infrastructure come online
 5. React and compatibility surfaces interact through shared state and targeted bridge points
 
-If a change depends on globals like `schemaRegistry`, `smartHeaderMapper`, `formatInspector` or `ModalQueue`, do not assume they exist before the bootstrap path completes.
+If a change depends on globals like `WorkerParser` or `ModalQueue`, do not assume they exist before the bootstrap path completes.
 
 Practical implications:
 

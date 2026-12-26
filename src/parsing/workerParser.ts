@@ -8,9 +8,10 @@ import { universalParser } from './universalParser';
 
 import type {
   BatchParseRequest,
-  FormatContext,
   LanguageConfig,
   NormalizationConfig,
+  ParsedCell,
+  ParseFormat,
   SchemaInfo
 } from './parserTypes';
 
@@ -21,14 +22,14 @@ let workerAvailable: boolean | null = null;
 export async function parseBatch(
   values: string[],
   schemaInfo: SchemaInfo,
-  formatContext: Partial<FormatContext> = {},
+  formatContext: ParseFormat = {},
   normalizationConfig: NormalizationConfig | null = null,
   languageConfig: LanguageConfig = {}
-): Promise<unknown[]> {
+): Promise<ParsedCell[]> {
   if (await checkWorkerAvailable()) {
     try {
       const bridge = getParserBridge();
-      const results: unknown[] = [];
+      const results: ParsedCell[] = [];
 
       for (let i = 0; i < values.length; i += BATCH_SIZE) {
         const request: BatchParseRequest = {

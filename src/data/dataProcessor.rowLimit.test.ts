@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import './goldenLegacyGlobals';
 import { silenceConsole } from '../test/silenceConsole';
 
 import { processor } from './dataProcessor';

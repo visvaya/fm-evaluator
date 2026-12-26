@@ -31,7 +31,6 @@ import {
 // In later phases, we should inject this state or move it to a store
 declare global {
   interface Window {
-    HeaderMappingModal: any;
     processor: any;
     renderFileStackModal?: () => void;
   }

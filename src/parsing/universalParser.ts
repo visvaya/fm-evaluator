@@ -7,7 +7,13 @@ import { parseDate } from './parsers/dateParser';
 import { parseStatistic } from './parsers/statisticParser';
 import { parseWage } from './parsers/wageParser';
 
-import type { LanguageConfig, NormalizationConfig, ParseFormat, RawValue } from './parserTypes';
+import type {
+  LanguageConfig,
+  NormalizationConfig,
+  ParsedCell,
+  ParseFormat,
+  RawValue
+} from './parserTypes';
 
 /** How the file and the user's settings read a cell. */
 export interface ParseContext {
@@ -19,7 +25,7 @@ export interface ParseContext {
 /** The parts of a column's schema that choose its parser; a schema of an unknown type passes on. */
 export interface ColumnType {
   id?: string;
-  supportsFrequency?: boolean;
+  supportsFrequency?: boolean | undefined;
   type?: string;
 }
 
@@ -64,7 +70,7 @@ function parse(
   value: RawValue,
   schemaInfo?: ColumnType | null,
   context: ParseContext = {}
-): number | RawValue {
+): ParsedCell {
   const { formatContext: format = {}, languageConfig = {}, normalizationConfig = null } = context;
   if (!schemaInfo) return value;
 

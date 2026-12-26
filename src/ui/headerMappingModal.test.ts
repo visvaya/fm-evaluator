@@ -25,7 +25,9 @@ describe('HeaderMappingModal', () => {
   });
 
   it('renders imported header names as text, not markup', async () => {
-    const modal = new window.HeaderMappingModal();
+    const { HeaderMappingModal } = window;
+    if (!HeaderMappingModal) throw new Error('The dialog script did not register itself');
+    const modal = new HeaderMappingModal();
     const allHeaders = [`left ${HOSTILE}`, HOSTILE, `right ${HOSTILE}`];
 
     const mappings = modal.show(

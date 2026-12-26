@@ -137,9 +137,9 @@ function normalize(input: unknown): unknown {
   if (Array.isArray(input)) return input.map((item) => normalize(item));
   if (input && typeof input === 'object') {
     return Object.fromEntries(
-      Object.keys(input)
-        .toSorted(compareCodeUnits)
-        .map((key) => [key, normalize((input as Record<string, unknown>)[key])])
+      Object.entries(input)
+        .toSorted(([left], [right]) => compareCodeUnits(left, right))
+        .map(([key, value]) => [key, normalize(value)])
     );
   }
   return input;
@@ -235,14 +235,12 @@ async function installWorkerParser(): Promise<WorkerCalls> {
 async function loadPipeline(parsePath: ParsePath) {
   vi.resetModules();
   const workerCalls = parsePath === 'worker' ? await installWorkerParser() : null;
-  await import('./goldenLegacyGlobals');
 
   const { processor } = await import('@/data/dataProcessor');
   const { parseImportedHtml } = await import('@/data/importRuntime');
   const { runAnalysis } = await import('@/lib/analysisService');
   const { getFilteredData, getSortedData } = await import('@/ui/filterData');
   const { markFiltersDirty } = await import('@/store/tableStore');
-  processor._initNewSystem();
   return {
     getFilteredData,
     getSortedData,
@@ -297,7 +295,7 @@ async function runCase(goldenCase: GoldenCase) {
       pipeline.markFiltersDirty();
       const table = pipeline.getSortedData(pipeline.getFilteredData());
       analyses.push(
-        { engine, role, table: table.map((row) => uidOf(row)) },
+        { engine, role, table: table.map((row: Record<string, unknown>) => uidOf(row)) },
         ...scores.map((row) => ({ engine, role, ...scoringFields(row, before, details) }))
       );
     }
@@ -338,7 +336,7 @@ describe('import pipeline goldens', () => {
       const onWorkerPath = goldenCase.parsePath === 'worker';
       expect(workerCalls?.failures ?? []).toEqual([]);
       expect((workerCalls?.batches ?? 0) > 0).toBe(onWorkerPath);
-      expect((window as any).WorkerParser !== undefined).toBe(onWorkerPath);
+      expect(window.WorkerParser !== undefined).toBe(onWorkerPath);
       await expect(toStableJson(imports)).toMatchFileSnapshot(snapshotName(goldenCase, 'import'));
       await expect(merged).toMatchFileSnapshot(snapshotName(goldenCase, 'merged'));
       await expect(toJsonLines(analyses)).toMatchFileSnapshot(snapshotName(goldenCase, 'analysis'));

@@ -58,14 +58,14 @@ Read the definer and every reading file in full, not only the lines grep shows. 
 2. In each reader in `src/`, import the name and replace `window.X` with it. Keep existence guards unless they only restate the import; if you remove one, say so in the commit body.
 3. Keep the `window.X = ...` write while anything outside the rewired readers still uses it: test files, E2E specs (`page.evaluate`), `index.html`, documented console APIs. The codemap `TESTS` column and `--bridge` output list them.
 4. Move tests that read `window.X` to the import when they test the module itself. Do not delete assertions.
-5. When the last reader and test are gone, remove the write and its `interface Window` declaration in the same commit, together with the side-effect imports whose only job was to run the write: `src/lib/legacyBootstrap.ts` and `src/data/goldenLegacyGlobals.ts` (`src/data/goldenLegacyGlobals.test.ts` fails when the two lists differ). Drop the matching `vi.doMock` entry in `src/lib/legacyBootstrap.test.ts`, whose list mirrors the bootstrap imports.
+5. When the last reader and test are gone, remove the write and its `interface Window` declaration in the same commit, together with the side-effect import whose only job was to run the write in `src/lib/legacyBootstrap.ts`. Drop the matching `vi.doMock` entry in `src/lib/legacyBootstrap.test.ts`, whose list mirrors the bootstrap imports.
 6. Do not convert `.js` to `.ts`, rename, reformat or fix lint findings in this commit.
 
 ## 5. Verify
 
 Run the checks one at a time and write long outputs to a log file outside the repository:
 
-1. `pnpm test:goldens`: byte-identical. A diff means the rewiring changed behaviour. Never run `test:goldens:update` to make it pass. When the bootstrap imports changed, also `pnpm test src/data/goldenLegacyGlobals.test.ts`.
+1. `pnpm test:goldens`: byte-identical. A diff means the rewiring changed behaviour. Never run `test:goldens:update` to make it pass.
 2. `pnpm exec vitest run <directories of definer and readers>`.
 3. `pnpm run typecheck`.
 4. `pnpm exec oxlint <touched files or directory>` (CI runs the full lint). Existing findings are frozen in `oxlint-suppressions.json`, so the command must pass: a new finding fails, and so does a frozen finding the change removed, until `pnpm exec oxlint --prune-suppressions <same paths>` lowers the baseline in the same commit. New files must be clean.

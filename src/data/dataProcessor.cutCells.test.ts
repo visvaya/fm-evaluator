@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
-import './goldenLegacyGlobals';
 import { silenceConsole } from '../test/silenceConsole';
 
 import { processor } from './dataProcessor';
@@ -38,7 +37,6 @@ describe('DataProcessor.parseHTML cut cells', () => {
       return new Response(body, { headers: { 'Content-Type': 'application/json' }, status: 200 });
     });
     processor.fileStack = [];
-    processor._initNewSystem();
   });
 
   afterEach(() => {

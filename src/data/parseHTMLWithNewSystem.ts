@@ -12,35 +12,50 @@ import { extractAgeFromDob } from './extractAgeFromDob';
 import {
   applyFormatCorrections,
   formatCorrections,
-  type FormatSettings
+  type FormatSettings,
+  type ParsedFormatContext
 } from './formatCorrections';
+import {
+  formatAnswerSchema,
+  formatSettingsSchema,
+  headerAnswerSchema,
+  savedFormatSchema,
+  type HeaderMappingRow
+} from './importDialogs';
 import { readImportedRows, type CutCellCount } from './importedCellText';
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
-import type { FormatContext, NormalizationConfig } from '../parsing/parserTypes';
+import type { LanguageConfigLoader } from '../config/languageConfigLoader';
+import type { HeaderMapping, smartHeaderMapper } from '../mapping/smartHeaderMapper';
+import type { formatInspector } from '../parsing/formatInspector';
+import type { FormatContext, NormalizationConfig, ParsedCell } from '../parsing/parserTypes';
+import type { universalParser } from '../parsing/universalParser';
 import type { LanguageConfig } from '../schema/contracts';
 import type { SchemaRegistry } from '../schema/schemaRegistry';
 import type { PlayerRow } from './playerRow';
 
 export interface ParseSessionState {
   bulkFormatSettings: FormatSettings | null;
-  formatContexts: Map<string, any>;
+  formatContexts: Map<string, ParsedFormatContext>;
 }
 
 export interface ParseHTMLWithNewSystemDeps {
   detectedLanguage: string;
   fileId: string;
   fileQueueLength?: number;
-  formatInspector: any;
+  formatInspector: Pick<typeof formatInspector, 'analyze'>;
   html: string;
-  languageConfigLoader: any;
+  languageConfigLoader: Pick<LanguageConfigLoader, 'loadLanguageConfig'>;
   preMappedColumnMap?: null | Record<string, string>;
-  progressCallback?: ((stage: string, details?: any) => void) | null;
-  schemaRegistry: Pick<SchemaRegistry, 'get' | 'getAllIds' | 'getLegacyHeaderName'>;
+  progressCallback?: ((stage: string, details?: unknown) => void) | null;
+  schemaRegistry: Pick<
+    SchemaRegistry,
+    'get' | 'getAllIds' | 'getByCategory' | 'getLegacyHeaderName' | 'has'
+  >;
   sessionState: ParseSessionState;
-  smartHeaderMapper: any;
-  universalParser: any;
+  smartHeaderMapper: Pick<typeof smartHeaderMapper, 'mapHeaders'>;
+  universalParser: Pick<typeof universalParser, 'parse'>;
 }
 
 export interface ParseHTMLWithNewSystemResult {
@@ -49,7 +64,7 @@ export interface ParseHTMLWithNewSystemResult {
   data: PlayerRow[];
   detectedLanguage: string;
   detectedType: string;
-  formatContext: any;
+  formatContext: ParsedFormatContext;
   missingOptional: string[];
   missingRequired: string[];
   /** Header structure hash; the caller records it with the import once the parse succeeded. */
@@ -77,7 +92,7 @@ export async function parseHTMLWithNewSystemData(
   console.log(`[DataProcessor] Starting _parseHTMLWithNewSystem for fileId: ${fileId}`);
   const startTime = performance.now();
 
-  const updateProgress = (stage: string, details: any = {}) => {
+  const updateProgress = (stage: string, details: object = {}) => {
     if (progressCallback) {
       progressCallback(stage, details);
     }
@@ -116,35 +131,19 @@ export async function parseHTMLWithNewSystemData(
   }
 
   let columnMap: Record<string, string>;
-  let unmappedHeaders: any[] = [];
-  let ambiguousHeaders: any[] = [];
+  let unmappedHeaders: HeaderMapping['unmappedHeaders'] = [];
+  let ambiguousHeaders: HeaderMapping['ambiguousHeaders'] = [];
 
   if (preMappedColumnMap) {
     console.log(`[DataProcessor] Using pre-mapped columnMap`);
     updateProgress('mapping', { stage: 'using_premapped' });
     columnMap = preMappedColumnMap;
-
-    const mappingResult = smartHeaderMapper.mapHeaders(headers, languageConfig, schemaRegistry);
-    unmappedHeaders = mappingResult.unmappedHeaders || [];
-    ambiguousHeaders = mappingResult.ambiguousHeaders || [];
-
-    headers.forEach((header, index) => {
-      if (
-        !preMappedColumnMap[index] &&
-        !unmappedHeaders.find((h: any) => (h.header || h) === header)
-      ) {
-        unmappedHeaders.push({ header, index });
-      }
-    });
-
     console.log(`[DataProcessor] Using pre-mapped columnMap, skipping modal`);
   } else {
     updateProgress('mapping', { stage: 'mapping_headers' });
     console.log(`[DataProcessor] Mapping headers to schema IDs...`);
     const mappingResult = smartHeaderMapper.mapHeaders(headers, languageConfig, schemaRegistry);
-    columnMap = mappingResult.columnMap || mappingResult;
-    unmappedHeaders = mappingResult.unmappedHeaders || [];
-    ambiguousHeaders = mappingResult.ambiguousHeaders || [];
+    ({ ambiguousHeaders, columnMap, unmappedHeaders } = mappingResult);
     console.log(
       `[DataProcessor] Header mapping complete. Mapped: ${Object.keys(columnMap).length}, Unmapped: ${unmappedHeaders.length}, Ambiguous (low confidence): ${ambiguousHeaders.length}`
     );
@@ -177,20 +176,20 @@ export async function parseHTMLWithNewSystemData(
   }
   if (ambiguousHeaders.length > 0) {
     console.log(
-      `[DataProcessor] Ambiguous headers that may need verification: ${ambiguousHeaders.map((h: any) => `${h.header} (col ${h.index + 1})`).join(', ')}`
+      `[DataProcessor] Ambiguous headers that may need verification: ${ambiguousHeaders.map((h) => `${h.header} (col ${h.index + 1})`).join(', ')}`
     );
   }
 
   if (
     !preMappedColumnMap &&
     (unmappedHeaders.length > 0 || ambiguousHeaders.length > 0) &&
-    (window as any).HeaderMappingModal !== undefined
+    window.HeaderMappingModal !== undefined
   ) {
-    const loadingOverlay = document.querySelector('#loading-overlay');
-    if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';
+    const loadingOverlay = document.querySelector<HTMLElement>('#loading-overlay');
+    if (loadingOverlay) loadingOverlay.style.display = 'none';
 
-    const seenIndices = new Set();
-    const allHeadersToMap: any[] = [];
+    const seenIndices = new Set<number>();
+    const allHeadersToMap: HeaderMappingRow[] = [];
 
     for (const h of ambiguousHeaders) {
       allHeadersToMap.push({ ...h, isAmbiguous: true, isAutoMapped: true });
@@ -207,10 +206,7 @@ export async function parseHTMLWithNewSystemData(
       `[DataProcessor] Showing header mapping modal for ${unmappedHeaders.length} unmapped headers and ${ambiguousHeaders.length} ambiguous headers (${allHeadersToMap.length} total after deduplication)`
     );
 
-    if (
-      window.HeaderMappingModal === undefined ||
-      typeof window.HeaderMappingModal !== 'function'
-    ) {
+    if (typeof window.HeaderMappingModal !== 'function') {
       console.error(
         'HeaderMappingModal is not available. Make sure src/ui/HeaderMappingModal.js is loaded.'
       );
@@ -219,7 +215,7 @@ export async function parseHTMLWithNewSystemData(
 
     const headerModal = new window.HeaderMappingModal();
     const headerFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-    const userMappings = await headerModal.show(
+    const answer = await headerModal.show(
       allHeadersToMap,
       schemaRegistry,
       headers,
@@ -228,7 +224,10 @@ export async function parseHTMLWithNewSystemData(
       headerFileName
     );
 
-    if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
+    if (loadingOverlay) loadingOverlay.style.display = 'flex';
+
+    const { data: userMappings } = headerAnswerSchema.safeParse(answer);
+    if (userMappings === undefined) throw new Error(t('import_app_incomplete', 'ui'));
 
     if (userMappings === null) {
       console.log(
@@ -274,10 +273,8 @@ export async function parseHTMLWithNewSystemData(
       } else {
         throw new Error(t('import_mapping_cancelled', 'ui'));
       }
-    } else if (userMappings) {
-      for (const [columnIndexStr, schemaId] of Object.entries(
-        userMappings as Record<string, any>
-      )) {
+    } else {
+      for (const [columnIndexStr, schemaId] of Object.entries(userMappings)) {
         const columnIndex = parseInt(columnIndexStr);
         if (isNaN(columnIndex) || columnIndex < 0 || columnIndex >= headers.length) {
           console.warn(`[DataProcessor] Invalid column index in userMappings: ${columnIndexStr}`);
@@ -329,8 +326,7 @@ export async function parseHTMLWithNewSystemData(
     rows: tableRows.slice(1)
   });
 
-  // The detected format, with the settings the user corrected
-  let formatContext: (FormatSettings & Omit<FormatContext, 'dateFormat'>) | null = null;
+  let formatContext: ParsedFormatContext;
   let normalizationConfig: NormalizationConfig | null = null;
   let skipFormatModal = false;
 
@@ -338,7 +334,7 @@ export async function parseHTMLWithNewSystemData(
     try {
       const bulkSettingsStr = sessionStorage.getItem('bulkFormatSettings');
       if (bulkSettingsStr) {
-        sessionState.bulkFormatSettings = JSON.parse(bulkSettingsStr);
+        sessionState.bulkFormatSettings = formatSettingsSchema.parse(JSON.parse(bulkSettingsStr));
       }
     } catch (error) {
       console.warn(
@@ -376,7 +372,7 @@ export async function parseHTMLWithNewSystemData(
       const savedSettings = localStorage.getItem(`structureHash_${structureHash}`);
       if (savedSettings) {
         try {
-          const settings: { formatCorrections?: FormatSettings } = JSON.parse(savedSettings);
+          const settings = savedFormatSchema.parse(JSON.parse(savedSettings));
           // Only the user's corrections: an entry with every format of one file is ignored.
           if (settings.formatCorrections) {
             formatContext = applyFormatCorrections(detected, settings.formatCorrections);
@@ -415,10 +411,10 @@ export async function parseHTMLWithNewSystemData(
       console.log('[DataProcessor] Low confidence (< 0.8) - showing modal');
     }
 
-    const FormatVerificationModal = (window as any).FormatVerificationModal;
+    const FormatVerificationModal = window.FormatVerificationModal;
     if ((shouldShowModal || showOptionalModal) && FormatVerificationModal !== undefined) {
-      const loadingOverlay = document.querySelector('#loading-overlay');
-      if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';
+      const loadingOverlay = document.querySelector<HTMLElement>('#loading-overlay');
+      if (loadingOverlay) loadingOverlay.style.display = 'none';
 
       console.log(
         `[DataProcessor] Showing format verification modal (confidence: ${formatContext.confidence}, optional: ${showOptionalModal})`
@@ -431,20 +427,20 @@ export async function parseHTMLWithNewSystemData(
         throw new Error(t('import_app_incomplete', 'ui'));
       }
 
-      const formatModal = new (window as any).FormatVerificationModal();
+      const formatModal = new FormatVerificationModal();
       const formatFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-      const userChoices:
-        | null
-        | (FormatSettings & { applyToAll?: boolean; cancelAll?: boolean; cancelled?: boolean }) =
-        await formatModal.show(
-          formatContext,
-          fileData.slice(0, 10),
-          fileQueueLength,
-          formatFileName,
-          showOptionalModal
-        );
+      const answer = await formatModal.show(
+        formatContext,
+        fileData.slice(0, 10),
+        fileQueueLength,
+        formatFileName,
+        showOptionalModal
+      );
 
-      if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
+      if (loadingOverlay) loadingOverlay.style.display = 'flex';
+
+      const { data: userChoices } = formatAnswerSchema.safeParse(answer);
+      if (userChoices === undefined) throw new Error(t('import_app_incomplete', 'ui'));
 
       if (userChoices?.cancelled) {
         if (userChoices.cancelAll) {
@@ -492,7 +488,7 @@ export async function parseHTMLWithNewSystemData(
   updateProgress('parsing', { stage: 'parsing_rows', totalRows: fileData.length });
   console.log(`[DataProcessor] Parsing ${fileData.length} rows (using WorkerParser)...`);
 
-  const parsedColumns = new Map<string, any[]>();
+  const parsedColumns = new Map<string, readonly ParsedCell[]>();
   const parsingPromises: Promise<void>[] = [];
 
   for (const colIndexStr in columnMap) {
@@ -512,9 +508,9 @@ export async function parseHTMLWithNewSystemData(
 
     const parseTask = async () => {
       try {
-        let results: any[];
-        if ((window as any).WorkerParser) {
-          results = await (window as any).WorkerParser.parseBatch(
+        let results: ParsedCell[];
+        if (window.WorkerParser) {
+          results = await window.WorkerParser.parseBatch(
             columnValues,
             schemaInfo,
             formatContext,
@@ -525,7 +521,7 @@ export async function parseHTMLWithNewSystemData(
           console.warn(
             '[DataProcessor] WorkerParser not found, falling back to synchronous parser'
           );
-          results = columnValues.map((v: any) =>
+          results = columnValues.map((v) =>
             universalParser.parse(v, schemaInfo, {
               formatContext,
               languageConfig,
@@ -561,7 +557,7 @@ export async function parseHTMLWithNewSystemData(
 
   const data: PlayerRow[] = [];
   for (const [i, row] of fileData.entries()) {
-    const obj: Record<string, any> = {};
+    const obj: PlayerRow = {};
 
     for (const colIndexStr in columnMap) {
       const colIdx = parseInt(colIndexStr, 10);

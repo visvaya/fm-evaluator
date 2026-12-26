@@ -1,26 +1,11 @@
+import {
+  headerAnswerSchema,
+  type HeaderMappingDialog,
+  type HeaderMappingRow
+} from '../data/importDialogs';
+
 type ColumnMap = Record<number, string>;
 type UserMappings = Record<string, null | string>;
-
-interface HeaderMappingRow {
-  autoMappedTo: null | string;
-  header: string;
-  index: number;
-  isAmbiguous: boolean;
-  isAutoMapped: boolean;
-}
-
-interface HeaderMappingModalInstance {
-  show: (
-    allHeadersToMap: HeaderMappingRow[],
-    schemaRegistry: unknown,
-    headers: string[],
-    languageConfig: unknown,
-    currentColumnMap: ColumnMap,
-    fileName: string
-  ) => Promise<null | UserMappings>;
-}
-
-type HeaderMappingModalCtor = new () => HeaderMappingModalInstance;
 
 export function extractHeadersForRemap(html: string, normalizeHeader: (header: unknown) => string) {
   // Remap works on a local HTML snapshot, so DOMParser here is intentional.
@@ -59,14 +44,14 @@ export async function requestUserMappings({
 }: {
   currentColumnMap: ColumnMap;
   fileName: string;
-  HeaderMappingModal: HeaderMappingModalCtor;
+  HeaderMappingModal: HeaderMappingDialog;
   headers: string[];
   languageConfig: unknown;
   schemaRegistry: unknown;
 }) {
   const headerModal = new HeaderMappingModal();
 
-  return headerModal.show(
+  const answer = await headerModal.show(
     buildHeadersToMap(headers, currentColumnMap),
     schemaRegistry,
     headers,
@@ -74,6 +59,7 @@ export async function requestUserMappings({
     currentColumnMap,
     fileName
   );
+  return headerAnswerSchema.parse(answer);
 }
 
 export function buildUpdatedColumnMap(currentColumnMap: ColumnMap, userMappings: UserMappings) {

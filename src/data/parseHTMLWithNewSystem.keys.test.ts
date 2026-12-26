@@ -5,22 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import './goldenLegacyGlobals';
 import { processor } from './dataProcessor';
 
 const APP_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..');
 const PUBLIC_DIR = path.join(APP_DIR, 'public');
 const FIXTURES = ['fm-export-en-uk.html', 'fm-export-en-us.html', 'fm-export-pl.html'];
-
-interface ParsedEntry {
-  columnMap?: Record<string, string>;
-  parsedData?: Record<string, unknown>[];
-}
-
-interface Registry {
-  get: (schemaId: string) => { type?: string } | undefined;
-  getLegacyHeaderName: (schemaId: string) => null | string;
-}
 
 // Every English key must hold the value of its own schema field. A localized header that equals
 // another column's English key (Polish "Str" is Long Shots, English "Str" is Strength; the Polish
@@ -29,12 +18,12 @@ async function keyMismatches(fixture: string): Promise<string[]> {
   const html = await readFile(path.join(APP_DIR, 'goldens', 'fixtures', fixture), 'utf8');
   processor.fileStack = [];
   await processor.parseHTML(html, null, false, new File([html], fixture));
-  const entry = (processor.fileStack as unknown[])[0] as undefined | ParsedEntry;
-  const registry = (processor as unknown as { schemaRegistry: Registry }).schemaRegistry;
+  const [entry] = processor.fileStack;
+  const registry = processor.schemaRegistry;
   const rows = entry?.parsedData ?? [];
   return Object.values(entry?.columnMap ?? {}).flatMap((schemaId) => {
-    const key = registry.getLegacyHeaderName(schemaId);
-    if (!key || registry.get(schemaId)?.type === 'date') return [];
+    const key = schemaId ? registry.getLegacyHeaderName(schemaId) : null;
+    if (!schemaId || !key || registry.get(schemaId)?.type === 'date') return [];
     return rows
       .filter((row) => row[schemaId] !== null && row[schemaId] !== undefined)
       .filter((row) => row[key] !== row[schemaId])
@@ -54,7 +43,6 @@ describe('parsed row keys', () => {
       const body = await readFile(path.join(PUBLIC_DIR, input), 'utf8');
       return new Response(body, { headers: { 'Content-Type': 'application/json' }, status: 200 });
     });
-    processor._initNewSystem();
   });
 
   afterEach(() => {
@@ -73,7 +61,7 @@ describe('parsed row keys', () => {
     );
     processor.fileStack = [];
     await processor.parseHTML(html, null, false, new File([html], 'bounds.html'));
-    const entry = (processor.fileStack as unknown[])[0] as undefined | ParsedEntry;
+    const [entry] = processor.fileStack;
     // The fixture's "9K € - 35K €" range, whose midpoint is 22000.
     const ranged = (entry?.parsedData ?? []).find(
       ({ basic_transfer_value: value }) => value === 22_000
@@ -97,7 +85,7 @@ describe('parsed row keys', () => {
       2: 'attribute_dribbling'
     });
 
-    const entry = (processor.fileStack as unknown[])[0] as undefined | ParsedEntry;
+    const [entry] = processor.fileStack;
     expect(entry?.parsedData?.[0]).toMatchObject({ attribute_dribbling: 12 });
     expect(entry?.parsedData?.[0]).not.toHaveProperty('Drb');
   });
