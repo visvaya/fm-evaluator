@@ -1,5 +1,4 @@
 // Global augmentations for legacy scripts that attach to window.
-import type { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import type { formatInspector } from '../parsing/formatInspector';
 import type { parseBatch } from '../parsing/workerParser';
 import type { FileMetaHelper } from '../uploadMeta';
@@ -22,7 +21,6 @@ declare global {
     scheduleTableRender?: () => void;
     setLanguage?: (lang: string) => void;
     showLanguageChoiceModal?: (detected: string, current: string) => void;
-    smartHeaderMapper: typeof smartHeaderMapper;
     WorkerParser?: { parseBatch: typeof parseBatch };
   }
 }

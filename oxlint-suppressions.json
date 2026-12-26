@@ -1038,7 +1038,7 @@
       "count": 1
     },
     "no-restricted-globals": {
-      "count": 6
+      "count": 4
     },
     "no-restricted-properties": {
       "count": 1
@@ -1047,22 +1047,16 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unsafe-argument": {
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 16
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
+      "count": 13
     },
     "typescript/no-unsafe-member-access": {
-      "count": 4
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
+      "count": 3
     }
   },
   "src/data/deriveStats.ts": {

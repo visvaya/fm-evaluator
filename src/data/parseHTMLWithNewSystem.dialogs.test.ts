@@ -61,7 +61,14 @@ function table(...headers: string[]) {
 // A mapping with one unsure choice and columns nobody knows, by default also a repeat of the
 // unsure one.
 function stubMapping(alsoUnknown = [{ header: 'Pac', index: 2 }]) {
-  const unsure = { autoMappedTo: 'attribute_pace', header: 'Pac', index: 2 };
+  const unsure = {
+    alternatives: [],
+    autoMappedTo: 'attribute_pace',
+    confidence: 'low' as const,
+    header: 'Pac',
+    index: 2,
+    score: 0
+  };
   vi.spyOn(processor.smartHeaderMapper, 'mapHeaders').mockReturnValue({
     ambiguousHeaders: [unsure],
     columnMap: { 0: 'basic_uid', 1: 'basic_name', 2: 'attribute_pace' },

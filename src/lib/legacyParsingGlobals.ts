@@ -1,5 +1,4 @@
-// The window bridges of the parsing and mapping modules, read by the import code.
-import { smartHeaderMapper } from '../mapping/smartHeaderMapper';
+// The window bridges of the parsing module, read by the import code.
 import { formatInspector } from '../parsing/formatInspector';
 
-Object.assign(window, { formatInspector, smartHeaderMapper });
+Object.assign(window, { formatInspector });

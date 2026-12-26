@@ -1,6 +1,7 @@
 ﻿// Phase 5E: DataProcessor migrated from app/main.js
 import { createLanguageConfigLoader } from '../config/languageConfigLoader';
 import { t } from '../lib/i18nBridge';
+import { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import { universalParser } from '../parsing/universalParser';
 import { schemaRegistry, type SchemaRegistry } from '../schema/schemaRegistry';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -67,7 +68,7 @@ export class DataProcessor {
 
   mergedData: any[];
   schemaRegistry!: SchemaRegistry;
-  smartHeaderMapper: any;
+  smartHeaderMapper!: typeof smartHeaderMapper;
   statDistributionCache: Map<string, Record<string, StatDistribution>>;
   stats: PlayerRow[];
   teamPossessionMap: Map<string, number>;
@@ -105,7 +106,6 @@ export class DataProcessor {
   _initNewSystem() {
     // Check if new system modules are available
     const missing = [];
-    if (window.smartHeaderMapper === undefined) missing.push('smartHeaderMapper');
     if (window.formatInspector === undefined) missing.push('formatInspector');
 
     if (missing.length > 0) {
@@ -126,7 +126,7 @@ export class DataProcessor {
     this.useNewSystem = true;
     this.languageConfigLoader = createLanguageConfigLoader();
     this.schemaRegistry = schemaRegistry;
-    this.smartHeaderMapper = window.smartHeaderMapper;
+    this.smartHeaderMapper = smartHeaderMapper;
     this.formatInspector = window.formatInspector;
     this.universalParser = universalParser;
 
