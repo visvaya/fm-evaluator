@@ -26,7 +26,7 @@ check 'scripts only' 'scripts/check-docs.mjs\n' 'docs_only=false e2e=false secur
 check 'rename code to docs' 'docs/old-parser.md\nsrc/parser.ts\n' 'docs_only=false e2e=true security=false sast=true '
 # Files outside src/ that still change what the browser runs.
 check 'stylesheet' 'styles.css\n' 'docs_only=false e2e=true security=false sast=false '
-check 'embedded data' 'embedded-data.js\n' 'docs_only=false e2e=true security=false sast=false '
+check 'embedded data' 'embedded-data.js\n' 'docs_only=false e2e=true security=false sast=true '
 check 'shared vite config' 'vite.shared.ts\n' 'docs_only=false e2e=true security=false sast=false '
 check 'precache builder' 'scripts/lib/sw-precache.mjs\n' 'docs_only=false e2e=true security=false sast=true '
 check 'node line' '.nvmrc\n' 'docs_only=false e2e=true security=false sast=false '
@@ -61,7 +61,7 @@ check 'e2e spec plus src test' 'e2e/import.spec.ts\nsrc/App.test.ts\n' 'docs_onl
 check 'test renamed within src' 'src/old.test.ts\nsrc/new.test.ts\n' 'docs_only=false e2e=false security=false sast=true '
 check 'src test renamed from docs' 'docs/a.md\nsrc/new.test.ts\n' 'docs_only=false e2e=false security=false sast=true '
 check 'source file plus excluded test and config' 'src/App.test.ts\nvitest.config.ts\nsrc/App.tsx\n' 'docs_only=false e2e=true security=false sast=true '
-# Semgrep also runs when source under src/, public/, scripts/ or index.html changes.
+# Semgrep also runs when source under src/, public/, scripts/, index.html or embedded-data.js changes.
 check 'public change' 'public/i18n/messages/en.json\n' 'docs_only=false e2e=true security=false sast=true '
 check 'index html' 'index.html\n' 'docs_only=false e2e=true security=false sast=true '
 check 'script test' 'scripts/check-docs.test.mjs\n' 'docs_only=false e2e=false security=false sast=true '

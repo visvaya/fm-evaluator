@@ -5,8 +5,8 @@
 #   e2e        - true unless every path is known not to reach the browser (unknown paths run E2E)
 #   security   - true when workflows, image pins, Dockerfiles, hadolint settings, dependencies or
 #                lockfiles change
-#   sast       - true when security is true or source code under src/, public/, scripts/ or
-#                index.html changes (documentation excluded)
+#   sast       - true when security is true or source code under src/, public/, scripts/,
+#                index.html or embedded-data.js changes (documentation excluded)
 # An empty list counts as code, so every flag is true (safe default).
 set -euo pipefail
 
@@ -25,7 +25,7 @@ no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^\.h
 browser_exception_pattern='^(public|e2e|src)/|^\.github/workflows/ci\.yml$|^scripts/lib/sw-precache\.mjs$'
 # Dockerfile names match the hadolint step's file list in ci.yml (suffixed names included).
 security_pattern='^\.github/|^docker/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
-sast_pattern='^(src|public|scripts)/|^index\.html$'
+sast_pattern='^(src|public|scripts)/|^(index\.html|embedded-data\.js)$'
 
 if [ -z "$changed" ]; then
   printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n'
