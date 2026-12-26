@@ -7,12 +7,14 @@ import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { ldcSettings } from '@/config/ldcConfig';
 import {
   buildMissingLeagueRecheckSummary,
+  describeMissingLeagueRecheck,
   getDefaultBasketStars,
   type MissingLeagueCandidate,
   type MissingLeagueCountryGroup,
   type MissingLeagueSubGroup
 } from '@/features/ldc/missingLeaguesModel';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import {
   addLeagues,
@@ -22,12 +24,7 @@ import {
   mapMissingLeagues
 } from '@/ui/ldcMissing';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
-import { pluralPl } from '@/utils/pluralPl';
-
-const formatSelected = (count: number) =>
-  `${count} ${pluralPl(count, 'zaznaczona', 'zaznaczone', 'zaznaczonych')}`;
-const formatLeagues = (count: number) => `${count} ${pluralPl(count, 'liga', 'ligi', 'lig')}`;
-const formatCountries = (count: number) => `${count} ${pluralPl(count, 'kraj', 'kraje', 'krajów')}`;
+import { translateCount } from '@/utils/translateCount';
 
 function getToneClasses(tone: 'neutral' | 'positive' | 'warning') {
   if (tone === 'positive') {
@@ -54,12 +51,22 @@ function SummaryChip({ label }: Readonly<{ label: string }>) {
   );
 }
 
-function getMissingPanelTriggerLabel(isRechecking: boolean, missingCount: number) {
+type UiText = ReturnType<typeof useUiText>;
+
+/** The catch-all groups carry fixed names in the data; the interface words them. */
+function countryLabel(t: UiText, country: string) {
+  if (country === 'Inne') return t('ldc_missing_other');
+  return country === 'Nieznany kraj' ? t('ldc_unknown_country') : country;
+}
+
+function getMissingPanelTriggerLabel(t: UiText, isRechecking: boolean, missingCount: number) {
   if (isRechecking) {
-    return 'Sprawdzanie...';
+    return t('ldc_checking');
   }
 
-  return missingCount > 0 ? `Brakujące ligi (${missingCount})` : 'Brakujące ligi';
+  return missingCount > 0
+    ? t('ldc_missing_leagues_count', 'ui', { count: missingCount })
+    : t('ldc_missing_leagues');
 }
 
 function getSelectedLeagues(
@@ -88,18 +95,21 @@ function addSuggestedLeagues(leagues: MissingLeagueCandidate[]) {
   );
 }
 
-function confirmAddLeague(league: MissingLeagueCandidate) {
+function confirmAddLeague(t: UiText, league: MissingLeagueCandidate) {
   const openAddDialog = useLdcMissingStore.getState().openAddDialog;
   // The simple model stores no stars, so only the basket model has a default to add and show.
   const stars =
     league.suggestedStars ??
     (ldcSettings.model === 'basket' ? getDefaultBasketStars(ldcSettings.leagues) : null);
   const rank = league.suggestedRank || ldcSettings.leagues.length + 1;
-  const suggestionText = stars === null ? `rank: ${rank}` : `gwiazdki: ${stars}, rank: ${rank}`;
+  const suggestionText =
+    stars === null
+      ? t('ldc_suggested_rank', 'ui', { rank })
+      : t('ldc_suggested_values', 'ui', { rank, stars });
 
   showConfirmModal(
-    `Dodaj ligę "${league.name}"`,
-    `Czy chcesz dodać ligę z sugerowanymi wartościami (${suggestionText}), czy dostosować ręcznie?`,
+    t('ldc_add_league_title', 'ui', { name: league.name }),
+    t('ldc_add_league_question', 'ui', { values: suggestionText }),
     () => {
       addLeagueWithValues(league.name, league.nation || '', stars, rank);
     },
@@ -150,6 +160,7 @@ function MissingLeagueRow({
   onManualMatch,
   onToggleSelection
 }: Readonly<MissingLeagueRowProps>) {
+  const t = useUiText();
   const hasMatch = league.suggestedMatch !== null;
   const scorePercent =
     league.matchScore === null ? null : `${((1 - league.matchScore) * 100).toFixed(0)}%`;
@@ -171,27 +182,27 @@ function MissingLeagueRow({
             data-league-index={league.name}
             data-league-name={league.name}
             onChange={onToggleSelection}
-            title="Zaznacz ligę"
+            title={t('ldc_select_league')}
             type="checkbox"
           />
           <div className="flex-1">
             <strong>{league.name}</strong>
             {league.normalized && league.normalized !== league.name ? (
               <div className="mt-1 text-[10px] text-gray-500">
-                Znormalizowana: &quot;{league.normalized}&quot;
+                {t('ldc_normalized_name', 'ui', { name: league.normalized })}
               </div>
             ) : null}
             {hasMatch && league.matchType === 'normalized' ? (
               <div className="mt-1">
                 <span className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700">
-                  Znormalizowano do &quot;{league.suggestedMatch?.name}&quot;
+                  {t('ldc_normalized_to', 'ui', { name: league.suggestedMatch?.name ?? '' })}
                 </span>
               </div>
             ) : null}
             {hasMatch && league.matchType === 'fuzzy' ? (
               <div className="mt-1">
                 <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                  Sugerowane dopasowanie: &quot;{league.suggestedMatch?.name}&quot;
+                  {t('ldc_suggested_match', 'ui', { name: league.suggestedMatch?.name ?? '' })}
                   {scorePercent ? ` • ${scorePercent}` : ''}
                 </span>
               </div>
@@ -200,9 +211,11 @@ function MissingLeagueRow({
               <div className="mt-1 text-xs text-text-muted">
                 {league.suggestedStars === null
                   ? null
-                  : `Sugerowane gwiazdki: ${league.suggestedStars}`}
+                  : t('ldc_suggested_stars', 'ui', { stars: league.suggestedStars })}
                 {league.suggestedStars === null || !league.suggestedRank ? null : ' • '}
-                {league.suggestedRank ? `Sugerowany rank: ${league.suggestedRank}` : null}
+                {league.suggestedRank
+                  ? t('ldc_suggested_rank_label', 'ui', { rank: league.suggestedRank })
+                  : null}
               </div>
             ) : null}
           </div>
@@ -214,20 +227,20 @@ function MissingLeagueRow({
               data-ldc-name={league.suggestedMatch?.name}
               data-original={league.name}
               onClick={onAutoMatch}
-              title={`Dopasuj automatycznie do ${league.suggestedMatch?.name}`}
+              title={t('ldc_match_auto_to', 'ui', { name: league.suggestedMatch?.name ?? '' })}
               type="button"
             >
-              Dopasuj automatycznie
+              {t('ldc_match_auto')}
             </button>
           ) : null}
           <button
             className="ldc-manual-match-btn rounded-xl border border-border px-2.5 py-1.5 text-[11px] font-semibold text-text-primary transition hover:bg-surface"
             data-original={league.name}
             onClick={onManualMatch}
-            title="Wybierz ligę ręcznie"
+            title={t('ldc_choose_by_hand')}
             type="button"
           >
-            Wybierz ligę LDC
+            {t('ldc_choose_league')}
           </button>
           <button
             className="ldc-add-new-btn rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
@@ -236,10 +249,10 @@ function MissingLeagueRow({
             data-rank={league.suggestedRank || ''}
             data-stars={league.suggestedStars ?? ''}
             onClick={onAdd}
-            title="Dodaj jako nową ligę"
+            title={t('ldc_add_as_new_league')}
             type="button"
           >
-            Dodaj jako nową
+            {t('ldc_add_as_new')}
           </button>
         </div>
       </div>
@@ -252,8 +265,8 @@ interface CountryGroupSectionProps {
   countryIndex: number;
   expandedCountryKeys: string[];
   expandedSubGroupKeys: string[];
-  onOpenBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
-  onOpenMatchDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
+  onOpenBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
+  onOpenMatchDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
   onToggleCountryExpanded: (countryKey: string) => void;
   onToggleLeagueSelection: (league: MissingLeagueCandidate) => void;
   onToggleSubGroupExpanded: (subGroupKey: string) => void;
@@ -274,10 +287,12 @@ function CountryGroupSection({
   selectedLeagueNames,
   setSelectedLeagueNames
 }: Readonly<CountryGroupSectionProps>) {
+  const t = useUiText();
   const isExpanded = expandedCountryKeys.includes(countryGroup.key);
   const allSelected = countryGroup.leagues.every((league) =>
     selectedLeagueNames.has(createLeagueIdentityKey(league.name, league.nation))
   );
+  const leaguesCountLabel = translateCount(t, 'ldc_count_leagues', countryGroup.leagues.length);
   const someSelected = countryGroup.leagues.some((league) =>
     selectedLeagueNames.has(createLeagueIdentityKey(league.name, league.nation))
   );
@@ -317,7 +332,7 @@ function CountryGroupSection({
                     element.indeterminate = !allSelected && someSelected;
                   }
                 }}
-                title="Zaznacz wszystkie ligi w kraju"
+                title={t('ldc_select_country')}
                 type="checkbox"
               />
               <button
@@ -331,11 +346,9 @@ function CountryGroupSection({
                   <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
                 )}
                 <span className="text-sm font-semibold text-text-primary">
-                  {countryGroup.country}
+                  {countryLabel(t, countryGroup.country)}
                 </span>
-                <span className="text-xs text-text-muted">
-                  {formatLeagues(countryGroup.leagues.length)}
-                </span>
+                <span className="text-xs text-text-muted">{leaguesCountLabel}</span>
               </button>
             </div>
             <div className="flex gap-1">
@@ -344,28 +357,30 @@ function CountryGroupSection({
                 onClick={() =>
                   onOpenMatchDialog(
                     countryGroup.leagues,
-                    `Wybierz ligę z LDC dla ${countryGroup.leagues.length} ${pluralPl(countryGroup.leagues.length, 'ligi', 'lig', 'lig')} z ${countryGroup.country}`,
-                    countryGroup.country
+                    translateCount(t, 'ldc_match_for_country', countryGroup.leagues.length, {
+                      country: countryLabel(t, countryGroup.country)
+                    })
                   )
                 }
-                title="Wybierz ligę dla wszystkich lig w kraju"
+                title={t('ldc_match_country_hint')}
                 type="button"
               >
-                Wybierz ligę LDC
+                {t('ldc_choose_league')}
               </button>
               <button
                 className="ldc-group-add-btn rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
                 onClick={() =>
                   onOpenBulkAddDialog(
                     countryGroup.leagues,
-                    `Dostosuj dodawanie lig (${countryGroup.country})`,
-                    countryGroup.country
+                    t('ldc_adjust_adding', 'ui', {
+                      country: countryLabel(t, countryGroup.country)
+                    })
                   )
                 }
-                title="Dodaj wszystkie ligi z kraju"
+                title={t('ldc_add_country_hint')}
                 type="button"
               >
-                Dodaj jako nowe
+                {t('ldc_add_as_new_many')}
               </button>
             </div>
           </div>
@@ -388,20 +403,23 @@ function CountryGroupSection({
                   });
                 }}
                 onOpenGroupAdd={(group, country) =>
-                  onOpenBulkAddDialog(group.leagues, `Dostosuj dodawanie lig (${country})`, country)
+                  onOpenBulkAddDialog(
+                    group.leagues,
+                    t('ldc_adjust_adding', 'ui', { country: countryLabel(t, country) })
+                  )
                 }
                 onOpenGroupMatch={(leagues, country) =>
                   onOpenMatchDialog(
                     leagues,
-                    `Wybierz ligę z LDC dla ${leagues.length} ${pluralPl(leagues.length, 'ligi', 'lig', 'lig')} z ${country}`,
-                    country
+                    translateCount(t, 'ldc_match_for_country', leagues.length, {
+                      country: countryLabel(t, country)
+                    })
                   )
                 }
                 onOpenManualMatch={(league) =>
                   onOpenMatchDialog(
                     [league],
-                    `Wybierz ligę z LDC dla "${league.name}"`,
-                    league.nation || ''
+                    t('ldc_match_for_league', 'ui', { name: league.name })
                   )
                 }
                 onToggleExpanded={onToggleSubGroupExpanded}
@@ -443,6 +461,7 @@ function SubGroupSection({
   setSelectedLeagueNames,
   subGroup
 }: Readonly<SubGroupSectionProps>) {
+  const t = useUiText();
   if (subGroup.normalizedName === null && subGroup.leagues.length === 1) {
     const league = subGroup.leagues[0];
     return (
@@ -450,7 +469,7 @@ function SubGroupSection({
         isSelected={selectedLeagueNames.has(createLeagueIdentityKey(league.name, league.nation))}
         league={league}
         levelClassName="pl-5"
-        onAdd={() => confirmAddLeague(league)}
+        onAdd={() => confirmAddLeague(t, league)}
         onAutoMatch={() => {
           if (!league?.suggestedMatch) {
             return;
@@ -470,6 +489,7 @@ function SubGroupSection({
   const allSelected = subGroup.leagues.every((league) =>
     selectedLeagueNames.has(createLeagueIdentityKey(league.name, league.nation))
   );
+  const leaguesCountLabel = translateCount(t, 'ldc_count_leagues', subGroup.leagues.length);
   const someSelected = subGroup.leagues.some((league) =>
     selectedLeagueNames.has(createLeagueIdentityKey(league.name, league.nation))
   );
@@ -513,7 +533,7 @@ function SubGroupSection({
                   element.indeterminate = !allSelected && someSelected;
                 }
               }}
-              title="Zaznacz wszystkie ligi w grupie"
+              title={t('ldc_select_group')}
               type="checkbox"
             />
             <button
@@ -526,10 +546,8 @@ function SubGroupSection({
               ) : (
                 <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
               )}
-              <span className="text-sm font-bold">{subGroup.displayName}</span>
-              <span className="text-xs text-text-muted">
-                {formatLeagues(subGroup.leagues.length)}
-              </span>
+              <span className="text-sm font-bold">{countryLabel(t, subGroup.displayName)}</span>
+              <span className="text-xs text-text-muted">{leaguesCountLabel}</span>
             </button>
           </div>
           <div className="flex gap-1">
@@ -539,27 +557,27 @@ function SubGroupSection({
                 data-group-id={subGroup.key}
                 data-ldc-name={subGroup.leagues[0].suggestedMatch?.name}
                 onClick={() => onAutoMatchGroup(subGroup)}
-                title={`Dopasuj wszystkie znormalizowane/sugerowane (${subGroup.leagues.length})`}
+                title={t('ldc_match_group_hint', 'ui', { count: subGroup.leagues.length })}
                 type="button"
               >
-                Dopasuj automatycznie
+                {t('ldc_match_auto')}
               </button>
             ) : null}
             <button
               className="ldc-subgroup-select-btn rounded-xl border border-border px-2.5 py-1.5 text-[11px] font-semibold text-text-primary transition hover:bg-surface"
               onClick={() => onOpenGroupMatch(subGroup.leagues, subGroup.country)}
-              title="Wybierz ligę dla wszystkich lig w grupie"
+              title={t('ldc_match_group')}
               type="button"
             >
-              Wybierz ligę LDC
+              {t('ldc_choose_league')}
             </button>
             <button
               className="ldc-subgroup-add-btn rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
               onClick={() => onOpenGroupAdd(subGroup, subGroup.country)}
-              title="Dodaj wszystkie ligi z grupy"
+              title={t('ldc_add_group_hint')}
               type="button"
             >
-              Dodaj jako nowe
+              {t('ldc_add_as_new_many')}
             </button>
           </div>
         </div>
@@ -573,7 +591,7 @@ function SubGroupSection({
                 createLeagueIdentityKey(league.name, league.nation)
               )}
               league={league}
-              onAdd={() => confirmAddLeague(league)}
+              onAdd={() => confirmAddLeague(t, league)}
               onAutoMatch={() => {
                 if (!league.suggestedMatch) {
                   return;
@@ -594,6 +612,7 @@ function SubGroupSection({
 }
 
 export function LdcMissingPanelTrigger() {
+  const t = useUiText();
   const hasCheckedMissingLeagues = useLdcMissingStore((state) => state.hasCheckedMissingLeagues);
   const isPanelVisible = useLdcMissingStore((state) => state.isPanelVisible);
   const isRechecking = useLdcMissingStore((state) => state.isRechecking);
@@ -601,7 +620,7 @@ export function LdcMissingPanelTrigger() {
   const missingLeagues = useLdcMissingStore((state) => state.missingLeagues);
   const showPanel = useLdcMissingStore((state) => state.showPanel);
   const missingCount = missingLeagues.length;
-  const triggerLabel = getMissingPanelTriggerLabel(isRechecking, missingCount);
+  const triggerLabel = getMissingPanelTriggerLabel(t, isRechecking, missingCount);
 
   return (
     <button
@@ -634,6 +653,7 @@ export function LdcMissingPanelTrigger() {
 }
 
 export function LdcMissingPanel() {
+  const t = useUiText();
   const openBulkAddDialog = useLdcMissingStore((state) => state.openBulkAddDialog);
   const openMatchDialog = useLdcMissingStore((state) => state.openMatchDialog);
   const finishRecheck = useLdcMissingStore((state) => state.finishRecheck);
@@ -659,6 +679,8 @@ export function LdcMissingPanel() {
     [groups, selectedLeagueNames]
   );
   const selectedCount = selectedLeagueNames.length;
+  const selectedCountLabel = translateCount(t, 'ldc_selected_leagues', selectedCount);
+  const recheckMessage = recheckSummary ? describeMissingLeagueRecheck(t, recheckSummary) : '';
   const {
     expandedCountryKeys,
     expandedSubGroupKeys,
@@ -676,12 +698,14 @@ export function LdcMissingPanel() {
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-3">
         <div className="flex items-center gap-2">
-          <label className="block text-sm font-semibold text-text-primary">Brakujące ligi</label>
+          <span className="block text-sm font-semibold text-text-primary">
+            {t('ldc_missing_leagues')}
+          </span>
           <span
             className={cn('text-xs text-text-secondary', selectedCount > 0 ? '' : 'hidden')}
             id="ldc-selected-count"
           >
-            {formatSelected(selectedCount)}
+            {selectedCountLabel}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -690,61 +714,56 @@ export function LdcMissingPanel() {
             id="ldc-add-selected-btn"
             onClick={() => {
               if (selectedLeagues.length === 0) {
-                showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
+                showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
                 return;
               }
               addSuggestedLeagues(selectedLeagues);
             }}
-            title="Dodaj zaznaczone ligi"
+            title={t('ldc_add_selected_hint')}
             type="button"
           >
-            Dodaj zaznaczone
+            {t('ldc_add_selected')}
           </button>
           <button
             className={cn(SECONDARY_BUTTON_CLASS, selectedCount > 0 ? '' : 'hidden')}
             id="ldc-match-selected-btn"
             onClick={() => {
               if (selectedLeagues.length === 0) {
-                showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
+                showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
                 return;
               }
-              openMatchDialog(
-                selectedLeagues,
-                'Wybierz ligę z LDC dla zaznaczonych lig',
-                'Zaznaczone ligi'
-              );
+              openMatchDialog(selectedLeagues, t('ldc_match_selected_title'));
             }}
-            title="Dopasuj zaznaczone ligi"
+            title={t('ldc_match_selected_hint')}
             type="button"
           >
-            Dopasuj zaznaczone
+            {t('ldc_match_selected')}
           </button>
           <button
             className={cn(PRIMARY_BUTTON_CLASS, missingLeagues.length > 0 ? '' : 'hidden')}
             id="ldc-add-missing-btn"
             onClick={() => {
               if (missingLeagues.length === 0) {
-                showAlertModal('Brak brakujących lig', 'Brak brakujących lig do dodania.');
+                showAlertModal(t('ldc_none_missing'), t('ldc_none_missing_msg'));
                 return;
               }
 
               showConfirmModal(
-                `Dodaj ${missingLeagues.length} ${pluralPl(missingLeagues.length, 'sugerowaną ligę', 'sugerowane ligi', 'sugerowanych lig')}`,
-                'Czy chcesz dodać ligi z domyślnymi gwiazdkami i rankiem, czy dostosować ręcznie?',
+                translateCount(t, 'ldc_add_suggested_title', missingLeagues.length),
+                t('ldc_add_suggested_question'),
                 () => {
                   addSuggestedLeagues(missingLeagues);
                 },
                 () =>
                   openBulkAddDialog(
                     missingLeagues,
-                    `Dostosuj brakujące ligi (${missingLeagues.length})`,
-                    ''
+                    t('ldc_adjust_missing', 'ui', { count: missingLeagues.length })
                   )
               );
             }}
             type="button"
           >
-            Dodaj sugerowane
+            {t('ldc_add_suggested')}
           </button>
           <button
             className={SECONDARY_BUTTON_CLASS}
@@ -768,7 +787,7 @@ export function LdcMissingPanel() {
             }}
             type="button"
           >
-            {isRechecking ? 'Sprawdzanie...' : 'Ponownie sprawdź'}
+            {isRechecking ? t('ldc_checking') : t('ldc_check_again')}
           </button>
           <button
             className={SECONDARY_BUTTON_CLASS}
@@ -776,16 +795,16 @@ export function LdcMissingPanel() {
             onClick={() => hidePanel()}
             type="button"
           >
-            Ukryj
+            {t('ldc_hide')}
           </button>
         </div>
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <SummaryChip label={formatLeagues(missingLeagues.length)} />
-        <SummaryChip label={formatCountries(groups.length)} />
-        <SummaryChip label={`${autoMatchedCount} z dopasowaniem`} />
-        <SummaryChip label={`${manualDecisionCount} do decyzji`} />
+        <SummaryChip label={translateCount(t, 'ldc_count_leagues', missingLeagues.length)} />
+        <SummaryChip label={translateCount(t, 'ldc_count_countries', groups.length)} />
+        <SummaryChip label={t('ldc_with_match', 'ui', { count: autoMatchedCount })} />
+        <SummaryChip label={t('ldc_to_decide', 'ui', { count: manualDecisionCount })} />
       </div>
 
       <div
@@ -797,22 +816,17 @@ export function LdcMissingPanel() {
         )}
         id="ldc-recheck-result"
       >
-        {recheckSummary?.message ?? ''}
+        {recheckMessage}
       </div>
 
       {missingLeagues.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-background/70 px-4 py-8 text-center">
-          <p className="text-sm font-medium text-text-primary">Nie wykryto brakujących lig</p>
-          <p className="mt-1 text-xs text-text-muted">
-            Wszystkie ligi z danych zawodników mają już odpowiadające wpisy lub mapowania w LDC.
-          </p>
+          <p className="text-sm font-medium text-text-primary">{t('ldc_none_found')}</p>
+          <p className="mt-1 text-xs text-text-muted">{t('ldc_all_covered')}</p>
         </div>
       ) : (
         <>
-          <p className="mb-3 text-xs text-text-secondary">
-            Następujące ligi występują w danych zawodników, ale nie mają jeszcze odpowiadających
-            wpisów w LDC.
-          </p>
+          <p className="mb-3 text-xs text-text-secondary">{t('ldc_missing_intro')}</p>
 
           <div className="space-y-3 text-xs" id="ldc-missing-leagues-list">
             {groups.map((countryGroup, countryIndex) => (
@@ -822,12 +836,8 @@ export function LdcMissingPanel() {
                 expandedCountryKeys={expandedCountryKeys}
                 expandedSubGroupKeys={expandedSubGroupKeys}
                 key={countryGroup.key}
-                onOpenBulkAddDialog={(leagues, title, country) =>
-                  openBulkAddDialog(leagues, title, country)
-                }
-                onOpenMatchDialog={(leagues, title, country) =>
-                  openMatchDialog(leagues, title, country)
-                }
+                onOpenBulkAddDialog={openBulkAddDialog}
+                onOpenMatchDialog={(leagues, title) => openMatchDialog(leagues, title)}
                 onToggleCountryExpanded={(countryKey) =>
                   setExpandedCountryKeys((keys) =>
                     keys.includes(countryKey)

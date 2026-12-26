@@ -189,8 +189,7 @@ function buildHistorySnapshot(settings: LDCSettings, mappings: LeagueMappings): 
 
 function deriveProblems(settings: LDCSettings) {
   return {
-    // Duplicate ldcRaw values are a problem in both models; suggestion
-    // wording is model-aware inside suggestBasketFix.
+    // Duplicate ldcRaw values are a problem in both models.
     basketProblems: findLeaguesWithSameLDC(),
     orderProblems: checkOrderConsistency(settings.leagues)
   };

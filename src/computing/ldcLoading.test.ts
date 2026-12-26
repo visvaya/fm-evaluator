@@ -15,7 +15,7 @@ describe('loadDefaultLDCData', () => {
   });
 
   it('maps embedded league data with ranks and canonical nations', async () => {
-    (window as any).DEFAULT_LEAGUE_DATA = [
+    window.DEFAULT_LEAGUE_DATA = [
       { name: 'Premier League', nation: 'ENG', stars: 5 },
       { name: 'Championship', nation: 'ENG' }
     ];
@@ -32,7 +32,7 @@ describe('loadDefaultLDCData', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     const addAudit = vi.fn();
-    (window as any).addAudit = addAudit;
+    window.addAudit = addAudit;
 
     const leagues = await loadDefaultLDCData();
 

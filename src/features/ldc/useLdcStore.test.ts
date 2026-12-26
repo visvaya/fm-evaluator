@@ -46,7 +46,7 @@ describe('useLdcStore', () => {
       { name: 'Premier League', nation: 'ENG', stars: 5 },
       { name: 'Serie A', nation: 'ITA', stars: 4 }
     ]);
-    window.location = { protocol: 'http:' } as Location;
+    vi.stubGlobal('location', { protocol: 'http:' });
     ldcMappingState.cache = null;
     ldcMappingState.initPromise = null;
     useLdcStore.setState({
@@ -75,7 +75,7 @@ describe('useLdcStore', () => {
   });
 
   it('hydrates from persisted payload and seeds history', async () => {
-    (localStorage.getItem as any).mockReturnValue(
+    vi.spyOn(localStorage, 'getItem').mockReturnValue(
       JSON.stringify({
         alphaBasket: 2.1,
         alphaSimple: 6.2,
@@ -211,35 +211,35 @@ describe('useLdcStore', () => {
 
   it('persists enabled toggle when no edit session is active', async () => {
     await useLdcStore.getState().hydrateFromPersistence();
-    (localStorage.setItem as any).mockClear();
+    vi.spyOn(localStorage, 'setItem').mockClear();
 
     useLdcStore.getState().setEnabled(true);
     await Promise.resolve();
 
-    const keys = (localStorage.setItem as any).mock.calls.map((call: unknown[]) => call[0]);
+    const keys = vi.spyOn(localStorage, 'setItem').mock.calls.map(([key]) => key);
     expect(keys).toContain('fm24-evaluator-ldc-v1');
   });
 
   it('defers persistSettings while an edit session is active', async () => {
     await useLdcStore.getState().hydrateFromPersistence();
     useLdcStore.getState().beginEditSession();
-    (localStorage.setItem as any).mockClear();
+    vi.spyOn(localStorage, 'setItem').mockClear();
 
     await useLdcStore.getState().persistSettings();
 
-    const keys = (localStorage.setItem as any).mock.calls.map((call: unknown[]) => call[0]);
+    const keys = vi.spyOn(localStorage, 'setItem').mock.calls.map(([key]) => key);
     expect(keys).not.toContain('fm24-evaluator-ldc-v1');
   });
 
   it('does not persist enabled toggle during an edit session', async () => {
     await useLdcStore.getState().hydrateFromPersistence();
     useLdcStore.getState().beginEditSession();
-    (localStorage.setItem as any).mockClear();
+    vi.spyOn(localStorage, 'setItem').mockClear();
 
     useLdcStore.getState().setEnabled(true);
     await Promise.resolve();
 
-    const keys = (localStorage.setItem as any).mock.calls.map((call: unknown[]) => call[0]);
+    const keys = vi.spyOn(localStorage, 'setItem').mock.calls.map(([key]) => key);
     expect(keys).not.toContain('fm24-evaluator-ldc-v1');
   });
 

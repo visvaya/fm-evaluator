@@ -10,6 +10,7 @@ import {
   type LdcMissingMatchDialogPayload
 } from '@/features/ldc/useLdcMissingStore';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useUiText } from '@/hooks/useUiText';
 import { addLeagues, addLeagueWithValues, mapMissingLeagues } from '@/ui/ldcMissing';
 
 function buildSelectableLeagues() {
@@ -25,6 +26,7 @@ function buildSelectableLeagues() {
 }
 
 function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
+  const t = useUiText();
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
   const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const { league } = payload;
@@ -41,20 +43,24 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
       <div
-        aria-label={`Dodaj ligę: ${league.name}`}
+        aria-label={t('ldc_add_league_named', 'ui', { name: league.name })}
         ref={dialogRef}
         className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl"
       >
-        <h3 className="mb-4 text-lg font-semibold text-text-primary">Dodaj ligę: {league.name}</h3>
-        <p className="mb-4 text-sm text-text-muted">
-          Dodaj nową ligę do LDC, jeśli nie chcesz tworzyć mapowania do już istniejącej ligi.
-        </p>
+        <h3 className="mb-4 text-lg font-semibold text-text-primary">
+          {t('ldc_add_league_named', 'ui', { name: league.name })}
+        </h3>
+        <p className="mb-4 text-sm text-text-muted">{t('ldc_add_league_intro')}</p>
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Nazwa ligi
+            <label
+              htmlFor="ldc-new-league-name"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
+              {t('ldc_league_name')}
             </label>
             <input
+              id="ldc-new-league-name"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               onChange={(event) => {
                 setName(event.target.value);
@@ -67,10 +73,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
             {nameError === null ? null : <p className="mt-1 text-xs text-negative">{nameError}</p>}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Kraj
+            <label
+              htmlFor="ldc-new-league-country"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
+              {t('ldc_country')}
             </label>
             <input
+              id="ldc-new-league-country"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               onChange={(event) => setNation(event.target.value)}
               value={nation}
@@ -78,10 +88,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
           </div>
           {ldcSettings.model === 'basket' ? (
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Gwiazdki
+              <label
+                htmlFor="ldc-new-league-stars"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+              >
+                {t('ldc_stars')}
               </label>
               <input
+                id="ldc-new-league-stars"
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 max="5"
                 min="0.5"
@@ -93,10 +107,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
             </div>
           ) : null}
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Rank
+            <label
+              htmlFor="ldc-new-league-rank"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
+              {t('ldc_rank')}
             </label>
             <input
+              id="ldc-new-league-rank"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               min="1"
               onChange={(event) => setRank(event.target.value)}
@@ -111,7 +129,7 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
             onClick={() => {
               const trimmedName = name.trim();
               if (!trimmedName) {
-                setNameError('Nazwa ligi jest wymagana.');
+                setNameError(t('ldc_name_required'));
                 return;
               }
 
@@ -127,14 +145,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
             }}
             type="button"
           >
-            Dodaj
+            {t('ldc_add')}
           </button>
           <button
             className="flex-1 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text-primary"
             onClick={closeDialog}
             type="button"
           >
-            Anuluj
+            {t('ldc_dialog_cancel')}
           </button>
         </div>
       </div>
@@ -143,6 +161,7 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
 }
 
 function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload }) {
+  const t = useUiText();
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
   const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const [linkValues, setLinkValues] = useState(true);
@@ -151,7 +170,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
   const [rows, setRows] = useState(() =>
     payload.leagues.map((league, index) => ({
       name: league.name,
-      nation: league.nation || payload.country || '',
+      nation: league.nation,
       rank: String(league.suggestedRank || ldcSettings.leagues.length + index + 1),
       stars:
         league.suggestedStars == null
@@ -183,12 +202,9 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
               onChange={(event) => setLinkValues(event.target.checked)}
               type="checkbox"
             />
-            Użyj tych samych wartości dla wszystkich
+            {t('ldc_same_values')}
           </label>
-          <p className="mt-2 text-xs text-text-muted">
-            Wpisane tu wartości dotyczą wszystkich dodawanych lig: od podanego ranku zajmą kolejne
-            miejsca, a w modelu koszykowym dostaną tę samą liczbę gwiazdek.
-          </p>
+          <p className="mt-2 text-xs text-text-muted">{t('ldc_same_values_hint')}</p>
           <div className="mt-2 flex gap-2">
             {ldcSettings.model === 'basket' ? (
               <input
@@ -196,7 +212,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
                 max="5"
                 min="0.5"
                 onChange={(event) => setLinkedStars(event.target.value)}
-                placeholder="Gwiazdki"
+                placeholder={t('ldc_stars')}
                 step="0.5"
                 type="number"
                 value={linkedStars}
@@ -205,7 +221,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
             <input
               className="w-24 rounded-lg border border-border bg-background px-2 py-1 text-xs"
               onChange={(event) => setLinkedRank(event.target.value)}
-              placeholder="Rank"
+              placeholder={t('ldc_rank')}
               type="number"
               value={linkedRank}
             />
@@ -213,9 +229,9 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
         </div>
         <div className="flex-1 overflow-y-auto rounded-xl border border-border">
           <div className="grid grid-cols-4 gap-2 border-b border-border bg-surface px-3 py-2 text-xs font-semibold text-text-muted">
-            <span className="col-span-2">Liga</span>
-            <span>Kraj</span>
-            <span>{ldcSettings.model === 'basket' ? 'Gwiazdki / Rank' : 'Rank'}</span>
+            <span className="col-span-2">{t('ldc_league')}</span>
+            <span>{t('ldc_country')}</span>
+            <span>{ldcSettings.model === 'basket' ? t('ldc_stars_rank') : t('ldc_rank')}</span>
           </div>
           {rows.map((row, index) => (
             <div
@@ -291,14 +307,14 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
             }}
             type="button"
           >
-            Dodaj wszystkie
+            {t('ldc_add_all')}
           </button>
           <button
             className="flex-1 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text-primary"
             onClick={closeDialog}
             type="button"
           >
-            Anuluj
+            {t('ldc_dialog_cancel')}
           </button>
         </div>
       </div>
@@ -307,6 +323,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
 }
 
 function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
+  const t = useUiText();
   const closeDialog = useLdcMissingStore((state) => state.closeDialog);
   const [, dialogRef] = useDialogFocusTrap(closeDialog);
   const selectableLeagues = useMemo(() => buildSelectableLeagues(), []);
@@ -330,21 +347,18 @@ function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
         className="w-full max-w-2xl rounded-2xl border border-border bg-background p-4 shadow-2xl"
       >
         <h3 className="mb-3 text-lg font-semibold text-text-primary">{payload.title}</h3>
-        <p className="mb-3 text-sm text-text-muted">
-          Wybierz istniejącą ligę z LDC. Ta operacja utworzy mapowanie dla wskazanych brakujących
-          lig.
-        </p>
+        <p className="mb-3 text-sm text-text-muted">{t('ldc_match_intro')}</p>
         <input
           autoFocus
           className="mb-3 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
           onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Wyszukaj ligę..."
+          placeholder={t('ldc_find_league')}
           value={searchTerm}
         />
         <div className="max-h-72 overflow-y-auto rounded-xl border border-border">
           {matches.length === 0 ? (
             <p className="p-3 text-xs text-text-muted">
-              Nie znaleziono lig zawierających &quot;{searchTerm}&quot;
+              {t('ldc_no_league_contains', 'ui', { query: searchTerm })}
             </p>
           ) : (
             matches.map((league) => {
@@ -387,14 +401,14 @@ function MatchDialog({ payload }: { payload: LdcMissingMatchDialogPayload }) {
             }}
             type="button"
           >
-            Wybierz
+            {t('ldc_choose')}
           </button>
           <button
             className="flex-1 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text-primary"
             onClick={closeDialog}
             type="button"
           >
-            Anuluj
+            {t('ldc_dialog_cancel')}
           </button>
         </div>
       </div>

@@ -2,9 +2,10 @@ import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { normalizeDiacritics } from '@/utils/helpers';
-import { pluralPl } from '@/utils/pluralPl';
+import { translateCount } from '@/utils/translateCount';
 
 import type { LdcMappingTarget } from '@/config/ldcConfig';
 
@@ -33,6 +34,7 @@ export function LdcMappingTargetPicker({
   sources: string[];
   type: 'bulk' | 'single';
 }>) {
+  const t = useUiText();
   const [, dialogRef] = useDialogFocusTrap(onCancel);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTargetKey, setSelectedTargetKey] = useState<null | string>(currentTargetKey);
@@ -55,8 +57,8 @@ export function LdcMappingTargetPicker({
   const selectedTarget = options.find((option) => option.key === selectedTargetKey) ?? null;
   const title =
     type === 'bulk'
-      ? `Zmień ligę LDC dla ${sources.length} ${pluralPl(sources.length, 'mapowania', 'mapowań', 'mapowań')}`
-      : `Zmień ligę LDC dla "${sources[0]}"`;
+      ? translateCount(t, 'ldc_retarget_mappings', sources.length)
+      : t('ldc_retarget_one', 'ui', { name: sources[0] ?? '' });
 
   return (
     <div className="fixed inset-0 z-[130] flex items-center justify-center bg-background/70 p-4">
@@ -68,12 +70,10 @@ export function LdcMappingTargetPicker({
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h4 className="text-sm font-semibold text-text-primary">{title}</h4>
-            <p className="mt-1 text-xs text-text-muted">
-              Wybierz ligę docelową z aktualnej listy LDC.
-            </p>
+            <p className="mt-1 text-xs text-text-muted">{t('ldc_choose_target')}</p>
           </div>
           <button
-            aria-label="Anuluj wybór ligi"
+            aria-label={t('ldc_cancel_choice')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary transition hover:bg-surface hover:text-text-primary"
             onClick={onCancel}
             type="button"
@@ -86,14 +86,14 @@ export function LdcMappingTargetPicker({
             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
             id="ldc-mappings-target-search"
             onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Szukaj ligi LDC..."
+            placeholder={t('ldc_search_targets')}
             type="text"
             value={searchTerm}
           />
           <div className="custom-scroll max-h-[320px] space-y-1 overflow-y-auto rounded-xl border border-border bg-surface/15 p-2">
             {filteredOptions.length === 0 ? (
               <p className="px-2 py-4 text-center text-xs text-text-muted">
-                Brak lig pasujących do wyszukiwania.
+                {t('ldc_no_matching_leagues')}
               </p>
             ) : (
               filteredOptions.map((option) => {
@@ -113,7 +113,7 @@ export function LdcMappingTargetPicker({
                         {option.name}
                       </span>
                       <span className="mt-0.5 block text-xs text-text-muted">
-                        {option.nation || 'Bez kraju'}
+                        {option.nation || t('ldc_no_country')}
                       </span>
                     </span>
                     <input
@@ -134,7 +134,7 @@ export function LdcMappingTargetPicker({
             onClick={onCancel}
             type="button"
           >
-            Anuluj
+            {t('ldc_dialog_cancel')}
           </button>
           <button
             className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
@@ -147,7 +147,7 @@ export function LdcMappingTargetPicker({
             }}
             type="button"
           >
-            Zastosuj
+            {t('ldc_apply')}
           </button>
         </div>
       </div>

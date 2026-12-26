@@ -244,7 +244,7 @@ describe('ldc', () => {
 
   describe('restoreOriginalStats', () => {
     it('should restore _original values and clean up', () => {
-      const player: Record<string, any> = {
+      const player: Record<string, unknown> = {
         Gls: '5.00',
         Gls_ldc_multiplier: 0.5,
         Gls_original: 10
@@ -481,7 +481,7 @@ describe('ldc', () => {
 
     it('should load from localStorage when cache is null', () => {
       ldcMappingState.cache = null;
-      (localStorage.getItem as any).mockReturnValue(JSON.stringify({ X: 'Y' }));
+      vi.spyOn(localStorage, 'getItem').mockReturnValue(JSON.stringify({ X: 'Y' }));
       const result = loadLeagueMappings();
       expect(result).toEqual({ X: { name: 'Y', nation: '' } });
     });
@@ -489,7 +489,7 @@ describe('ldc', () => {
     it('should return empty object on parse error', () => {
       const consoleWarn = silenceConsole('warn', 'LDC mappings load error:');
       ldcMappingState.cache = null;
-      (localStorage.getItem as any).mockReturnValue('invalid json{');
+      vi.spyOn(localStorage, 'getItem').mockReturnValue('invalid json{');
       const result = loadLeagueMappings();
       expect(result).toEqual({});
       expect(consoleWarn).toHaveBeenCalledWith(
@@ -501,7 +501,7 @@ describe('ldc', () => {
     it('backfills an empty target nation when the target league name is unique', () => {
       ldcSettings.leagues = [makeLeague({ name: 'Unique Target', nation: 'Portugalia' })];
       ldcMappingState.cache = null;
-      (localStorage.getItem as any).mockReturnValue(
+      vi.spyOn(localStorage, 'getItem').mockReturnValue(
         JSON.stringify({ Source: { name: 'Unique Target', nation: '' } })
       );
 
@@ -516,7 +516,7 @@ describe('ldc', () => {
         makeLeague({ name: 'Premier League', nation: 'Egipt' })
       ];
       ldcMappingState.cache = null;
-      (localStorage.getItem as any).mockReturnValue(
+      vi.spyOn(localStorage, 'getItem').mockReturnValue(
         JSON.stringify({ Source: { name: 'Premier League', nation: '' } })
       );
 
@@ -530,7 +530,7 @@ describe('ldc', () => {
     it('should save to cache and localStorage', () => {
       saveLeagueMappings({ A: 'B' });
       expect(ldcMappingState.cache).toEqual({ A: { name: 'B', nation: '' } });
-      expect((localStorage.setItem as any).mock.calls).toContainEqual([
+      expect(vi.spyOn(localStorage, 'setItem').mock.calls).toContainEqual([
         'fm24-evaluator-ldc-mappings-v1',
         JSON.stringify({ A: { name: 'B', nation: '' } })
       ]);

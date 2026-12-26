@@ -20,7 +20,7 @@ Run the local gate:
 pnpm run ci
 ```
 
-It covers formatting, the static checks of `pnpm run quality`, the production audit, the tests, the build and the build output (the `ci` script in `package.json` has the exact list). CI runs more on top: browser tests, secret scanning, CodeQL and, depending on the changed files, workflow and security checks (`.github/workflows`). To run one browser spec locally, use `pnpm run e2e:local -- e2e/<file>.spec.ts`.
+It covers formatting, the static checks of `pnpm run quality`, the production audit, the tests, the build and the build output (the `ci` script in `package.json` has the exact list). CI runs more on top: browser tests, secret scanning, CodeQL and, depending on the changed files, workflow and security checks (`.github/workflows`). To run one browser spec locally, use `pnpm run e2e:local -- e2e/<file>.spec.ts`. The specs of the service worker (`e2e/service-worker-update.spec.ts`, `e2e/ldc-and-offline.spec.ts`) serve the last production build, so run `pnpm run build` first.
 
 Project rules worth knowing before you start:
 

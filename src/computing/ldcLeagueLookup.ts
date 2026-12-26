@@ -103,7 +103,7 @@ export function findPlayerLeague<T>(
 }
 
 export function findClubLeagues(clubName: string, countryCode: null | string = null): ClubLeague[] {
-  const playerRows = getPlayerRuntimeRows();
+  const playerRows: readonly LdcPlayerRow[] = getPlayerRuntimeRows();
   if (!clubName || playerRows.length === 0) return [];
 
   const clubLeagues = new Map<string, ClubLeague>();
