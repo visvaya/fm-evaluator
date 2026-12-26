@@ -22,6 +22,8 @@ function makeLeague(overrides: Partial<LeagueData> = {}): LeagueData {
   };
 }
 
+const KEPT_MAPPINGS = { Ekstraklasa: { name: 'Serie A', nation: 'Włochy' } };
+
 describe('useLdcStore', () => {
   beforeEach(() => {
     // jsdom has no IndexedDB: these tests cover the store's localStorage fallback.
@@ -96,6 +98,29 @@ describe('useLdcStore', () => {
       Ekstraklasa: { name: 'Serie A', nation: '' }
     });
     expect(ldcSettings.baseLeague).toBe('Serie A');
+  });
+
+  it.each([
+    ['settings that had to be repaired', { alphaBasket: 12 }, KEPT_MAPPINGS],
+    ['valid settings', {}, KEPT_MAPPINGS],
+    ['settings with an empty mapping list', { mappings: {} }, {}]
+  ])('keeps the stored mappings on hydration of %s', async (_label, extra, expected) => {
+    silenceConsole('warn', '[LDC]');
+    localStorage.setItem(
+      'fm24-evaluator-ldc-mappings-v1',
+      JSON.stringify({ Ekstraklasa: 'Serie A' })
+    );
+    localStorage.setItem(
+      'fm24-evaluator-ldc-v1',
+      JSON.stringify({ leagues: [makeLeague({ name: 'Serie A', nation: 'ITA' })], ...extra })
+    );
+
+    await useLdcStore.getState().hydrateFromPersistence();
+
+    const stored: unknown = JSON.parse(
+      localStorage.getItem('fm24-evaluator-ldc-mappings-v1') ?? 'null'
+    );
+    expect(stored).toEqual(expected);
   });
 
   it('captures legacy mutations into store history and supports undo/redo', async () => {

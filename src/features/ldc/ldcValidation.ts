@@ -95,11 +95,14 @@ export function salvageLdcSettingsPayload(payload: unknown): unknown {
   return {
     ...keepValidFields(settings, ldcSettingsPayloadSchema.shape),
     leagues: leagues.flatMap(salvageLeague),
-    mappings: Object.fromEntries(
-      Object.entries(isRecord(mappings) ? mappings : {}).filter(
-        ([, target]) => mappingTargetSchema.safeParse(target).success
+    // Without a list here the separately stored mappings apply, so none is made up.
+    ...(isRecord(mappings) && {
+      mappings: Object.fromEntries(
+        Object.entries(mappings).filter(
+          ([, target]) => mappingTargetSchema.safeParse(target).success
+        )
       )
-    )
+    })
   };
 }
 

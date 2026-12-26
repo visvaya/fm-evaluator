@@ -24,7 +24,7 @@ export interface PersistedLdcSettingsPayload {
   baseLeagueNation?: string;
   enabled: boolean;
   leagues: LeagueData[];
-  mappings: LegacyLeagueMappings;
+  mappings?: LegacyLeagueMappings;
   model: LDCModel;
   sortColumn?: LdcSortColumn;
   sortDirection?: 'asc' | 'desc';
@@ -144,7 +144,8 @@ function validatePersistedPayload(
       nation: canonicalizeNation(league.nation),
       stars: league.stars ?? null
     })),
-    mappings: data.mappings ?? {},
+    // Left out when not stored here: an empty list would overwrite the mappings store.
+    ...(data.mappings && { mappings: data.mappings }),
     model: data.model ?? DEFAULT_LDC_SETTINGS.model,
     sortColumn: data.sortColumn,
     sortDirection: data.sortDirection
