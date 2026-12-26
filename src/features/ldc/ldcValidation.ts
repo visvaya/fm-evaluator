@@ -88,14 +88,17 @@ function salvageLeague(league: unknown, index: number): unknown[] {
  * not cost the rest. A payload without a league list is returned as it is.
  */
 export function salvageLdcSettingsPayload(payload: unknown): unknown {
-  if (!isRecord(payload) || !Array.isArray(payload.leagues)) return payload;
-  const mappings = isRecord(payload.mappings) ? payload.mappings : {};
+  if (!isRecord(payload)) return payload;
+  const { leagues, mappings, ...settings } = payload;
+  if (!Array.isArray(leagues)) return payload;
 
   return {
-    ...keepValidFields({ ...payload, mappings: undefined }, ldcSettingsPayloadSchema.shape),
-    leagues: payload.leagues.flatMap(salvageLeague),
+    ...keepValidFields(settings, ldcSettingsPayloadSchema.shape),
+    leagues: leagues.flatMap(salvageLeague),
     mappings: Object.fromEntries(
-      Object.entries(mappings).filter(([, target]) => mappingTargetSchema.safeParse(target).success)
+      Object.entries(isRecord(mappings) ? mappings : {}).filter(
+        ([, target]) => mappingTargetSchema.safeParse(target).success
+      )
     )
   };
 }
