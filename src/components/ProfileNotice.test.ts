@@ -85,4 +85,30 @@ describe('ProfileNotice', () => {
 
     expect(container.textContent).toBe('');
   });
+
+  it('fills a live region that was there before the report', () => {
+    act(() => root.render(createElement(ProfileNotice)));
+    const region = container.querySelector('output');
+    expect(region?.textContent).toBe('');
+
+    show({ profile: 'lite', saveData: true });
+
+    expect(container.querySelector('output')).toBe(region);
+    expect(region?.textContent).not.toBe('');
+  });
+
+  it('moves focus to the main content when dismissed', () => {
+    const main = document.createElement('main');
+    main.tabIndex = -1;
+    main.append(container);
+    document.body.append(main);
+    show({ profile: 'lite', saveData: true });
+    const button = container.querySelector('button');
+    button?.focus();
+
+    act(() => button?.click());
+
+    expect(document.activeElement).toBe(main);
+    main.remove();
+  });
 });

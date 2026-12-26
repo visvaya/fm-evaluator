@@ -97,7 +97,10 @@ const App: React.FC = () => {
       <FileManagerModal />
       <Header />
 
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1920px] flex-col">
+      <main
+        tabIndex={-1}
+        className="mx-auto flex min-h-[calc(100vh-4rem)] focus:outline-none w-full max-w-[1920px] flex-col"
+      >
         <ProfileNotice />
         <ImportStatusBanner />
 

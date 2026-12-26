@@ -90,7 +90,7 @@ test.describe('Import Flow', () => {
 
     // A machine with few cores gets the light profile even when the page is isolated.
     expect(isolated ? ['full', 'lite'] : ['ts-only']).toContain(profile);
-    await expect(page.locator('#profile-notice')).toHaveCount(profile === 'full' ? 0 : 1);
+    await expect(page.locator('#profile-notice button')).toHaveCount(profile === 'full' ? 0 : 1);
   });
 
   test('should have working diagnostics panel', async ({ page }) => {
