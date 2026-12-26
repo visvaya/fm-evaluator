@@ -1,98 +1,19 @@
-/* eslint-disable playwright/no-conditional-expect, playwright/no-conditional-in-test, playwright/no-networkidle, playwright/no-wait-for-timeout -- Legacy E2E patterns kept as-is; cleanup belongs to the test-hardening pass. */
-import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-const currentFileName = fileURLToPath(import.meta.url);
-const currentDirName = path.dirname(currentFileName);
+import { serveBuild } from './support/builtApp';
+import { uploadAndWaitForTable } from './support/importFlow';
 
-function collectParserWorkerErrors(page: any, errors: string[]) {
-  page.on('console', (msg: any) => {
+function collectParserWorkerErrors(page: Page, errors: string[]) {
+  page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
     if (text.includes('[ParserBridge] Worker error:') || text.includes('[ParserWorker] Error:')) {
       errors.push(text);
     }
   });
-}
-
-/**
- * Upload fixture and dismiss all modals until the table renders.
- * Uses evaluate()-based adaptive loop for reliability across EN/PL files.
- */
-async function uploadAndWaitForTable(
-  page: any,
-  fixture: string | { buffer: ReturnType<typeof Buffer.from>; mimeType: string; name: string }
-) {
-  const fileInput = page.locator('#files-input');
-  await fileInput.setInputFiles(
-    typeof fixture === 'string' ? path.join(currentDirName, 'fixtures', fixture) : fixture
-  );
-
-  const maxAttempts = 40;
-  for (let i = 0; i < maxAttempts; i++) {
-    // eslint-disable-next-line sonarjs/cognitive-complexity
-    const state = await page.evaluate(() => {
-      const appControls = document.querySelector('#app-controls');
-      const tb = document.querySelector('#table-body');
-      const visibleRows =
-        tb && !appControls?.classList.contains('hidden')
-          ? tb.querySelectorAll('tr:not(.virtual-spacer)').length
-          : 0;
-      if (visibleRows > 0 && !appControls?.classList.contains('hidden')) return { done: true };
-
-      const langModal = document.querySelector('#language-choice-modal');
-      if (langModal && !langModal.classList.contains('hidden')) {
-        const btn = document.querySelector('#language-choice-ui-btn');
-        if (btn) {
-          (btn as HTMLElement).click();
-          return { dismissed: 'lang' };
-        }
-      }
-      const fvModal = document.querySelector('#format-verification-modal');
-      if (fvModal && getComputedStyle(fvModal).display !== 'none') {
-        const btn = document.querySelector('#confirm-btn');
-        if (btn) {
-          (btn as HTMLElement).click();
-          return { dismissed: 'fv' };
-        }
-      }
-      const stp = document.querySelector('#single-type-prompt');
-      if (stp && !stp.classList.contains('hidden')) {
-        const btn = document.querySelector('#btn-process-now');
-        if (btn) {
-          (btn as HTMLElement).click();
-          return { dismissed: 'stp' };
-        }
-      }
-      const hmModal = document.querySelector('#header-mapping-modal');
-      if (hmModal && getComputedStyle(hmModal).display !== 'none') {
-        const btn = document.querySelector('#confirm-header-btn');
-        if (btn) {
-          (btn as HTMLElement).click();
-          return { dismissed: 'hm' };
-        }
-      }
-      const roleSelect = document.querySelector('#central-position-select');
-      if (roleSelect && (roleSelect as any).offsetParent !== null) {
-        (roleSelect as HTMLSelectElement).value = 'BEST';
-        roleSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        return { dismissed: 'role' };
-      }
-      return { waiting: true };
-    });
-    if ('done' in state) break;
-    await page.waitForTimeout('dismissed' in state ? 1000 : 500);
-  }
-
-  const rowCount = await page.evaluate(() => {
-    const ac = document.querySelector('#app-controls');
-    if (ac?.classList.contains('hidden')) return 0;
-    return document.querySelectorAll('#table-body tr:not(.virtual-spacer)').length;
-  });
-  expect(rowCount).toBeGreaterThan(0);
 }
 
 // ============================================================================
@@ -102,7 +23,6 @@ async function uploadAndWaitForTable(
 test.describe('LDC Flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
     // LDC button is inside #app-controls which is hidden until data is imported
     await uploadAndWaitForTable(page, 'sample-attributes-en.html');
   });
@@ -130,18 +50,11 @@ test.describe('LDC Flow', () => {
 
     const enableCheckbox = page.locator('#ldc-enabled');
 
-    // Get initial state
-    const wasChecked = await enableCheckbox.isChecked();
-
-    // Toggle
+    await expect(enableCheckbox).not.toBeChecked();
     await enableCheckbox.click();
-    const isNowChecked = enableCheckbox;
-    await expect(isNowChecked).toBeChecked({ checked: !wasChecked });
-
-    // Toggle back
+    await expect(enableCheckbox).toBeChecked();
     await enableCheckbox.click();
-    const isBack = enableCheckbox;
-    await expect(isBack).toBeChecked({ checked: wasChecked });
+    await expect(enableCheckbox).not.toBeChecked();
   });
 
   test('should close LDC modal with close button', async ({ page }) => {
@@ -210,18 +123,28 @@ test.describe('LDC Flow', () => {
       'New league'
     );
   });
+});
 
+// Players get a league missing from the LDC list by importing a copy of the fixture with the
+// Division renamed; this goes through the UI only, so it runs on the dev server and on preview.
+function syntheticLeagueFixture() {
+  const source = readFileSync(
+    path.join(import.meta.dirname, 'fixtures', 'sample-attributes-en.html'),
+    'utf-8'
+  );
+  return {
+    buffer: Buffer.from(source.replaceAll('EFL League One', 'Synthetic English League')),
+    mimeType: 'text/html',
+    name: 'synthetic-league-en.html'
+  };
+}
+
+test.describe('LDC missing-league mapping', () => {
   test('should reveal missing leagues panel and bulk actions for synthetic missing leagues', async ({
     page
   }) => {
-    await page.evaluate(() => {
-      localStorage.removeItem('fm24-evaluator-ldc-mappings-v1');
-      const processor = (window as any).processor;
-      if (processor?.mergedData?.[0]) {
-        processor.mergedData[0].Division = 'Synthetic Missing League';
-        processor.mergedData[0]['Based In'] = 'POL';
-      }
-    });
+    await page.goto('/');
+    await uploadAndWaitForTable(page, syntheticLeagueFixture());
 
     await page.locator('#ldc-btn').click();
     await expect(page.locator('#ldc-modal')).toBeVisible({ timeout: 3000 });
@@ -244,28 +167,11 @@ test.describe('LDC Flow', () => {
     await expect(missingPanel).toBeHidden();
     await expect(showMissingBtn).toBeVisible();
   });
-});
 
-// Players get a league missing from the LDC list by importing a copy of the fixture with the
-// Division renamed; this goes through the UI only, so it runs on the dev server and on preview.
-function syntheticLeagueFixture() {
-  const source = fs.readFileSync(
-    path.join(currentDirName, 'fixtures', 'sample-attributes-en.html'),
-    'utf-8'
-  );
-  return {
-    buffer: Buffer.from(source.replaceAll('EFL League One', 'Synthetic English League')),
-    mimeType: 'text/html',
-    name: 'synthetic-league-en.html'
-  };
-}
-
-test.describe('LDC missing-league mapping', () => {
   test('should preserve source and target nations through the missing-league mapping flow', async ({
     page
   }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
     await uploadAndWaitForTable(page, syntheticLeagueFixture());
 
     await page.locator('#ldc-btn').click();
@@ -301,7 +207,6 @@ test.describe('LDC missing-league mapping', () => {
     page
   }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
     await uploadAndWaitForTable(page, syntheticLeagueFixture());
 
     await page.locator('#ldc-btn').click();
@@ -334,7 +239,6 @@ test.describe('LDC missing-league mapping', () => {
 
     // Templates live in IndexedDB, so they outlast a reload without another import.
     await page.reload();
-    await page.waitForLoadState('networkidle');
     await page.locator('#ldc-btn').click();
     await page.locator('#ldc-manage-mappings-btn').click();
     await expect(
@@ -348,153 +252,99 @@ test.describe('LDC missing-league mapping', () => {
 // ============================================================================
 
 test.describe('Offline Mode', () => {
+  test('should show the network banner while offline and remove it after reconnecting', async ({
+    context,
+    page
+  }) => {
+    await page.goto('/');
+    await expect(page.locator('#drop-area')).toBeVisible();
+    const networkBanner = page.locator('#network-banner > div');
+    await expect(networkBanner).toHaveCount(0);
+
+    await context.setOffline(true);
+    await expect(networkBanner).toBeVisible();
+    const offlineText = await networkBanner.textContent();
+
+    await context.setOffline(false);
+    await expect(networkBanner).not.toHaveText(offlineText ?? '');
+    await expect(networkBanner).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.locator('#drop-area')).toBeVisible();
+  });
+});
+
+const isControlled = (page: Page) =>
+  page.evaluate(() => navigator.serviceWorker.controller !== null);
+
+// The server is closed before each offline reload, so only the service worker can answer it.
+test.describe('Service worker offline (production build)', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  let server: Awaited<ReturnType<typeof serveBuild>>;
+
+  test.beforeEach(async ({ page }) => {
+    server = await serveBuild();
+    await page.goto(server.url);
+    await expect.poll(() => isControlled(page), { timeout: 30_000 }).toBe(true);
+  });
+
+  test.afterEach(async () => {
+    await server.close();
+  });
+
+  test('should precache the build and reload offline with messages', async ({ context, page }) => {
+    const cached = await page.evaluate(async () => {
+      const names = await caches.keys();
+      const releases = names.filter((name) => !name.endsWith('-rollback'));
+      const keys = await Promise.all(
+        releases.map(async (name) => (await caches.open(name)).keys())
+      );
+      return keys.flat().map((request) => new URL(request.url).pathname);
+    });
+    expect(cached).toContain('/i18n/messages/index.json');
+    expect(cached).toContainEqual(expect.stringMatching(/^\/assets\//));
+
+    await server.close();
+    await context.setOffline(true);
+    await page.reload();
+
+    await expect(page.locator('#drop-area')).toBeVisible();
+    const messagesStatus = await page.evaluate(
+      async () => (await fetch('/i18n/messages/index.json')).status
+    );
+    expect(messagesStatus).toBe(200);
+  });
+
   test('should not log parser worker teardown errors across import, LDC, and offline reload', async ({
     context,
     page
   }) => {
     const parserWorkerErrors: string[] = [];
     collectParserWorkerErrors(page, parserWorkerErrors);
-
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
     await uploadAndWaitForTable(page, 'sample-attributes-en.html');
 
-    const isolated = await page.evaluate(() => window.crossOriginIsolated);
-    if (isolated) {
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            return (window as any).parserBridge?.getState?.() ?? 'missing';
-          })
+    expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as Window & { parserBridge?: { getState: () => string } }
+          ).parserBridge?.getState()
         )
-        .toBe('idle');
-    }
+      )
+      .toBe('idle');
 
     await page.locator('#ldc-btn').click();
-    await expect(page.locator('#ldc-modal')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('#ldc-modal')).toBeVisible();
     await page.locator('#ldc-close').click();
     await expect(page.locator('#ldc-modal')).toBeHidden();
 
+    await server.close();
     await context.setOffline(true);
-    try {
-      await page.reload({ timeout: 10000 });
-    } catch {
-      // Reload may fail while offline when service workers are blocked.
-    } finally {
-      await context.setOffline(false);
-    }
-
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-
-    expect(parserWorkerErrors).toEqual([]);
-  });
-
-  test('should load core UI elements without network', async ({ context, page }) => {
-    // First, load the page normally to populate any caches
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-
-    // Verify the app loaded
-    await expect(page.locator('#drop-area')).toBeVisible();
-
-    // Go offline
-    await context.setOffline(true);
-
-    // Reload the page while offline
-    try {
-      await page.reload({ timeout: 10000 });
-      const body = page.locator('body');
-      await expect(body).toBeVisible();
-    } catch {
-      // Page failed to load offline – acceptable when service workers are blocked
-    }
-
-    // Go back online
-    await context.setOffline(false);
-  });
-
-  test('should show network status banner when going offline', async ({ context, page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    const networkBanner = page.locator('#network-banner > div');
-    await expect(networkBanner).toHaveCount(0);
-
-    await context.setOffline(true);
-    try {
-      await expect(networkBanner).toBeVisible();
-    } finally {
-      await context.setOffline(false);
-    }
-  });
-
-  test('should recover gracefully after going online again', async ({ context, page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-
-    await expect(page.locator('#drop-area')).toBeVisible();
-
-    await context.setOffline(true);
-    await page.waitForTimeout(500);
-
-    await context.setOffline(false);
-    await page.waitForTimeout(1000);
-
-    // Under the dev server the offline cycle can tear the page down entirely
-    // (Vite HMR socket loss forces a reload that fails while offline), so
-    // recovery means: after regaining network, a reload restores the shell -
-    // either the empty-workspace drop zone or a loaded workspace.
     await page.reload();
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('#drop-area').or(page.locator('#app-controls'))).toBeVisible();
-  });
-});
 
-// The app registers its service worker only in production builds, so this runs against
-// `vite preview` (PLAYWRIGHT_BASE_URL) and is skipped on the dev server.
-test.describe('Service worker offline (production build)', () => {
-  test.use({ serviceWorkers: 'allow' });
-
-  test('should precache the build and reload offline with messages', async ({
-    context,
-    page,
-    request
-  }) => {
-    // preview answers unknown paths with index.html, the dev server with the Vite client script
-    const devClient = await request.get('/@vite/client');
-    const isDevServer = (devClient.headers()['content-type'] ?? '').includes('javascript');
-    // eslint-disable-next-line playwright/no-skipped-test -- no service worker on the dev server
-    test.skip(isDevServer, 'service worker is registered only in production builds');
-
-    await page.goto('/');
-    await expect
-      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
-        timeout: 30000
-      })
-      .toBe(true);
-
-    const cached = await page.evaluate(async () => {
-      const names = await caches.keys();
-      const staticName = names.find(
-        (name) => name.startsWith('fm-evaluator-static-') && !name.endsWith('-rollback')
-      );
-      const keys = staticName ? await (await caches.open(staticName)).keys() : [];
-      return keys.map((cachedRequest) => new URL(cachedRequest.url).pathname);
-    });
-    expect(cached).toContain('/i18n/messages/index.json');
-    expect(cached.some((pathname) => pathname.startsWith('/assets/'))).toBe(true);
-
-    await context.setOffline(true);
-    try {
-      await page.reload();
-      await expect(page.locator('#drop-area')).toBeVisible();
-      const messagesStatus = await page.evaluate(async () => {
-        const response = await fetch('/i18n/messages/index.json');
-        return response.status;
-      });
-      expect(messagesStatus).toBe(200);
-    } finally {
-      await context.setOffline(false);
-    }
+    await expect(page.locator('#drop-area')).toBeVisible();
+    expect(parserWorkerErrors).toEqual([]);
   });
 });
