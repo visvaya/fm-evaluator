@@ -280,4 +280,52 @@ describe('deriveProcessorStats input names and totals', () => {
     expect(player['Goal Contributions']).toBeUndefined();
     expect(player['Non-pen Goal Contributions']).toBeUndefined();
   });
+
+  // A merged row: the file with the counts covers 1000 of the player's 1100 minutes.
+  it.each([
+    [
+      'shots from outside the box',
+      { statistic_shots: 4, statistic_shots_outside_box_per_90: '0.36' },
+      'statistic_shots',
+      { 'Shts In %': '0.00' }
+    ],
+    [
+      'shots from outside the box of the export columns',
+      { Shots: 4, 'Shots Outside Box/90': '0.36' },
+      'Shots',
+      { 'Shts In %': '0.00' }
+    ],
+    [
+      'goals from outside the box',
+      { Gls: 4, 'Goals Outside Box/90': '0.36' },
+      'Gls',
+      { 'Gls In Box %': '0.00' }
+    ],
+    // 4 chances in the file, 2 of them clear-cut.
+    ['chances created', { CCC: 2, 'Ch C/90': '0.36' }, 'CCC', { 'CCC %': '50.00' }],
+    // 1 tackle won at 30% is 3 attempts in the file, 3.3 over all minutes.
+    ['tackle attempts', { 'Tck C': 1, 'Tck R': '30' }, 'Tck C', { 'Tck A/90': '0.27' }]
+  ])('rounds %s in the minutes of the files that carry the total', (_, row, total, expected) => {
+    const player: Record<string, unknown> = { ...row, Mins: 1100, statMinutes: { [total]: 1000 } };
+
+    derive(player);
+
+    expect(player).toMatchObject(expected);
+  });
+
+  it('rounds penalty attempts in the minutes of the files that carry the penalties', () => {
+    const player: Record<string, unknown> = {
+      Mins: 1100,
+      'Pen R': '30',
+      'Pens S': 1,
+      Shots: 10,
+      statMinutes: { 'Pens S': 1000, Shots: 1000, xG: 1000 },
+      xG: 3
+    };
+
+    derive(player);
+
+    // 3 attempts in the file: (3.3 - 0.76 * 3.3) / (11 - 3.3)
+    expect(player['NP-xG/Shot']).toBe('0.10');
+  });
 });

@@ -228,6 +228,19 @@ describe('counts rebuilt from rounded rates', () => {
 
     expect(player['Tck A/90']).toBeUndefined();
   });
+
+  it('rounds a rebuilt count in the minutes of the files that carry the total', () => {
+    const player: Record<string, unknown> = {
+      Mins: 1100,
+      statMinutes: { statistic_shots: 1000 },
+      statistic_shots: 4,
+      statistic_shots_outside_box_per_90: 0.36
+    };
+
+    derive(player);
+
+    expect(player['Shts In %']).toBe('0.00');
+  });
 });
 
 describe('combined files', () => {

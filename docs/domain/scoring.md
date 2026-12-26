@@ -15,7 +15,9 @@ The rules below are the contract of `src/data/`. Every example is a test in `src
 - A missing value is a gap; a cell such as `N/A` or `brak` is missing. A filter shows it as "-", never as 0.
 - A duel win rate is derived only from at least 10 headers and 10 tackles. Below that it is a gap.
 
-A count rebuilt from a rounded rate (shots from outside the box, tackle attempts, chances created) is rounded to a whole number.
+A count rebuilt from a rounded rate (shots and goals from outside the box, tackle and penalty attempts, chances created) is rounded to a whole number. For combined files it is rounded in the minutes of the files that carry the matching total, then scaled to all the player's minutes.
+
+Example: a file with 1000 of a player's 1100 minutes has 4 shots, all from outside the box at 0.36 per 90. `Shts In %` is 0.00.
 
 Examples: 4 shots in 1234 minutes, all from outside the box at 0.29 per 90, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
 

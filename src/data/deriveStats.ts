@@ -57,6 +57,12 @@ function fillDerivedStats({
   const getV = (k: string) =>
     cleanValue(toFullMinutes(cleanValue(player[k]), statMinutes?.[k], mins));
   const getN = (k: string) => getV(k) || 0;
+  // A count rebuilt from a rate is whole in the files that carry its total, not over all minutes.
+  const wholeCount = (estimate: number, total: string) => {
+    const covered = statMinutes?.[total];
+    if (!covered) return Math.round(estimate);
+    return (Math.round((estimate * covered) / mins) * mins) / covered;
+  };
   const hasValue = (k) => player[k] !== undefined && player[k] !== null && player[k] !== '';
 
   // Helper function to check if raw value from file is empty ('-', null, 0)
@@ -208,7 +214,10 @@ function fillDerivedStats({
 
     if (shotsTotal > 0 && shotsOutside90 !== null) {
       // The rate is rounded, so the count it gives is not whole until rounded back.
-      const shotsOutside = Math.min(Number(shotsTotal), Math.round((shotsOutside90 * mins) / 90));
+      const shotsOutside = Math.min(
+        Number(shotsTotal),
+        wholeCount((shotsOutside90 * mins) / 90, 'statistic_shots')
+      );
       const shotsInside = shotsTotal - shotsOutside;
       player['Shts In %'] = ((shotsInside / shotsTotal) * 100).toFixed(2);
       if (shotsInside > 0 && glsInside !== null) {
@@ -371,7 +380,7 @@ function fillDerivedStats({
       // STEP 1: Rebuild from the per-90 value
       const rawChC = chC90 * (mins / 90);
       // STEP 2: Round to an integer, because chances are discrete
-      const chC = Math.round(rawChC);
+      const chC = wholeCount(rawChC, 'CCC');
       if (ccc !== null && chC > 0) {
         // Logical guard: CCC cannot be greater than Ch C
         if (ccc <= chC) {
@@ -477,7 +486,7 @@ function fillDerivedStats({
     if (tckA === null) tckA = getV('Tackles Attempted');
     if (tckA === null && getV('Tck C') !== null && getV('Tck R') > 0) {
       // Attempts are whole; the success rate they are rebuilt from is rounded.
-      tckA = Math.round(getV('Tck C') / (getV('Tck R') / 100));
+      tckA = wholeCount(getV('Tck C') / (getV('Tck R') / 100), 'Tck C');
     }
     if (tckA !== null) player['Tck A/90'] = (tckA * factor90).toFixed(2);
   }
@@ -596,7 +605,16 @@ function fillDerivedStats({
     }
   }
 
-  applyAttackingDerivations({ factor90, getN, getV, hasValue, isRawEmpty, mins, player });
+  applyAttackingDerivations({
+    factor90,
+    getN,
+    getV,
+    hasValue,
+    isRawEmpty,
+    mins,
+    player,
+    wholeCount
+  });
 
   const getRaw = (k: string) => {
     const value: unknown = cleanValue(player[k]);

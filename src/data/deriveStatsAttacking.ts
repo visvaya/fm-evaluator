@@ -8,6 +8,8 @@ export interface AttackingDerivationArgs {
   isRawEmpty: (key: string) => boolean;
   mins: number;
   player: Record<string, any>;
+  /** Rounds a rebuilt count in the minutes of the files that carry its total. */
+  wholeCount: (estimate: number, total: string) => number;
 }
 export function applyAttackingDerivations({
   factor90,
@@ -16,7 +18,8 @@ export function applyAttackingDerivations({
   hasValue,
   isRawEmpty,
   mins,
-  player
+  player,
+  wholeCount
 }: AttackingDerivationArgs) {
   // 16. Cr C % (Crosses Completed / Attempted)
   if (!hasValue('Cr C %')) {
@@ -69,7 +72,7 @@ export function applyAttackingDerivations({
           penAttempts = pensScored; // Assume 100% conversion when data is missing
         } else {
           if (penRatio > 1) penRatio = penRatio / 100; // Convert 100 -> 1.0
-          penAttempts = Math.round(pensScored / penRatio);
+          penAttempts = wholeCount(pensScored / penRatio, 'Pens S');
         }
       }
 
@@ -132,7 +135,7 @@ export function applyAttackingDerivations({
         // STEP 1: Rebuild the number of goals from outside the box from the "per 90" value
         const rawGoalsOutside = (goalsOutside90 * mins) / 90;
         // STEP 2: Round to an integer, because goals are discrete
-        goalsOutside = Math.round(rawGoalsOutside);
+        goalsOutside = wholeCount(rawGoalsOutside, 'Gls');
       }
     }
 
@@ -168,7 +171,7 @@ export function applyAttackingDerivations({
         // STEP 1: Rebuild the number of goals from outside the box from the "per 90" value
         const rawGoalsOutside = (goalsOutside90 * mins) / 90;
         // STEP 2: Round to an integer, because goals are discrete
-        goalsOutside = Math.round(rawGoalsOutside);
+        goalsOutside = wholeCount(rawGoalsOutside, 'Gls');
       }
     }
 
@@ -188,7 +191,7 @@ export function applyAttackingDerivations({
           // STEP 1: Rebuild from the per-90 value
           const rawShotsOutside = (shotsOutside90 * mins) / 90;
           // STEP 2: Round to an integer
-          let shotsOutside = Math.round(rawShotsOutside);
+          let shotsOutside = wholeCount(rawShotsOutside, 'Shots');
           // STEP 3: Guard (do not exceed the maximum)
           shotsOutside = Math.min(shotsOutside, shotsTotal);
 
@@ -240,7 +243,7 @@ export function applyAttackingDerivations({
       // STEP 1: Rebuild from the per-90 value
       const rawShotsOutside = (shotsOutside90 * mins) / 90;
       // STEP 2: Round to an integer
-      let shotsOutside = Math.round(rawShotsOutside);
+      let shotsOutside = wholeCount(rawShotsOutside, 'Shots');
       // STEP 3: Guard (do not exceed the maximum)
       shotsOutside = Math.min(shotsOutside, shotsTotal);
 
