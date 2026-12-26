@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as z from 'zod';
 
 import { validateLanguageConfig } from '../schema/contracts';
 import { schemaRegistry } from '../schema/schemaRegistry';
@@ -15,9 +16,9 @@ import { smartHeaderMapper } from './smartHeaderMapper';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LANGUAGES_DIR = path.join(HERE, '..', '..', 'public', 'config', 'languages');
-const HEADER_ROWS = JSON.parse(
-  readFileSync(path.join(HERE, 'exportHeaders.fixture.json'), 'utf8')
-) as Record<string, string[]>;
+const HEADER_ROWS = z
+  .record(z.string(), z.array(z.string()))
+  .parse(JSON.parse(readFileSync(path.join(HERE, 'exportHeaders.fixture.json'), 'utf8')));
 
 // The config goes through the same validation as in the app (LanguageConfigLoader), which keeps
 // only the fields the schema knows.

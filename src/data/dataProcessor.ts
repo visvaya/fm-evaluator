@@ -9,7 +9,7 @@ import { calculateScoresData } from './calculateScores';
 import { calculateScoresForAllRolesData } from './calculateScoresForAllRoles';
 import { createCleanValue, type CleanValueFn } from './cleanValue';
 import { deriveProcessorStats } from './deriveStats';
-import { detectFileType } from './detectFileType';
+import { detectFileType, type TypeRegistry } from './detectFileType';
 import { getNumericValue } from './getNumericValue';
 import { mergeProcessorData } from './mergeData';
 import { normalizeHeader } from './normalizeHeader';
@@ -85,7 +85,7 @@ export class DataProcessor {
     return calculateMissingColumns(fileType, columnMap, schemaRegistry, headers, languageConfig);
   }
 
-  _detectFileType(columnMap, schemaRegistry) {
+  _detectFileType(columnMap: Record<string, string>, schemaRegistry: TypeRegistry) {
     return detectFileType(columnMap, schemaRegistry);
   }
 

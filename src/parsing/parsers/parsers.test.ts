@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { validateLanguageConfig, type LanguageConfig } from '../../schema/contracts';
 import { universalParser } from '../universalParser';
 
 import { parseAttribute } from './attributeParser';
@@ -140,11 +141,12 @@ const LANGUAGES_DIR = path.join(
   'languages'
 );
 const EXPORT_FORMAT = { decimalSeparator: '.', thousandSeparator: ',' };
-const languageConfig = (id: string): Record<string, unknown> =>
-  JSON.parse(readFileSync(path.join(LANGUAGES_DIR, `${id}.json`), 'utf8')) as Record<
-    string,
-    unknown
-  >;
+const languageConfig = (id: string): LanguageConfig => {
+  const file = readFileSync(path.join(LANGUAGES_DIR, `${id}.json`), 'utf8');
+  const result = validateLanguageConfig(JSON.parse(file));
+  if (!result.success) throw new Error(`${id}: invalid language config`);
+  return result.data;
+};
 const parse = (id: string, cell: string): unknown =>
   parseCurrency(cell, EXPORT_FORMAT, languageConfig(id));
 const bounds = (id: string, cell: string): unknown =>

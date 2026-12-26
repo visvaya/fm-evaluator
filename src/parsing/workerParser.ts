@@ -69,4 +69,4 @@ async function checkWorkerAvailable(): Promise<boolean> {
 }
 
 // The legacy import code reads the parser from window
-(window as any).WorkerParser = { parseBatch };
+window.WorkerParser = { parseBatch };
