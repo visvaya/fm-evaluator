@@ -41,6 +41,30 @@ const SIDE_ABBREVIATION_MAP: PositionAbbreviations = {
   pl: { C: 'Ś', L: 'L', LC: 'LŚ', R: 'P', RC: 'PŚ', RL: 'PL', RLC: 'PLŚ' }
 };
 
+// Stored as Polish words that the scoring code compares; only what is shown is translated.
+const STORED_VALUE_KEYS: Record<string, string> = {
+  'Brak danych': 'data_category_no_data',
+  'Brak/mało atrybutów': 'data_category_few_attributes',
+  'Brak/niepełne statystyki': 'data_category_few_statistics',
+  Kup: 'suggestion_buy',
+  Lewa: 'foot_left',
+  Obie: 'foot_both',
+  Pomiń: 'suggestion_skip',
+  Prawa: 'foot_right',
+  'Pełne dane': 'data_category_complete',
+  Scoutuj: 'suggestion_scout',
+  'Zakresy/niepełne atrybuty': 'data_category_ranges',
+  Śledź: 'suggestion_track'
+};
+
+/** The text to show for a value the app stores itself; null for any other value. */
+export function translateStoredValue(value: unknown): null | string {
+  if (typeof value !== 'string' || !Object.hasOwn(STORED_VALUE_KEYS, value)) return null;
+  const key = STORED_VALUE_KEYS[value];
+  const text = t(key, 'ui');
+  return text === key ? value : text;
+}
+
 export function translatePosition(
   positionKey: null | string | undefined
 ): null | string | undefined {

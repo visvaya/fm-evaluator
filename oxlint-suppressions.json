@@ -2134,9 +2134,6 @@
   "src/features/playerDetails/models.ts": {
     "typescript/no-unnecessary-type-conversion": {
       "count": 7
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
     }
   },
   "src/features/playerDetails/positionSummary.test.ts": {
