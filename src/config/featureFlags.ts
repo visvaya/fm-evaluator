@@ -14,7 +14,7 @@ export interface FeatureFlagsState {
   computed: Record<FeatureName, boolean>;
   flags: Record<FeatureName, FeatureState>;
   lastUpdated: number;
-  overrides: Record<FeatureName, FeatureState>;
+  overrides: Partial<Record<FeatureName, FeatureState>>;
   profile: 'full' | 'lite' | 'ts-only';
 }
 
@@ -78,7 +78,7 @@ class FeatureFlags {
   }
 
   clearAllOverrides(): void {
-    this.state.overrides = {} as any;
+    this.state.overrides = {};
     this.state.computed = this.computeEffectiveFlags(
       this.state.flags,
       this.state.overrides,
@@ -193,7 +193,7 @@ class FeatureFlags {
 
   private computeEffectiveFlags(
     flags: Record<FeatureName, FeatureState>,
-    overrides: Record<FeatureName, FeatureState>,
+    overrides: Partial<Record<FeatureName, FeatureState>>,
     profile: 'full' | 'lite' | 'ts-only'
   ): Record<FeatureName, boolean> {
     const result: Record<FeatureName, boolean> = {} as any;
@@ -215,7 +215,7 @@ class FeatureFlags {
     const stored = this.loadFromStorage();
     const profile = profileOf(readRuntimeSignals());
     const flags: Record<FeatureName, FeatureState> = {} as any;
-    const overrides: Record<FeatureName, FeatureState> = stored?.overrides || ({} as any);
+    const overrides: Partial<Record<FeatureName, FeatureState>> = stored?.overrides || {};
 
     for (const def of FEATURE_DEFINITIONS) {
       flags[def.name] = def.defaultState;
