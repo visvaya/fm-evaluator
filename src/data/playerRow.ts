@@ -1,13 +1,21 @@
 /** A cell of an imported table, or a value derived from cells. */
 export type CellValue = boolean | null | number | string | undefined;
 
+type RowValue = CellValue | object;
+
 /** One player as imported, merged and derived: cells by column name or schema id. */
 export interface PlayerRow {
-  [column: string]: CellValue | object;
+  [column: string]: RowValue;
   basic_preferred_foot?: CellValue;
+  basic_transfer_value?: CellValue;
+  basic_transfer_value_display?: RowValue;
+  basic_wage?: CellValue;
+  basic_wage_display?: RowValue;
   club?: CellValue;
   Club?: CellValue;
   Mins?: CellValue;
+  Position?: CellValue;
+  Wage?: CellValue;
   pos2Array?: string[];
   positionArray?: string[];
   statMinutes?: Readonly<Record<string, number>>;

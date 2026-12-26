@@ -7,6 +7,7 @@ import { parseFeet } from './parseFeet';
 import { parsePositions } from './parsePositions';
 
 import type { ColumnSchema } from './mergeStatRows';
+import type { PlayerRow } from './playerRow';
 
 import '@/schema/schemaRegistry.js';
 
@@ -20,19 +21,18 @@ declare global {
 
 const schemaRegistry = new window.SchemaRegistry();
 
-type Row = Record<string, unknown>;
 type FileType = 'attr' | 'both' | 'stats';
 interface ListedFile {
-  parsedData: Row[];
+  parsedData: PlayerRow[];
   type: FileType;
 }
 
-const file = (type: FileType, ...parsedData: Row[]): ListedFile => ({ parsedData, type });
+const file = (type: FileType, ...parsedData: PlayerRow[]): ListedFile => ({ parsedData, type });
 
-const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null;
+const isRow = (value: unknown): value is PlayerRow => typeof value === 'object' && value !== null;
 
 /** Merges a file list, the highest file first, as the app collects it. */
-function merge(mode: 'combine' | 'overwrite', fileStack: ListedFile[]): Row[] {
+function merge(mode: 'combine' | 'overwrite', fileStack: ListedFile[]): PlayerRow[] {
   const rowsOf = (kind: 'attr' | 'stats') =>
     fileStack
       .toReversed()
@@ -55,13 +55,13 @@ function merge(mode: 'combine' | 'overwrite', fileStack: ListedFile[]): Row[] {
 const MODES = ['overwrite', 'combine'] as const;
 
 /** The player combined from one statistics file per row, the highest first. */
-const played = (rows: Row[]) =>
+const played = (rows: PlayerRow[]) =>
   merge(
     'combine',
     rows.map((row) => file('stats', { UID: '7', ...row }))
   )[0];
 
-const byUid = (merged: Row[]) =>
+const byUid = (merged: PlayerRow[]) =>
   merged.toSorted((left, right) =>
     JSON.stringify(left.UID).localeCompare(JSON.stringify(right.UID))
   );
