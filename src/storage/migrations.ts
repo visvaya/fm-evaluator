@@ -128,7 +128,7 @@ export async function getMigrationHistory(db: Dexie): Promise<MigrationResult[]>
     const settingsTable = db.table('settings');
     if (!settingsTable) return [];
 
-    const record = (await settingsTable.get(MIGRATION_META_KEY)) as any;
+    const record = await settingsTable.get(MIGRATION_META_KEY);
     return (record?.data as MigrationResult[]) || [];
   } catch {
     return [];
@@ -237,7 +237,7 @@ export async function saveMigrationMeta(db: Dexie, result: MigrationResult): Pro
   if (!settingsTable) return;
 
   try {
-    const existing = (await settingsTable.get(MIGRATION_META_KEY)) as any;
+    const existing = await settingsTable.get(MIGRATION_META_KEY);
     const history = (existing?.data as MigrationResult[]) || [];
     history.push(result);
 

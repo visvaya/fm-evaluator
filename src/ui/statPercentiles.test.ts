@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { clearPlayerRuntimeRows, setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
+import { useSettingsStore } from '@/store/useSettingsStore';
 
 import { calculatePercentile, getStatPercentile } from './statPercentiles';
 
@@ -46,5 +47,19 @@ describe('statPercentiles', () => {
     expect(getStatPercentile('Saves', 5, 'GK')).toBe(100);
     expect(getStatPercentile('Saves', 2, 'STC')).toBe(100);
     clearPlayerRuntimeRows();
+  });
+
+  it('leaves out gaps and players below the minimum minutes, as scoring does', () => {
+    useSettingsStore.getState().applySettings({ minMins: 500 });
+    setPlayerRuntimeRows([
+      { 'ShT %': 40, Mins: 900, Position: 'STC', Shots: 5 },
+      { 'ShT %': 0, Mins: 900, Position: 'STC', Shots: 0 },
+      { 'ShT %': 10, Mins: 90, Position: 'STC', Shots: 5 },
+      { 'ShT %': 60, Mins: 900, Position: 'STC', Shots: 5 }
+    ]);
+
+    expect(getStatPercentile('ShT %', 40, 'STC')).toBe(50);
+    clearPlayerRuntimeRows();
+    useSettingsStore.getState().applySettings({ minMins: null });
   });
 });

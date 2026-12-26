@@ -9,7 +9,11 @@ import type { StatDistribution } from './computeStatScore';
 function cleanValue(val: unknown): null | number {
   if (val === null || val === undefined || val === '' || val === '-') return null;
   if (typeof val === 'number') return val;
-  const n = Number(String(val));
+  // A range reads as its middle, as in the real cleanValue.
+  if (typeof val !== 'string') return null;
+  const range = /^(\d+)-(\d+)$/.exec(val);
+  if (range) return (Number(range[1]) + Number(range[2])) / 2;
+  const n = Number(val);
   return isNaN(n) ? null : n;
 }
 

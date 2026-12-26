@@ -10,7 +10,7 @@ import {
 describe('scorePostProcessing', () => {
   it('builds filter results and marks skipped stats as failed visually', () => {
     const result = buildFilterResults({
-      cleanValue: (value) => value,
+      cleanValue: (value) => (value === '' ? null : value),
       filters: {
         Agg: 10,
         'CCC/90': { max: 15 }
@@ -215,7 +215,7 @@ describe('scorePostProcessing', () => {
       dataCategory: 'Brak/niepełne statystyki',
       foot: 'Right',
       hasAnyRange: true,
-      hasManyMissing: true,
+      hasManyMissing: false,
       hasMissingAttrs: true,
       hasMissingStats: true,
       hasRangeAttrs: false,
@@ -235,7 +235,7 @@ describe('scorePostProcessing', () => {
       wage: '10K p/w'
     });
     expect(entry.filters).toEqual([
-      { limit: 'min 10', name: 'Agg', passed: false, skipped: false, val: '0.00' }
+      { limit: 'min 10', name: 'Agg', passed: false, skipped: true, val: '-' }
     ]);
   });
 });

@@ -415,7 +415,7 @@ describe('LdcModalCompat', () => {
     });
 
     expect(container.textContent).toContain('Wykryto 1 problem LDC');
-    expect(container.textContent).toContain('Konflikty spójności');
+    expect(container.textContent).toContain('ldc_group_consistency');
     expect(container.querySelector('#ldc-align-stars-to-rank')).not.toBeNull();
     expect(container.querySelector('#ldc-align-rank-to-stars')).not.toBeNull();
     expect(container.querySelector('#ldc-repair-tiering')).not.toBeNull();

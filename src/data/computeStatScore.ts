@@ -6,6 +6,11 @@ import { splitRange } from './splitRange';
 
 type CleanValue = (val: unknown, isWage?: boolean) => unknown;
 
+/** A spread above zero but below this one is measured as this one. */
+const MIN_STAT_SPREAD = 0.01;
+
+const POINTS_PER_STEP = 5;
+
 export interface StatDetail {
   isLow?: boolean;
   isRange: boolean;
@@ -33,12 +38,12 @@ export interface StatScoreResult {
   totalStatWeight: number;
 }
 
-function isEmpty(rawV: unknown): boolean {
-  return rawV === null || rawV === undefined || rawV === '' || rawV === '-';
+function isEmpty(rawV: unknown, cleanValue: CleanValue): boolean {
+  return (cleanValue(rawV) ?? null) === null;
 }
 
 function numOf(rawV: unknown, cleanValue: CleanValue): number {
-  return isEmpty(rawV) ? 0 : Number(cleanValue(rawV)) || 0;
+  return Number(cleanValue(rawV)) || 0;
 }
 
 /** The source behind each rate or distance that a role scores or filters by. */
@@ -51,7 +56,7 @@ const RATE_ATTEMPTS: Record<string, readonly string[]> = {
   'Dist/90': ['Distance', 'Dist', 'Distance Covered'],
   'Duels Win %': ['Hdrs A', 'Tck A', 'Tackles Attempted'],
   'Gls In Box %': ['Gls', 'statistic_goals'],
-  'Hdr %': ['Hdrs A'],
+  'Hdr %': ['Hdrs A', 'statistic_headers_attempted'],
   'In Box Conv %': SHOTS,
   'NP-xG/Shot': SHOTS,
   'OP-Crs C %': ['OP-Crs A'],
@@ -62,11 +67,47 @@ const RATE_ATTEMPTS: Record<string, readonly string[]> = {
   'Save Efficiency': ['Svh', 'Svt', 'Svp'],
   'ShT %': SHOTS,
   'Shts In %': SHOTS,
-  'Sv %': ['Svh', 'Svt', 'Svp', 'Conc'],
+  'Sv %': [
+    'Svh',
+    'Svt',
+    'Svp',
+    'Conc',
+    'statistic_saves_held',
+    'statistic_saves_tipped',
+    'statistic_saves_parried',
+    'statistic_goals_conceded'
+  ],
   'Tck Qual': ['Tck A'],
-  'Tck R': ['Tck A'],
+  'Tck R': ['Tck A', 'statistic_tackles_attempted'],
   'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
 };
+
+/** Rates whose sources are parts of the attempts, not other names for the same number. */
+const SUMMED_ATTEMPTS: Record<string, readonly string[]> = {
+  'Duels Win %': ['Hdrs A', 'Tck A'],
+  'Sv %': ['Svh', 'Svt', 'Svp', 'Conc']
+};
+
+function attemptsOf(k: string, player: Record<string, unknown>, cleanValue: CleanValue): number {
+  const summed = SUMMED_ATTEMPTS[k];
+  if (summed) {
+    return summed.reduce((total, source) => total + numOf(player[source], cleanValue), 0);
+  }
+  return Math.max(0, ...(RATE_ATTEMPTS[k] ?? []).map((s) => numOf(player[s], cleanValue)));
+}
+
+// Where the pool has no spread to measure a difference by, it is measured in events.
+function eventsBetween(
+  k: string,
+  difference: number,
+  player: Record<string, unknown>,
+  cleanValue: CleanValue
+): number {
+  const { Mins } = player;
+  if (k.endsWith('/90')) return (difference * (numOf(Mins, cleanValue) || 90)) / 90;
+  const attempts = k.includes('%') ? attemptsOf(k, player, cleanValue) : 0;
+  return attempts > 0 ? (difference / 100) * attempts : Math.sign(difference);
+}
 
 // A rate without attempts is undefined, so its 0 or absence is a gap. Every other 0 is a value.
 function lacksAttempts(
@@ -88,10 +129,11 @@ export function isSkippedStat(
   const isZero = typeof v === 'number' && Math.abs(v) < 0.001;
   const isSkippable = (SKIPPABLE_STATS as readonly string[]).includes(k);
 
-  if (isEmpty(rawV) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k)) return true;
-  if ((isZero || isEmpty(rawV)) && lacksAttempts(k, player, cleanValue)) return true;
+  if (isEmpty(rawV, cleanValue) && (ZERO_SKIPPABLE_STATS as readonly string[]).includes(k))
+    return true;
+  if ((isZero || isEmpty(rawV, cleanValue)) && lacksAttempts(k, player, cleanValue)) return true;
   if (!isSkippable) return false;
-  if (isEmpty(rawV)) return true;
+  if (isEmpty(rawV, cleanValue)) return true;
   if (k === 'xGP/90') {
     return ['Svh', 'Svt', 'Svp'].every((source) => numOf(player[source], cleanValue) === 0);
   }
@@ -133,7 +175,7 @@ export function computeStatScore(
     const rawV = player[k];
     const cleaned = cleanValue(rawV);
     const v = typeof cleaned === 'number' ? cleaned : null;
-    const fieldEmpty = isEmpty(rawV);
+    const fieldEmpty = isEmpty(rawV, cleanValue);
     const isSkipped = isSkippedStat(k, player, cleanValue);
 
     const isRange = !fieldEmpty && !isSkipped && detectStatRange(rawV);
@@ -168,14 +210,15 @@ export function computeStatScore(
       missingStatCount++;
     } else {
       const dist = statDist[k] ?? { iqr: 1, median: 0, p50: 0, range: 1 };
-      let raw: number;
-      if ((position === 'GK' && k === 'Pas %') || k === 'OP-KP %') {
-        raw = (v - dist.p50) / dist.range;
-      } else {
-        raw = (v - dist.median) / dist.iqr;
-        if ((NEGATIVE_STATS as readonly string[]).includes(k)) raw = -raw;
-      }
-      const sc = Math.max(0, Math.min(20, 10 + raw * 5));
+      const usesRange = (position === 'GK' && k === 'Pas %') || k === 'OP-KP %';
+      const difference = v - (usesRange ? dist.p50 : dist.median);
+      const spread = usesRange ? dist.range : dist.iqr;
+      const steps =
+        spread === 0
+          ? eventsBetween(k, difference, player, cleanValue)
+          : difference / Math.max(MIN_STAT_SPREAD, spread);
+      const isNegative = (NEGATIVE_STATS as readonly string[]).includes(k);
+      const sc = Math.max(0, Math.min(20, 10 + (isNegative ? -steps : steps) * POINTS_PER_STEP));
       sSum += sc * w;
       sW += w;
       sD.push({

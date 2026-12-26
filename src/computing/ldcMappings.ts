@@ -163,16 +163,7 @@ export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
     try {
       const mappings = await loadLdcStoredMappings();
       if (mappings) {
-        const normalizedMappings = normalizeLeagueMappings(mappings);
-        ldcMappingState.cache = normalizedMappings;
-        try {
-          localStorage.setItem(
-            'fm24-evaluator-ldc-mappings-v1',
-            JSON.stringify(normalizedMappings)
-          );
-        } catch (error) {
-          console.warn('LDC mappings cache to localStorage failed', error);
-        }
+        ldcMappingState.cache = normalizeLeagueMappings(mappings);
       }
     } catch (error: any) {
       console.warn('LDC mappings load (ldcStorage) error:', error);
@@ -185,11 +176,13 @@ export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
 }
 
 // A mappings object is replaced on change, never edited, so its indexes stay valid.
-const canonicalIndexes = new WeakMap<LeagueMappings, Map<string, LdcMappingTarget>>();
-const groupedSourceIndexes = new WeakMap<
-  LeagueMappings,
-  Map<string, [string, LdcMappingTarget][]>
->();
+interface StoredMapping {
+  key: string;
+  target: LdcMappingTarget;
+}
+
+const canonicalIndexes = new WeakMap<LeagueMappings, Map<string, StoredMapping>>();
+const groupedSourceIndexes = new WeakMap<LeagueMappings, Map<string, [string, StoredMapping][]>>();
 
 /** A stored key with its country resolved to the name: older entries may hold a country code. */
 export function canonicalizeLeagueKey(key: string): string {
@@ -202,15 +195,26 @@ function indexByCanonicalKey(mappings: LeagueMappings) {
   if (cached) return cached;
 
   const entries = Object.entries(mappings).map(
-    ([key, target]) => [canonicalizeLeagueKey(key), target, key] as const
+    ([key, target]) => [canonicalizeLeagueKey(key), { key, target }] as const
   );
   const index = new Map(
-    entries
-      .toSorted((left, right) => Number(left[0] === left[2]) - Number(right[0] === right[2]))
-      .map(([canonicalKey, target]) => [canonicalKey, target])
+    entries.toSorted(
+      ([left, { key: leftKey }], [right, { key: rightKey }]) =>
+        Number(left === leftKey) - Number(right === rightKey)
+    )
   );
   canonicalIndexes.set(mappings, index);
   return index;
+}
+
+/**
+ * The entries that take effect, under their stored keys: one for each league, so an entry that
+ * another spelling of its key replaces is left out.
+ */
+export function getEffectiveMappings(mappings: LeagueMappings): LeagueMappings {
+  return Object.fromEntries(
+    [...indexByCanonicalKey(mappings).values()].map(({ key, target }) => [key, target])
+  );
 }
 
 /** The mapping stored for exactly this league name and country. */
@@ -219,7 +223,9 @@ export function getOwnMappingTarget(
   leagueName: string,
   nation = ''
 ): LdcMappingTarget | null {
-  return indexByCanonicalKey(mappings).get(createLeagueIdentityKey(leagueName, nation)) ?? null;
+  return (
+    indexByCanonicalKey(mappings).get(createLeagueIdentityKey(leagueName, nation))?.target ?? null
+  );
 }
 
 export function getMappingTarget(
@@ -236,7 +242,7 @@ export function getMappingTarget(
     groupedSourceKey(sourceLeagueName, sourceNation)
   );
 
-  return matches?.length === 1 ? (matches[0]?.[1] ?? null) : null;
+  return matches?.length === 1 ? (matches[0]?.[1].target ?? null) : null;
 }
 
 function groupedSourceKey(name: string, nation: string): string {
@@ -317,23 +323,14 @@ export function rollbackMappingsTransaction(): void {
   mappingsTransaction.backup = null;
 }
 
+// The storage module is the one writer: IndexedDB where there is one, and localStorage.
 function persistLeagueMappings(normalizedMappings: LeagueMappings): void {
-  if (canUseLdcStorageModule()) {
-    saveLdcStoredMappings(normalizedMappings).catch((error: unknown) => {
-      console.warn('LDC mappings save (ldcStorage) error:', error);
-      if ((window as any).addAudit) {
-        (window as any).addAudit('ldc_mappings_save_error', { error: errorText(error) }, 'warn');
-      }
-    });
-  }
-  try {
-    localStorage.setItem('fm24-evaluator-ldc-mappings-v1', JSON.stringify(normalizedMappings));
-  } catch (error) {
-    console.warn('LDC mappings save error:', error);
+  saveLdcStoredMappings(normalizedMappings).catch((error: unknown) => {
+    console.warn('LDC mappings save (ldcStorage) error:', error);
     if ((window as any).addAudit) {
-      (window as any).addAudit('ldc_mappings_save_error', { error: String(error) }, 'warn');
+      (window as any).addAudit('ldc_mappings_save_error', { error: errorText(error) }, 'warn');
     }
-  }
+  });
 }
 
 export function saveLeagueMappings(mappings: LegacyLeagueMappings): void {
