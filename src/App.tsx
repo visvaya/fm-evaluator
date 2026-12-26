@@ -9,6 +9,7 @@ import Header from './components/Header';
 import { ImportStatusBanner } from './components/ImportStatusBanner';
 import { LeftRail } from './components/LeftRail';
 import PlayerTable from './components/PlayerTable';
+import { ProfileNotice } from './components/ProfileNotice';
 import { PlayerDetails } from './features/playerDetails/PlayerDetails';
 import { useAppShortcuts } from './features/workspace/shortcuts';
 import { useWorkspaceSurfaceSync } from './features/workspace/useWorkspaceSurfaceSync';
@@ -97,6 +98,7 @@ const App: React.FC = () => {
       <Header />
 
       <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1920px] flex-col">
+        <ProfileNotice />
         <ImportStatusBanner />
 
         {hasData ? null : (

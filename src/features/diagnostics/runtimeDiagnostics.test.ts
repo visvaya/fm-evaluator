@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getFeatureFlags } from '@/config/featureFlags';
 import { clearAllState, createStateBackup, restoreState } from '@/storage/state';
 
 import {
   applyServiceWorkerUpdate,
   buildDiagnosticsSnapshot,
+  initializeDiagnosticsRuntime,
   resetDiagnosticsStore,
   restoreBackup,
   runHardReset,
@@ -289,5 +291,33 @@ describe('runtimeDiagnostics', () => {
     expect(snapshot.dexie?.tables.files).toBe(2);
     expect(snapshot.webVitals.cls?.value).toBe(0.04);
     expect(snapshot.webVitalsLog).toEqual(['[12:00:00] CLS: 0.04']);
+  });
+});
+
+describe('runtime profile', () => {
+  it('stays the same as the feature flags profile after a connection change', () => {
+    const connection = Object.assign(new EventTarget(), { saveData: false });
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), {
+        documentElement: { dataset: {} },
+        hasFocus: () => false,
+        visibilityState: 'hidden'
+      })
+    );
+    vi.stubGlobal('navigator', { connection, hardwareConcurrency: 8 });
+    vi.stubGlobal('crossOriginIsolated', true);
+    vi.stubGlobal('indexedDB', {});
+    vi.spyOn(console, 'warn').mockReturnValue();
+    vi.spyOn(console, 'log').mockReturnValue();
+    expect(getFeatureFlags().getProfile()).toBe('full');
+    initializeDiagnosticsRuntime();
+
+    connection.saveData = true;
+    connection.dispatchEvent(new Event('change'));
+
+    expect(buildDiagnosticsSnapshot().profile?.profile).toBe('lite');
+    expect(getFeatureFlags().getProfile()).toBe('lite');
   });
 });

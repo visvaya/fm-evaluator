@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { getFeatureFlags, profileOf, readRuntimeSignals } from '@/config/featureFlags';
 import { getLocale, t } from '@/i18n';
 import {
   getDbHealth,
@@ -24,6 +25,7 @@ export interface ProfileReport {
   hasIndexedDb: boolean;
   lowHardware: boolean;
   profile: ProfileName;
+  /** Message keys of why the profile is not full. */
   reasons: string[];
   saveData: boolean;
 }
@@ -283,13 +285,21 @@ export function getLatestVitalSample() {
   return latest;
 }
 
+const PROFILE_HEADLINE_KEYS: Record<ProfileName, string> = {
+  full: 'profile_headline_full',
+  lite: 'profile_headline_lite',
+  'ts-only': 'profile_headline_simple'
+};
+
 export function getProfileHeadline(profile: ProfileName) {
-  const headlineCopy: Record<ProfileName, string> = {
-    full: 'Profil FULL – wszystkie funkcje aktywne',
-    lite: 'Profil LITE – optymalizacja zasobów',
-    'ts-only': 'Profil TS-ONLY – fallback bez Pyodide/OCR'
-  };
-  return headlineCopy[profile];
+  return t(PROFILE_HEADLINE_KEYS[profile]);
+}
+
+/** The message that says what a reduced profile limits; null with the full profile. */
+export function getProfileNoticeKey({ hasIndexedDb, profile }: ProfileReport): null | string {
+  if (profile === 'full') return null;
+  if (profile === 'lite') return 'profile_notice_lite';
+  return hasIndexedDb ? 'profile_notice_no_isolation' : 'profile_notice_no_storage';
 }
 
 export function getProfileDetails(
@@ -297,18 +307,20 @@ export function getProfileDetails(
   swHealth: null | SwHealthPayload,
   tabRole: TabRole
 ) {
-  const detailCopy: Record<ProfileName, string> = {
-    full: 'Pyodide/OCR, Dexie i workers działają w pełnej prędkości.',
-    lite: 'Ciężkie wizualizacje i preloady są ograniczone, aby chronić zasoby.',
-    'ts-only': 'Parser pracuje w głównym wątku, Dexie/Pyodide/OCR są wyłączone.'
-  };
-  const reasonsText = report.reasons.length > 0 ? ` Powód: ${report.reasons.join(' ')}` : '';
-  const swText = swHealth
-    ? ` SW v${swHealth.swVersion} (${swHealth.cachedEntries} plików cache, backup ${
-        swHealth.backupAvailable ? 'TAK' : 'NIE'
-      }) – karta ${tabRole.toUpperCase()}.`
-    : '';
-  return `${detailCopy[report.profile]}${reasonsText} ${swText}`.trim();
+  const reasons = report.reasons.map((key) => t(key)).join(' ');
+  return [
+    t(getProfileNoticeKey(report) ?? 'profile_details_full'),
+    reasons && t('profile_reasons', 'ui', { reasons }),
+    swHealth &&
+      t('profile_sw_summary', 'ui', {
+        answer: t(swHealth.backupAvailable ? 'answer_yes' : 'answer_no'),
+        count: swHealth.cachedEntries,
+        role: t(tabRole === 'primary' ? 'tab_role_primary' : 'tab_role_secondary'),
+        version: swHealth.swVersion
+      })
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function getCurrentProfileReport() {
@@ -360,60 +372,22 @@ function setVitalSample(sample: VitalSample) {
 }
 
 function detectProfile(): ProfileReport {
-  const structuralReasons: string[] = [];
-  const perfReasons: string[] = [];
-  const crossOrigin = (window as any).crossOriginIsolated === true;
-  const hasIndexedDb = typeof indexedDB !== 'undefined';
-  const connection = (navigator as any).connection as
-    | undefined
-    | {
-        addEventListener?: (type: string, callback: () => void) => void;
-        effectiveType?: string;
-        saveData?: boolean;
-      };
-  const saveData = connection?.saveData === true;
-  const effectiveType = connection?.effectiveType;
-  const slowConnection = effectiveType ? ['2g', 'slow-2g'].includes(effectiveType) : false;
-  const lowHardware =
-    typeof navigator.hardwareConcurrency === 'number' &&
-    navigator.hardwareConcurrency > 0 &&
-    navigator.hardwareConcurrency <= 2;
-
-  if (!crossOrigin) {
-    structuralReasons.push('Brak COOP/COEP – SharedArrayBuffer oraz Pyodide/OCR wyłączone.');
-  }
-  if (!hasIndexedDb) {
-    structuralReasons.push('IndexedDB niedostępne – Dexie, cache i Hard Reset są ograniczone.');
-  }
-  if (saveData) {
-    perfReasons.push('Tryb oszczędzania danych – ograniczam preload i wizualizacje.');
-  }
-  if (slowConnection) {
-    perfReasons.push('Wolne łącze – pomijam ciężkie pobrania.');
-  }
-  if (lowHardware) {
-    perfReasons.push('Niskie zasoby CPU – zmniejszam pule workerów.');
-  }
-
-  let profile: ProfileName;
-  let reasons: string[] = [];
-
-  if (!crossOrigin || !hasIndexedDb) {
-    profile = 'ts-only';
-    reasons = structuralReasons.concat(perfReasons);
-  } else if (perfReasons.length > 0) {
-    profile = 'lite';
-    reasons = perfReasons;
-  } else {
-    profile = 'full';
-  }
+  const signals = readRuntimeSignals();
+  const { effectiveType, lowHardware, saveData } = signals;
+  const reasons = [
+    !signals.crossOriginIsolated && 'profile_reason_no_isolation',
+    !signals.hasIndexedDb && 'profile_reason_no_storage',
+    saveData && 'profile_reason_save_data',
+    signals.slowConnection && 'profile_reason_slow_connection',
+    lowHardware && 'profile_reason_low_hardware'
+  ].filter((key) => typeof key === 'string');
 
   return {
-    crossOriginIsolated: crossOrigin,
+    crossOriginIsolated: signals.crossOriginIsolated,
     effectiveType,
-    hasIndexedDb,
+    hasIndexedDb: signals.hasIndexedDb,
     lowHardware,
-    profile,
+    profile: profileOf(signals),
     reasons,
     saveData
   };
@@ -805,6 +779,7 @@ export function initializeDiagnosticsRuntime(options?: {
   onProfileChange?: (report: ProfileReport) => void;
 }) {
   const applyProfile = () => {
+    getFeatureFlags().refresh();
     const report = detectProfile();
     setProfileReport(report);
     postProfileReport(report);

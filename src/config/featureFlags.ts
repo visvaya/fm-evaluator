@@ -39,6 +39,38 @@ export type FeatureState = 'auto' | 'disabled' | 'enabled';
 
 const STORAGE_KEY = 'fm-feature-flags';
 
+export interface RuntimeSignals {
+  crossOriginIsolated: boolean;
+  effectiveType: string | undefined;
+  hasIndexedDb: boolean;
+  lowHardware: boolean;
+  saveData: boolean;
+  slowConnection: boolean;
+}
+
+/** What the browser and the server allow; the runtime profile follows from it alone. */
+export function readRuntimeSignals(): RuntimeSignals {
+  const connection = (navigator as Navigator & { connection?: Record<string, unknown> }).connection;
+  const effectiveType =
+    typeof connection?.effectiveType === 'string' ? connection.effectiveType : undefined;
+  const cores = navigator.hardwareConcurrency;
+
+  return {
+    crossOriginIsolated: typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated,
+    effectiveType,
+    hasIndexedDb: typeof indexedDB !== 'undefined',
+    lowHardware: typeof cores === 'number' && cores > 0 && cores <= 2,
+    saveData: connection?.saveData === true,
+    slowConnection: effectiveType === '2g' || effectiveType === 'slow-2g'
+  };
+}
+
+export function profileOf(signals: RuntimeSignals): FeatureFlagsState['profile'] {
+  if (!signals.crossOriginIsolated || !signals.hasIndexedDb) return 'ts-only';
+  if (signals.saveData || signals.slowConnection || signals.lowHardware) return 'lite';
+  return 'full';
+}
+
 const FEATURE_DEFINITIONS: FeatureConfig[] = [
   {
     defaultState: 'auto',
@@ -184,7 +216,7 @@ class FeatureFlags {
   }
 
   refresh(): void {
-    const newProfile = this.detectProfile();
+    const newProfile = profileOf(readRuntimeSignals());
     if (newProfile !== this.state.profile) {
       this.state.profile = newProfile;
       this.state.computed = this.computeEffectiveFlags(
@@ -308,31 +340,9 @@ class FeatureFlags {
     return result;
   }
 
-  private detectProfile(): 'full' | 'lite' | 'ts-only' {
-    const crossOrigin = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-    const hasIdb = typeof indexedDB !== 'undefined';
-    const connection = (navigator as any).connection;
-    const saveData = connection?.saveData === true;
-    const slowConnection = connection?.effectiveType
-      ? ['2g', 'slow-2g'].includes(connection.effectiveType)
-      : false;
-    const lowHw =
-      typeof navigator.hardwareConcurrency === 'number' &&
-      navigator.hardwareConcurrency > 0 &&
-      navigator.hardwareConcurrency <= 2;
-
-    if (!crossOrigin || !hasIdb) {
-      return 'ts-only';
-    }
-    if (saveData || slowConnection || lowHw) {
-      return 'lite';
-    }
-    return 'full';
-  }
-
   private initState(): FeatureFlagsState {
     const stored = this.loadFromStorage();
-    const profile = this.detectProfile();
+    const profile = profileOf(readRuntimeSignals());
     const flags: Record<FeatureName, FeatureState> = {} as any;
     const overrides: Record<FeatureName, FeatureState> = stored?.overrides || ({} as any);
 
