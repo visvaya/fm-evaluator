@@ -15,11 +15,11 @@ interface RoleScore {
 
 /** A player with the scores of the ranking being shown. */
 export interface ScoredPlayer extends PlayerRow {
-  attrScore: number;
+  attrScore: number | undefined;
   bestRole?: BestRoleDetails;
-  bestRoleAttr?: RoleScore;
-  bestRoleStat?: RoleScore;
-  bestRoleTotal?: RoleScore;
+  bestRoleAttr?: RoleScore | undefined;
+  bestRoleStat?: RoleScore | undefined;
+  bestRoleTotal?: RoleScore | undefined;
   club: string;
   dataCategory: string;
   filters: FilterResult[];
@@ -36,7 +36,7 @@ export interface ScoredPlayer extends PlayerRow {
   scorePerWage: null | number;
   scorePerWageAtr: null | number;
   scorePerWageStat: null | number;
-  statScore: number;
+  statScore: number | undefined;
   suggestion?: string;
   totalScore: number;
   uid: string;
@@ -184,6 +184,10 @@ export function applyBestRoleViewScores({
   }
 }
 
+function toRoleScore(role: string | undefined, score: number | undefined): RoleScore | undefined {
+  return role === undefined || score === undefined ? undefined : { role, score };
+}
+
 export function applySelectedRoleBestScores({
   actualPosition,
   allPlayerBestRoles,
@@ -199,8 +203,8 @@ export function applySelectedRoleBestScores({
     }
 
     player.bestRoleTotal = { role: bestRole.totalRole, score: bestRole.totalScore };
-    player.bestRoleStat = { role: bestRole.statRole, score: bestRole.statScore };
-    player.bestRoleAttr = { role: bestRole.attrRole, score: bestRole.attrScore };
+    player.bestRoleStat = toRoleScore(bestRole.statRole, bestRole.statScore);
+    player.bestRoleAttr = toRoleScore(bestRole.attrRole, bestRole.attrScore);
 
     const selectedRoleScore = scores.find((score) => score.role === actualPosition);
     if (selectedRoleScore) {
@@ -336,18 +340,15 @@ export function buildCalculatedScoreEntry({
   const shouldItalicizeAttrScore = hasRangeAttrs || hasMissingAttrs;
   const shouldItalicizeStatScore = hasRangeStats || hasMissingStats;
   const { filterResults, passesFilters } = buildFilterResults({ cleanValue, filters, player });
-  const totalScore = resolveTotalScore(
-    attrScore,
-    statScore,
-    totalAttrWeight > 0,
-    totalStatWeight > 0
-  );
+  const hasAttr = totalAttrWeight > 0;
+  const hasStat = totalStatWeight > 0;
+  const totalScore = resolveTotalScore(attrScore, statScore, hasAttr, hasStat);
 
   return {
     ...player,
     ...resolvePlayerColumns(player, cleanValue),
     attrDetails,
-    attrScore,
+    attrScore: hasAttr ? attrScore : undefined,
     club,
     dataCategory,
     filters: filterResults,
@@ -357,7 +358,7 @@ export function buildCalculatedScoreEntry({
     hasMissingStats,
     hasRangeAttrs,
     hasRangeStats,
-    hasStat: totalStatWeight > 0,
+    hasStat,
     isLow,
     league,
     name,
@@ -375,7 +376,7 @@ export function buildCalculatedScoreEntry({
     shouldItalicizeAttrScore,
     shouldItalicizeStatScore,
     statDetails,
-    statScore,
+    statScore: hasStat ? statScore : undefined,
     totalScore,
     uid: String(player.UID || player.basic_uid || '')
   };

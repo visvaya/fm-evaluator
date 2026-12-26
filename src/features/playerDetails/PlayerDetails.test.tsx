@@ -271,4 +271,26 @@ describe('PlayerDetails', () => {
     expect(attr?.textContent).toContain('0.0');
     expect(attr?.textContent).toContain('/ 20.0');
   });
+
+  it('shows a gap for a missing attribute score and keeps a real zero statistic score', () => {
+    Object.assign(tableState, {
+      data: [{ ...player, attrScore: undefined, statScore: 0, totalScore: undefined }]
+    });
+
+    act(() => {
+      root.render(<PlayerDetails />);
+    });
+
+    const cards = [
+      ...(container.querySelector('[data-testid="player-details-score-cards"]')?.children ?? [])
+    ];
+    const [total, stat, attr] = cards;
+
+    expect(total?.querySelector('[aria-hidden="true"]')?.textContent).toBe('–');
+    expect(stat?.textContent).toContain('0.0');
+    expect(stat?.textContent).toContain('/ 20.0');
+    expect(attr?.querySelector('[aria-hidden="true"]')?.textContent).toBe('–');
+    expect(attr?.querySelector('.sr-only')?.textContent).toBe('no_data');
+    expect(attr?.textContent).not.toContain('0.0');
+  });
 });

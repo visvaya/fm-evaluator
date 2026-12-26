@@ -3,10 +3,43 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { buildCalculatedScoreEntry } from '@/data/scorePostProcessing';
 import { store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
 
 import PlayerTable from './PlayerTable';
+
+function scoredRow(
+  name: string,
+  {
+    attrScore = 0,
+    attrWeight = 1,
+    statScore = 0,
+    statWeight = 1
+  }: { attrScore?: number; attrWeight?: number; statScore?: number; statWeight?: number }
+) {
+  return buildCalculatedScoreEntry({
+    attrDetails: [],
+    attrScore,
+    cleanValue: (value) => (typeof value === 'number' ? value : null),
+    club: '-',
+    coeffKeys: ['Acc'],
+    filters: {},
+    isLow: false,
+    league: '-',
+    missingAttrCount: attrWeight > 0 ? 0 : 1,
+    missingStatCount: statWeight > 0 ? 0 : 1,
+    name,
+    player: { Mins: 900, Name: name, UID: name },
+    playerPosition: '-',
+    rangeAttrCount: 0,
+    rangeStatCount: 0,
+    statDetails: [{}],
+    statScore,
+    totalAttrWeight: attrWeight,
+    totalStatWeight: statWeight
+  });
+}
 
 describe('PlayerTable empty states', () => {
   let container: HTMLDivElement;
@@ -62,5 +95,39 @@ describe('PlayerTable empty states', () => {
     const cells = [...container.querySelectorAll('tbody td')].map((cell) => cell.textContent);
     expect(cells.filter((text) => text === '0.0')).toHaveLength(1);
     expect(cells).not.toContain('');
+  });
+
+  it.each([
+    {
+      gapColumn: 'attrScore',
+      attrWeight: 0,
+      label: 'attribute score gap with a real zero statistic score',
+      statWeight: 1,
+      zeroColumn: 'statScore'
+    },
+    {
+      gapColumn: 'statScore',
+      attrWeight: 1,
+      label: 'statistic score gap with a real zero attribute score',
+      statWeight: 0,
+      zeroColumn: 'attrScore'
+    }
+  ] as const)('shows a gap for a $label', ({ attrWeight, gapColumn, statWeight, zeroColumn }) => {
+    legacyTableStore.filterDirty = true;
+    legacyTableStore.filteredDataCache = [];
+    useTableStore.setState({
+      analysisReady: true,
+      data: [scoredRow('Kowalski', { attrWeight, statWeight })]
+    });
+
+    act(() => {
+      root.render(createElement(PlayerTable));
+    });
+
+    const gapCell = container.querySelector(`td[data-col-id="${gapColumn}"]`)?.textContent;
+    const zeroCell = container.querySelector(`td[data-col-id="${zeroColumn}"]`)?.textContent;
+    expect(gapCell).toContain('–');
+    expect(gapCell).not.toContain('0.0');
+    expect(zeroCell).toContain('0.0');
   });
 });

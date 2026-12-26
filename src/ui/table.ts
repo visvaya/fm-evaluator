@@ -337,7 +337,7 @@ function renderCellContent(c: Column, p: Player, isBestModeActive = false): stri
 
   switch (c.id) {
     case 'attrScore': {
-      if (isBestMode) {
+      if (isBestMode && p.attrScore !== undefined) {
         // The score is that of the first role in `role` (the primary one).
         const roleStr = p.bestRole?.role?.split('/')[0] ?? '';
         return renderScoreWithRole(p.attrScore, roleStr);

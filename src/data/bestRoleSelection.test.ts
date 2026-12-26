@@ -108,7 +108,16 @@ describe('bestRoleSelection', () => {
     const roleScoresMap = new Map([
       [
         'a',
-        [{ attrScore: 16, hasAttr: true, hasStat: false, role: 'DC', statScore: 0, totalScore: 16 }]
+        [
+          {
+            attrScore: 16,
+            hasAttr: true,
+            hasStat: false,
+            role: 'DC',
+            statScore: undefined,
+            totalScore: 16
+          }
+        ]
       ],
       [
         'b',
@@ -194,6 +203,161 @@ describe('bestRoleSelection', () => {
       statScore: 8,
       totalRole: 'DC',
       totalScore: 11
+    });
+  });
+
+  it('keeps a missing attribute score out of normalization bounds', () => {
+    const roleScoresMap = new Map([
+      [
+        'a',
+        [{ attrScore: 10, hasAttr: true, hasStat: true, role: 'DC', statScore: 10, totalScore: 10 }]
+      ],
+      [
+        'b',
+        [
+          {
+            attrScore: undefined,
+            hasAttr: false,
+            hasStat: true,
+            role: 'DC',
+            statScore: 10,
+            totalScore: 10
+          }
+        ]
+      ],
+      [
+        'c',
+        [{ attrScore: 15, hasAttr: true, hasStat: true, role: 'DC', statScore: 20, totalScore: 15 }]
+      ]
+    ]);
+
+    normalizeRoleScoresMap({
+      normalizeAttr: true,
+      normalizeStat: false,
+      normalizeTotal: false,
+      roleScoresMap
+    });
+
+    expect(roleScoresMap.get('a')?.[0]?.attrScore).toBe(0);
+    expect(roleScoresMap.get('b')?.[0]?.attrScore).toBeUndefined();
+    expect(roleScoresMap.get('c')?.[0]?.attrScore).toBe(20);
+  });
+
+  it('keeps a missing statistic score out of normalization bounds', () => {
+    const roleScoresMap = new Map([
+      [
+        'a',
+        [{ attrScore: 10, hasAttr: true, hasStat: true, role: 'DC', statScore: 10, totalScore: 10 }]
+      ],
+      [
+        'b',
+        [
+          {
+            attrScore: 10,
+            hasAttr: true,
+            hasStat: false,
+            role: 'DC',
+            statScore: undefined,
+            totalScore: 10
+          }
+        ]
+      ],
+      [
+        'c',
+        [{ attrScore: 10, hasAttr: true, hasStat: true, role: 'DC', statScore: 15, totalScore: 15 }]
+      ]
+    ]);
+
+    normalizeRoleScoresMap({
+      normalizeAttr: false,
+      normalizeStat: true,
+      normalizeTotal: false,
+      roleScoresMap
+    });
+
+    expect(roleScoresMap.get('a')?.[0]?.statScore).toBe(0);
+    expect(roleScoresMap.get('b')?.[0]?.statScore).toBeUndefined();
+    expect(roleScoresMap.get('c')?.[0]?.statScore).toBe(20);
+  });
+
+  it('names no best attribute or statistic role when no role has that score', () => {
+    const playerBestRoles = buildPlayerBestRoleDetails(
+      new Map([
+        [
+          'player-1',
+          [
+            {
+              attrScore: undefined,
+              hasAttr: false,
+              hasStat: false,
+              role: 'DC',
+              statScore: undefined,
+              totalScore: 0
+            },
+            {
+              attrScore: undefined,
+              hasAttr: false,
+              hasStat: false,
+              role: 'DM',
+              statScore: undefined,
+              totalScore: 0
+            }
+          ]
+        ]
+      ])
+    );
+
+    expect(playerBestRoles.get('player-1')).toMatchObject({
+      attrRole: undefined,
+      attrScore: undefined,
+      role: 'DC/DM',
+      statRole: undefined,
+      statScore: undefined,
+      totalRole: 'DC/DM',
+      totalScore: 0
+    });
+  });
+
+  it('ties only roles that actually have the score', () => {
+    const playerBestRoles = buildPlayerBestRoleDetails(
+      new Map([
+        [
+          'player-1',
+          [
+            {
+              attrScore: undefined,
+              hasAttr: false,
+              hasStat: true,
+              role: 'DC',
+              statScore: 10,
+              totalScore: 10
+            },
+            {
+              attrScore: 0,
+              hasAttr: true,
+              hasStat: true,
+              role: 'DM',
+              statScore: 10,
+              totalScore: 10
+            },
+            {
+              attrScore: 0,
+              hasAttr: true,
+              hasStat: false,
+              role: 'MC',
+              statScore: undefined,
+              totalScore: 0
+            }
+          ]
+        ]
+      ])
+    );
+
+    expect(playerBestRoles.get('player-1')).toMatchObject({
+      attrRole: 'DM/MC',
+      attrScore: 0,
+      statRole: 'DC/DM',
+      statScore: 10
     });
   });
 });

@@ -7,13 +7,13 @@ const SCORE_EPSILON = 0.001;
 type ScoreKey = 'attrScore' | 'statScore' | 'totalScore';
 
 export interface BestRoleDetails {
-  attrRole: string;
-  attrScore: number;
+  attrRole: string | undefined;
+  attrScore: number | undefined;
   /** All scores of the first role in `role`, the one the player is described by. */
   primaryRoleScore: ScoreEntry;
   role: string;
-  statRole: string;
-  statScore: number;
+  statRole: string | undefined;
+  statScore: number | undefined;
   totalRole: string;
   totalScore: number;
 }
@@ -37,7 +37,7 @@ interface ScoreBounds {
 
 interface BoundSelector {
   key: keyof ScoreBounds;
-  select: (score: GlobalScoreEntry) => number;
+  select: (score: GlobalScoreEntry) => number | undefined;
 }
 
 function sortRoleNames(roles: string[]) {
@@ -45,22 +45,28 @@ function sortRoleNames(roles: string[]) {
 }
 
 function collectTiedRoles(scores: ScoreEntry[], scoreKey: ScoreKey) {
-  let bestScore = scores[0];
+  let bestValue: number | undefined;
 
   for (const score of scores) {
-    if (score[scoreKey] > bestScore[scoreKey]) {
-      bestScore = score;
+    const value = score[scoreKey];
+    if (value !== undefined && (bestValue === undefined || value > bestValue)) {
+      bestValue = value;
     }
   }
 
-  return {
-    roleNames: sortRoleNames(
-      scores
-        .filter((score) => Math.abs(score[scoreKey] - bestScore[scoreKey]) < SCORE_EPSILON)
-        .map((score) => score.role)
-    ),
-    score: bestScore[scoreKey]
-  };
+  if (bestValue === undefined) {
+    return { roleNames: undefined, score: undefined };
+  }
+
+  const tiedRoles: string[] = [];
+  for (const score of scores) {
+    const value = score[scoreKey];
+    if (value !== undefined && Math.abs(value - bestValue) < SCORE_EPSILON) {
+      tiedRoles.push(score.role);
+    }
+  }
+
+  return { roleNames: sortRoleNames(tiedRoles), score: bestValue };
 }
 
 function collectGlobalScoreEntries(roleScoresMap: Map<unknown, ScoreEntry[]>) {
@@ -100,6 +106,9 @@ function collectScoreBounds({
   for (const score of allScoresArray) {
     for (const selector of selectors) {
       const value = selector.select(score);
+      if (value === undefined) {
+        continue;
+      }
       bounds[selector.key] = {
         max: Math.max(bounds[selector.key].max, value),
         min: Math.min(bounds[selector.key].min, value)
@@ -122,6 +131,18 @@ function normalizeValue(value: number, min: number, max: number) {
   return value;
 }
 
+function normalizeScore(
+  value: number | undefined,
+  shouldNormalize: boolean,
+  min: number,
+  max: number
+): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return shouldNormalize ? normalizeValue(value, min, max) : value;
+}
+
 function applyNormalizedScores({
   bounds,
   normalizeAttr,
@@ -137,18 +158,29 @@ function applyNormalizedScores({
   roleScoresMap: Map<unknown, ScoreEntry[]>;
   score: GlobalScoreEntry;
 }) {
-  const nextAttrScore = normalizeAttr
-    ? normalizeValue(score.attrScore, bounds.attr.min, bounds.attr.max)
-    : score.attrScore;
-  const nextStatScore = normalizeStat
-    ? normalizeValue(score.statScore, bounds.stat.min, bounds.stat.max)
-    : score.statScore;
+  const nextAttrScore = normalizeScore(
+    score.attrScore,
+    normalizeAttr,
+    bounds.attr.min,
+    bounds.attr.max
+  );
+  const nextStatScore = normalizeScore(
+    score.statScore,
+    normalizeStat,
+    bounds.stat.min,
+    bounds.stat.max
+  );
   let nextTotalScore = score.totalScore;
 
   if (normalizeTotal) {
     nextTotalScore = normalizeValue(score.totalScore, bounds.total.min, bounds.total.max);
   } else if (normalizeStat || normalizeAttr) {
-    nextTotalScore = resolveTotalScore(nextAttrScore, nextStatScore, score.hasAttr, score.hasStat);
+    nextTotalScore = resolveTotalScore(
+      nextAttrScore ?? 0,
+      nextStatScore ?? 0,
+      nextAttrScore !== undefined,
+      nextStatScore !== undefined
+    );
   }
 
   const playerScores = roleScoresMap.get(score.uid);
@@ -209,7 +241,12 @@ export function buildPlayerBestRoleDetails(roleScoresMap: Map<unknown, ScoreEntr
     }
 
     const bestTotal = collectTiedRoles(scores, 'totalScore');
-    const primaryRole = bestTotal.roleNames.split('/')[0];
+    const totalRole = bestTotal.roleNames;
+    const totalScore = bestTotal.score;
+    if (totalRole === undefined || totalScore === undefined) {
+      continue;
+    }
+    const primaryRole = totalRole.split('/')[0] ?? totalRole;
     const primaryRoleScore = scores.find((score) => score.role === primaryRole);
     // Always found: the name comes from these scores.
     if (!primaryRoleScore) continue;
@@ -220,11 +257,11 @@ export function buildPlayerBestRoleDetails(roleScoresMap: Map<unknown, ScoreEntr
       attrRole: bestAttr.roleNames,
       attrScore: bestAttr.score,
       primaryRoleScore,
-      role: bestTotal.roleNames,
+      role: totalRole,
       statRole: bestStat.roleNames,
       statScore: bestStat.score,
-      totalRole: bestTotal.roleNames,
-      totalScore: bestTotal.score
+      totalRole,
+      totalScore
     });
   }
 

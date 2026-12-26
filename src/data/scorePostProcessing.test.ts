@@ -264,4 +264,158 @@ describe('scorePostProcessing', () => {
 
     expect(entry).toMatchObject({ age: undefined, mins: undefined });
   });
+
+  it.each([
+    { attrScore: 0, label: 'missing attributes', totalAttrWeight: 0, expect: undefined },
+    { attrScore: 0, label: 'real zero attributes', totalAttrWeight: 1, expect: 0 }
+  ])(
+    'builds the attribute score for $label as $expect',
+    ({ attrScore, expect: expected, totalAttrWeight }) => {
+      const entry = buildCalculatedScoreEntry({
+        attrDetails: [],
+        attrScore,
+        cleanValue: (value) => value,
+        club: '-',
+        coeffKeys: ['Acc'],
+        filters: {},
+        isLow: false,
+        league: '-',
+        missingAttrCount: totalAttrWeight > 0 ? 0 : 1,
+        missingStatCount: 1,
+        name: 'Player',
+        player: { uid: '1' },
+        playerPosition: '-',
+        rangeAttrCount: 0,
+        rangeStatCount: 0,
+        statDetails: [{}],
+        statScore: 0,
+        totalAttrWeight,
+        totalStatWeight: 0
+      });
+
+      expect(entry.attrScore).toBe(expected);
+    }
+  );
+
+  it.each([
+    { label: 'missing statistics', expected: undefined, statScore: 0, totalStatWeight: 0 },
+    { label: 'real zero statistics', expected: 0, statScore: 0, totalStatWeight: 1 }
+  ])(
+    'builds the statistic score for $label as $expected',
+    ({ expected, statScore, totalStatWeight }) => {
+      const entry = buildCalculatedScoreEntry({
+        attrDetails: [],
+        attrScore: 0,
+        cleanValue: (value) => value,
+        club: '-',
+        coeffKeys: ['Acc'],
+        filters: {},
+        isLow: false,
+        league: '-',
+        missingAttrCount: 1,
+        missingStatCount: totalStatWeight > 0 ? 0 : 1,
+        name: 'Player',
+        player: { uid: '1' },
+        playerPosition: '-',
+        rangeAttrCount: 0,
+        rangeStatCount: 0,
+        statDetails: [{}],
+        statScore,
+        totalAttrWeight: 0,
+        totalStatWeight
+      });
+
+      expect(entry.statScore).toBe(expected);
+    }
+  );
+
+  it('copies gaps from the primary role in the best-role view', () => {
+    const calculatedScores = [{ uid: 'player-1' }];
+    applyBestRoleViewScores({
+      calculatedScores,
+      cleanValue: (value) => value,
+      playerBestRoles: new Map([
+        [
+          'player-1',
+          {
+            attrRole: undefined,
+            attrScore: undefined,
+            primaryRoleScore: {
+              attrScore: undefined,
+              hasAttr: false,
+              hasStat: false,
+              role: 'GK',
+              statScore: undefined,
+              totalScore: 0
+            },
+            role: 'GK',
+            statRole: undefined,
+            statScore: undefined,
+            totalRole: 'GK',
+            totalScore: 0
+          }
+        ]
+      ]),
+      positionFilters: {}
+    });
+
+    expect(calculatedScores[0]).toMatchObject({
+      attrScore: undefined,
+      hasStat: false,
+      statScore: undefined
+    });
+  });
+
+  it('leaves best attribute and statistic roles as gaps when no role has that score', () => {
+    const calculatedScores = [{ attrScore: 0, statScore: 0, totalScore: 0, uid: 'player-1' }];
+    applySelectedRoleBestScores({
+      actualPosition: 'GK',
+      allPlayerBestRoles: new Map([
+        [
+          'player-1',
+          {
+            attrRole: undefined,
+            attrScore: undefined,
+            primaryRoleScore: {
+              attrScore: undefined,
+              hasAttr: false,
+              hasStat: false,
+              role: 'GK',
+              statScore: undefined,
+              totalScore: 0
+            },
+            role: 'GK',
+            statRole: undefined,
+            statScore: undefined,
+            totalRole: 'GK',
+            totalScore: 0
+          }
+        ]
+      ]),
+      allScores: new Map([
+        [
+          'player-1',
+          [
+            {
+              attrScore: undefined,
+              hasAttr: false,
+              hasStat: false,
+              role: 'GK',
+              statScore: undefined,
+              totalScore: 0
+            }
+          ]
+        ]
+      ]),
+      calculatedScores
+    });
+
+    expect(calculatedScores[0]).toMatchObject({
+      attrScore: undefined,
+      bestRoleAttr: undefined,
+      bestRoleStat: undefined,
+      statScore: undefined,
+      totalScore: 0
+    });
+  });
 });

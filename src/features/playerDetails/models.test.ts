@@ -1,7 +1,41 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
+import { buildCalculatedScoreEntry } from '@/data/scorePostProcessing';
+
 import { getPlayerDetailsModel } from './models';
+
+function scoredRow(
+  name: string,
+  {
+    attrScore = 0,
+    attrWeight = 1,
+    statScore = 0,
+    statWeight = 1
+  }: { attrScore?: number; attrWeight?: number; statScore?: number; statWeight?: number }
+) {
+  return buildCalculatedScoreEntry({
+    attrDetails: [],
+    attrScore,
+    cleanValue: (value) => (typeof value === 'number' ? value : null),
+    club: '-',
+    coeffKeys: ['Acc'],
+    filters: {},
+    isLow: false,
+    league: '-',
+    missingAttrCount: attrWeight > 0 ? 0 : 1,
+    missingStatCount: statWeight > 0 ? 0 : 1,
+    name,
+    player: { Mins: 900, Name: name, UID: name },
+    playerPosition: '-',
+    rangeAttrCount: 0,
+    rangeStatCount: 0,
+    statDetails: [{}],
+    statScore,
+    totalAttrWeight: attrWeight,
+    totalStatWeight: statWeight
+  });
+}
 
 describe('getPlayerDetailsModel', () => {
   it('maps legacy player data into a rich React details model', () => {
@@ -115,5 +149,17 @@ describe('getPlayerDetailsModel', () => {
       totalScore: null
     });
     expect(zero).toMatchObject({ attrScore: 0, mins: '0', statScore: 0, totalScore: 0 });
+  });
+
+  it('shows missing attribute and statistic scores as gaps and real zeros as zero', () => {
+    const attrGap = getPlayerDetailsModel(
+      scoredRow('Attr gap', { attrWeight: 0, statScore: 0, statWeight: 1 })
+    );
+    const statGap = getPlayerDetailsModel(
+      scoredRow('Stat gap', { attrScore: 0, attrWeight: 1, statWeight: 0 })
+    );
+
+    expect(attrGap).toMatchObject({ attrScore: null, statScore: 0, totalScore: 0 });
+    expect(statGap).toMatchObject({ attrScore: 0, statScore: null, totalScore: 0 });
   });
 });

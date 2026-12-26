@@ -649,6 +649,19 @@ describe('table.ts', () => {
       expect(html).toContain('-');
     });
 
+    it.each(['bestRoleAttr', 'bestRoleStat'] as const)(
+      'should render dash for a missing %s',
+      (id) => {
+        const html = buildRowHtml({
+          columns: [makeColumn({ id, name: id })],
+          pinnedColumns: [],
+          player: makePlayer({ [id]: undefined }),
+          rowIndex: 0
+        });
+        expect(html).toContain('-');
+      }
+    );
+
     it('should render bestRoleStat column', () => {
       const html = buildRowHtml({
         columns: [makeColumn({ id: 'bestRoleStat', name: 'Best Stat Role' })],
@@ -782,6 +795,45 @@ describe('table.ts', () => {
 
       expect(html).toContain('DC');
       expect(html).not.toContain('DM');
+    });
+
+    it.each(['statScore', 'attrScore'] as const)(
+      'should show a gap for a missing %s in BEST mode',
+      (id) => {
+        const html = buildRowHtml({
+          columns: [makeColumn({ id, name: id })],
+          isBestModeActive: true,
+          pinnedColumns: [],
+          player: makePlayer({
+            bestRole: { role: 'DC' },
+            [id]: undefined
+          }),
+          rowIndex: 0
+        });
+
+        expect(html).toContain('>-<');
+        expect(html).not.toContain('0.0');
+      }
+    );
+
+    it('should show a gap for missing scores and 0.0 for a real zero in a chosen role', () => {
+      const html = buildRowHtml({
+        columns: [
+          makeColumn({ id: 'attrScore', name: 'Atr' }),
+          makeColumn({ id: 'statScore', name: 'Stat' }),
+          makeColumn({ id: 'totalScore', name: 'Total' })
+        ],
+        pinnedColumns: [],
+        player: makePlayer({
+          attrScore: 0,
+          statScore: undefined,
+          totalScore: undefined
+        }),
+        rowIndex: 0
+      });
+
+      expect(html).toContain('>0.0<');
+      expect(html.match(/>-</g)).toHaveLength(2);
     });
 
     it('should render totalScore as bar in non-BEST mode', () => {

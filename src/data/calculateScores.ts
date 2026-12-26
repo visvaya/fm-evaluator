@@ -202,8 +202,8 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   }
 
   const filterTotalRatio = (p: ScoredPlayer) => !p.isLow && !p.hasManyMissing;
-  const filterStatRatio = (p: ScoredPlayer) => !p.isLow;
-  const filterAttrRatio = (p: ScoredPlayer) => !p.hasManyMissing;
+  const filterStatRatio = (p: ScoredPlayer) => !p.isLow && p.statScore !== undefined;
+  const filterAttrRatio = (p: ScoredPlayer) => !p.hasManyMissing && p.attrScore !== undefined;
 
   const calculateRatiosForType = (
     scoreKey: 'attrScore' | 'statScore' | 'totalScore',
@@ -264,8 +264,8 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   const vA: number[] = [];
   const vS: number[] = [];
   for (const x of calculatedScores) {
-    if (x.hasStat) vS.push(x.statScore);
-    vA.push(x.attrScore);
+    if (x.statScore !== undefined) vS.push(x.statScore);
+    if (x.attrScore !== undefined) vA.push(x.attrScore);
   }
   vS.sort((a, b) => a - b);
   vA.sort((a, b) => a - b);
@@ -274,11 +274,12 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   const pA = vA[Math.floor(vA.length * pct)] || 0;
   const pS = vS[Math.floor(vS.length * pct)] || 0;
   for (const p of calculatedScores) {
-    // A player without a stat score cannot meet the percentile.
-    const statMet = p.hasStat && p.statScore >= pS;
-    if (statMet && p.attrScore >= pA) p.suggestion = 'Kup';
+    // A player without a stat or attribute score cannot meet its percentile.
+    const statMet = p.statScore !== undefined && p.statScore >= pS;
+    const attrMet = p.attrScore !== undefined && p.attrScore >= pA;
+    if (statMet && attrMet) p.suggestion = 'Kup';
     else if (statMet && p.dataCategory !== 'Pełne dane') p.suggestion = 'Scoutuj';
-    else if (p.attrScore >= pA) p.suggestion = 'Śledź';
+    else if (attrMet) p.suggestion = 'Śledź';
     else p.suggestion = 'Pomiń';
   }
 
