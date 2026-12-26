@@ -2,20 +2,10 @@
 /**
  * Tests for FormatInspector and NormalizationConfig
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// SchemaRegistry mock (FormatInspector needs it)
-beforeAll(async () => {
-  if (!(window as any).SchemaRegistry) {
-    // @ts-ignore
-    await import('../schema/schemaRegistry.js');
-  }
-});
-
+import { formatInspector as inspector } from './formatInspector';
 import { createNormalizationConfig, wageMultiplier } from './normalizationConfig';
-import './formatInspector.js';
-
-import type { FormatContext } from './parserTypes';
 
 // ============================================================================
 // NormalizationConfig
@@ -52,11 +42,6 @@ describe('NormalizationConfig', () => {
 // ============================================================================
 
 describe('FormatInspector', () => {
-  let inspector: any;
-  beforeAll(() => {
-    inspector = new (window as any).FormatInspector();
-  });
-
   describe('isValidFloatValue', () => {
     it('should accept decimal numbers', () => {
       expect(inspector.isValidFloatValue('7.18')).toBe(true);
@@ -265,13 +250,6 @@ describe('FormatInspector', () => {
 // FormatInspector - whole file
 // ============================================================================
 
-type InspectorCtor = new () => {
-  analyze: (...args: unknown[]) => FormatContext;
-};
-
-// The module registers the class on window, which is the global object under jsdom.
-declare const FormatInspector: InspectorCtor;
-
 describe('FormatInspector.analyze', () => {
   const schemas: Record<string, { supportsFrequency?: boolean; type: string }> = {
     attribute_pace: { type: 'attribute' },
@@ -297,7 +275,7 @@ describe('FormatInspector.analyze', () => {
     };
     const rows = [...Array.from({ length: 12 }, () => toRow(base)), toRow({ ...base, ...late })];
     const registry = { get: (id: string) => schemas[id] };
-    return new FormatInspector().analyze(rows, columnMap, registry, 'file');
+    return inspector.analyze(rows, columnMap, registry, 'file');
   }
 
   it.each([

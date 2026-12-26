@@ -5,7 +5,6 @@ const bootstrapSideEffects = [
   '../lib/legacyParsingGlobals',
   '../mapping/contextResolver.js',
   '../mapping/smartHeaderMapper.js',
-  '../parsing/formatInspector.js',
   '../parsing/workerParser',
   '../storage/db',
   '../storage/state'

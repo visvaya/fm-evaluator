@@ -6,4 +6,3 @@ import '../config/languageConfigLoader.js';
 import '../lib/legacyParsingGlobals';
 import '../mapping/contextResolver.js';
 import '../mapping/smartHeaderMapper.js';
-import '../parsing/formatInspector.js';

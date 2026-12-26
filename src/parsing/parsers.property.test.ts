@@ -27,34 +27,18 @@ import { parseNumber } from '../data/parseNumber';
 import { splitRange } from '../data/splitRange';
 import { schemaRegistry } from '../schema/schemaRegistry';
 
+import { formatInspector } from './formatInspector';
 import { parseAttribute } from './parsers/attributeParser';
 import { parseCurrency } from './parsers/currencyParser';
 import { parseDate } from './parsers/dateParser';
 import { parseStatistic } from './parsers/statisticParser';
 import { parseWage } from './parsers/wageParser';
 import { universalParser } from './universalParser';
-import './formatInspector.js';
-
 configureGlobal({ numRuns: 100, seed: 20_260_101 });
 
 interface Separators {
   decimalSeparator: string;
   thousandSeparator: null | string;
-}
-
-interface Inspector {
-  analyze: (
-    rows: string[][],
-    columnMap: Record<number, string>,
-    registry: { get: () => { type: string } },
-    fileId: string
-  ) => Separators;
-}
-
-declare global {
-  interface Window {
-    FormatInspector: new () => Inspector;
-  }
 }
 
 const NBSP = String.fromCodePoint(0xa0);
@@ -298,7 +282,7 @@ describe('dates, attributes and detected separators', () => {
       property(amounts, suffix, grouping, (values, currency, format) => {
         const rows = values.map((value) => [`${writeNumber(value, 0, format)}${currency}`]);
         const registry = { get: () => ({ type: 'currency' }) };
-        const detected = new window.FormatInspector().analyze(rows, { 0: 'money' }, registry, 'f');
+        const detected = formatInspector.analyze(rows, { 0: 'money' }, registry, 'f');
         expect(rows.map(([raw = '']) => parseMoney(raw, detected))).toEqual(values);
       })
     );

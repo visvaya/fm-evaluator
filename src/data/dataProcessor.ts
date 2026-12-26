@@ -98,7 +98,7 @@ export class DataProcessor {
     if ((window as any).LanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
     if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
     if ((window as any).SmartHeaderMapper === undefined) missing.push('SmartHeaderMapper');
-    if ((window as any).FormatInspector === undefined) missing.push('FormatInspector');
+    if (window.formatInspector === undefined) missing.push('formatInspector');
 
     if (missing.length > 0) {
       // Only warn once to avoid console noise, but don't set useNewSystem=false permanently
@@ -119,7 +119,7 @@ export class DataProcessor {
     this.languageConfigLoader = new (window as any).LanguageConfigLoader();
     this.schemaRegistry = window.schemaRegistry;
     this.smartHeaderMapper = new (window as any).SmartHeaderMapper();
-    this.formatInspector = new (window as any).FormatInspector();
+    this.formatInspector = window.formatInspector;
     this.universalParser = universalParser;
 
     // Per-file format contexts

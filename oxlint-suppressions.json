@@ -1311,25 +1311,25 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 24
+      "count": 22
     },
     "typescript/no-unsafe-argument": {
       "count": 10
     },
     "typescript/no-unsafe-assignment": {
-      "count": 26
+      "count": 25
     },
     "typescript/no-unsafe-call": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 8
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 4
     }
   },
   "src/data/deriveStats.test.ts": {
@@ -2891,46 +2891,6 @@
       "count": 14
     }
   },
-  "src/parsing/format.test.ts": {
-    "typescript/ban-ts-comment": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 11
-    },
-    "typescript/no-unsafe-call": {
-      "count": 54
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 61
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/parsing/formatInspector.js": {
-    "complexity": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 3
-    },
-    "no-restricted-globals": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "src/parsing/parsers/parsers.test.ts": {
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -3220,7 +3180,7 @@
   },
   "src/types/global.d.ts": {
     "typescript/no-explicit-any": {
-      "count": 7
+      "count": 6
     }
   },
   "src/ui/ModalQueue.test.ts": {
