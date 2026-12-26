@@ -72,12 +72,19 @@ test('the suggested range keeps the operator the project uses', () => {
 
 test('a floor at the newest security release, or a line without one, is current', () => {
   assert.equal(nodeFloorResult({ nvmrc: '26', engines: '^26.13.1', index: NODE_INDEX }).status, 'ok');
-  assert.equal(nodeFloorResult({ nvmrc: 'v28', engines: '^28.0.0', index: NODE_INDEX }).status, 'ok');
+  assert.equal(nodeFloorResult({ nvmrc: 'v27', engines: '^27.0.0', index: NODE_INDEX }).status, 'ok');
 });
 
 test('a floor that cannot be read is reported, not passed', () => {
   assert.equal(nodeFloorResult({ nvmrc: 'lts/*', engines: '^26.13.1', index: NODE_INDEX }).status, 'unreadable');
   assert.equal(nodeFloorResult({ nvmrc: '26', engines: '>=26', index: NODE_INDEX }).status, 'unreadable');
+});
+
+test('an index without a release of the .nvmrc line says nothing about the floor, so it is reported', () => {
+  const unlisted = { status: 'unreadable', text: 'nodejs.org lists no release of Node 26' };
+  assert.deepEqual(nodeFloorResult({ nvmrc: '26', engines: '^26.13.1', index: [] }), unlisted);
+  const other = NODE_INDEX.filter((entry) => !entry.version.startsWith('v26.'));
+  assert.deepEqual(nodeFloorResult({ nvmrc: '26', engines: '^26.13.1', index: other }), unlisted);
 });
 
 const LIST = {
@@ -383,6 +390,29 @@ test('a supported line is outdated once a newer line has been out for the wait',
     { name: '24', codename: null, isLts: true, releaseDate: '2025-05-06', ltsFrom: '2025-10-28', eolFrom: '2028-04-30', isEol: false },
   ];
   assert.equal(judge('24', odd).status, 'ok');
+});
+
+const unreadableNewer = (what) => ({ status: 'unreadable', text: `newer line 3.15 has a date that cannot be read: ${what}` });
+
+test('a newer line with a date that cannot be read is reported, not dropped', () => {
+  const [newer, line] = python('2026-10-09');
+  assert.deepEqual(judge('3.14', [{ ...newer, eolFrom: 'soon' }, line]), unreadableNewer('soon'));
+  assert.deepEqual(judge('3.14', [{ ...newer, releaseDate: 'autumn' }, line]), unreadableNewer('autumn'));
+  // It does not hide a verdict that already holds without it: out of support, a settled newer line, an end within the lead.
+  const garbledNewest = { ...newer, name: '3.16', eolFrom: 'soon' };
+  assert.match(judge('3.14', [garbledNewest, { ...line, eolFrom: '2026-10-31' }]).text, /out of support since 2026-10-31/);
+  assert.match(judge('3.14', [garbledNewest, ...python('2026-07-01')]).text, /but 3[.]15 is out since 2026-07-01/);
+  assert.match(judge('3.14', [garbledNewest, newer, { ...line, eolFrom: '2027-03-01' }]).text, /support ends 2027-03-01, newest supported 3[.]15/);
+  // A line that is out of support, or no move for an LTS line, does not matter.
+  assert.equal(judge('3.14', [{ ...newer, eolFrom: 'soon', isEol: true }, line]).status, 'ok');
+  const [newerLts, lts] = node('2026-10-28');
+  assert.deepEqual(judge('24', [{ ...newerLts, ltsFrom: 'soon' }, lts]), {
+    status: 'unreadable',
+    text: 'newer line 26 has a date that cannot be read: soon',
+  });
+  // The day a line became LTS is not used for a regular line.
+  assert.equal(judge('3.14', [{ ...newer, ltsFrom: 'soon' }, line]).status, 'ok');
+  assert.equal(judge('24', [{ ...newer, isLts: false, eolFrom: 'soon' }, lts]).status, 'ok');
 });
 
 test('an eol job reads the pinned line and asks endoflife.date', async () => {

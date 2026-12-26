@@ -85,4 +85,14 @@ describe('boot guard', () => {
 
     expect(failure()?.outerHTML).toBe(before);
   });
+
+  it('does nothing once the app has replaced the start screen', async () => {
+    await startGuard('en-GB');
+    document.querySelector('#root')?.replaceChildren('app');
+
+    failScript('module');
+
+    expect(() => vi.advanceTimersByTime(30_000)).not.toThrow();
+    expect(document.querySelector('#root')?.textContent).toBe('app');
+  });
 });
