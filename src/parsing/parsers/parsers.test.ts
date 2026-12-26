@@ -166,6 +166,16 @@ const wage = (id: string, cell: string): unknown =>
 
 describe('CurrencyParser with the language configs', () => {
   it.each([
+    ['1.900kr', 1900],
+    ['1.900K\u010D', 1900],
+    ['250Kkr', 250_000],
+    ['1,5Mkr', 1_500_000]
+  ])('does not take the currency of %s for a thousand unit', (raw, expected) => {
+    const context = { decimalSeparator: ',', thousandSeparator: '.' };
+    expect(new CurrencyParser().parseCurrency(raw, context, languageConfig('da'))).toBe(expected);
+  });
+
+  it.each([
     ['en', '1.5K \u20AC', 1500],
     ['da', '1.6K \u20AC', 1600],
     ['el', '1.5\u03C7. \u20AC', 1500],

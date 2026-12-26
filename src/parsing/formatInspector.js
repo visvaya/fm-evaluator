@@ -16,11 +16,20 @@ import { splitFrequency } from './parsers/wageParser.js';
 const YEAR_FIRST_DATE = /^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}/;
 const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
 
-// A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125"). A unit
-// right after them ("1,125M") makes them a fraction; "zł" is a currency, not a unit.
-const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d|(?!zł)\p{L})/u;
+// A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125").
+const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d)/;
+// A unit right after them ("1,125M", also "1,125Mkr") makes them a fraction. Any other letters
+// there are a currency ("1.900kr").
+const UNIT_AFTER = /^(?:mln|mld|tys|тыс|[kmbtχ千万만])(?=zł|kr|kč|(?!\p{L}))/iu;
 // One or two digits after a dot or comma, after any thousand groups ("7.5", "1.234,5").
 const DECIMAL_NUMBER = /^\d+(?:[.,\s]\d{3})*([.,])\d{1,2}(?!\d)/;
+
+const decimalSeparatorOf = (text) => DECIMAL_NUMBER.exec(text)?.[1];
+
+function groupSeparatorOf(text) {
+  const match = GROUPED_NUMBER.exec(text);
+  return match && !UNIT_AFTER.test(text.slice(match[0].length)) ? match[1] : undefined;
+}
 
 // The text from its first digit on, without a leading currency symbol or sign.
 function numberText(value) {
@@ -167,18 +176,18 @@ class FormatInspector {
   }
 
   /**
-   * Count the numeric cells by the separator the pattern captures
+   * Count the numeric cells by the separator found in them
    * @param items - Numeric cells
-   * @param pattern - Pattern whose first group is a separator
+   * @param separatorOf - Reads the separator of one number text, if it has one
    * @returns Counts of dot, comma and space
    */
-  countSeparators(items, pattern) {
+  countSeparators(items, separatorOf) {
     let dot = 0;
     let comma = 0;
     let space = 0;
 
     for (const item of items) {
-      const separator = pattern.exec(numberText(item.value))?.[1];
+      const separator = separatorOf(numberText(item.value));
       if (separator === '.') dot++;
       else if (separator === ',') comma++;
       else if (separator) space++; // Any space, non-breaking included
@@ -197,7 +206,7 @@ class FormatInspector {
     if (thousandSeparator === '.') return ',';
     if (thousandSeparator === ',') return '.';
 
-    const { comma, dot } = this.countSeparators(items, DECIMAL_NUMBER);
+    const { comma, dot } = this.countSeparators(items, decimalSeparatorOf);
     return comma > dot ? ',' : '.';
   }
 
@@ -207,8 +216,8 @@ class FormatInspector {
    * @returns Thousand separator or null
    */
   detectThousandSeparator(items) {
-    const grouped = this.countSeparators(items, GROUPED_NUMBER);
-    const decimals = this.countSeparators(items, DECIMAL_NUMBER);
+    const grouped = this.countSeparators(items, groupSeparatorOf);
+    const decimals = this.countSeparators(items, decimalSeparatorOf);
     // A separator seen at least as often before one or two digits marks decimals, not groups
     const dot = grouped.dot > decimals.dot ? grouped.dot : 0;
     const comma = grouped.comma > decimals.comma ? grouped.comma : 0;

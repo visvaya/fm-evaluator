@@ -114,7 +114,7 @@ export class CurrencyParser {
     str = str.replaceAll('\u00A0', ' ').replaceAll(/\s+/g, '');
 
     // Remove currency symbols so that a multiplier suffix such as "1,5M zł" stays at the end
-    str = str.replaceAll(/[€$£¥]|zł/g, '');
+    str = str.replaceAll(/[€$£¥]|zł|kr|kč/gi, '');
 
     // Unit of the export language right after the last digit ("1.5K", "1.6 tys.", "1.3万/年").
     // Case matters: Spanish "m" is a thousand and "M" a million. A word that only ends with the

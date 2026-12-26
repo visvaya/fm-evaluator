@@ -385,6 +385,18 @@ describe('FormatInspector.analyze', () => {
     expect(context.decimalSeparator).toBe(decimal);
   });
 
+  it.each(['1.900kr', '1.900K\u010D', '1.900 kr', '1.900kr.'])(
+    'reads the dot of %s as grouping: the letters are a currency, not a unit',
+    (wage) => {
+      const context = analyze({ basic_wage: wage }, { statistic_xg: '0,35' });
+      expect(context.thousandSeparator).toBe('.');
+    }
+  );
+
+  it.each(['1,125Mkr', '1,125Mz\u0142'])('keeps %s a fraction of millions', (wage) => {
+    expect(analyze({ basic_wage: wage }).thousandSeparator).toBeNull();
+  });
+
   it('detects year first dates', () => {
     const context = analyze({}, { basic_dob: '2000-06-25' });
     expect(context.dateFormat.format).toBe('YYYY/MM/DD');
