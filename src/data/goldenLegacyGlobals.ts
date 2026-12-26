@@ -4,4 +4,3 @@
 // dynamically after vi.resetModules() so every golden case starts clean.
 import '../config/languageConfigLoader.js';
 import '../lib/legacyParsingGlobals';
-import '../mapping/smartHeaderMapper.js';

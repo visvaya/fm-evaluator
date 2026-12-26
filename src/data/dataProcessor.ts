@@ -97,7 +97,7 @@ export class DataProcessor {
     const missing = [];
     if ((window as any).LanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
     if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
-    if ((window as any).SmartHeaderMapper === undefined) missing.push('SmartHeaderMapper');
+    if (window.smartHeaderMapper === undefined) missing.push('smartHeaderMapper');
     if (window.formatInspector === undefined) missing.push('formatInspector');
 
     if (missing.length > 0) {
@@ -118,7 +118,7 @@ export class DataProcessor {
     this.useNewSystem = true;
     this.languageConfigLoader = new (window as any).LanguageConfigLoader();
     this.schemaRegistry = window.schemaRegistry;
-    this.smartHeaderMapper = new (window as any).SmartHeaderMapper();
+    this.smartHeaderMapper = window.smartHeaderMapper;
     this.formatInspector = window.formatInspector;
     this.universalParser = universalParser;
 

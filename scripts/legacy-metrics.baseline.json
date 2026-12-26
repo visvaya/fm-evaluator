@@ -3,7 +3,7 @@
     "windowBridges": 144,
     "windowBridgeWrites": 154,
     "windowGlobalReads": 144,
-    "jsFilesInSrc": 5,
+    "jsFilesInSrc": 4,
     "innerHtmlWrites": 24,
     "largestFileLines": 935
   },

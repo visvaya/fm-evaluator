@@ -1,6 +1,5 @@
 import '../config/languageConfigLoader.js';
 import '../lib/legacyParsingGlobals';
-import '../mapping/smartHeaderMapper.js';
 import '../parsing/workerParser';
 import '../storage/db';
 import '../storage/state';

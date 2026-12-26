@@ -1,4 +1,5 @@
 // Global augmentations for legacy scripts that attach to window.
+import type { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import type { formatInspector } from '../parsing/formatInspector';
 import type { SchemaRegistry } from '../schema/schemaRegistry';
 import type { FileMetaHelper } from '../uploadMeta';
@@ -15,6 +16,6 @@ declare global {
     processor: any;
     scheduleTableRender?: () => void;
     schemaRegistry: SchemaRegistry;
-    SmartHeaderMapper: any;
+    smartHeaderMapper: typeof smartHeaderMapper;
   }
 }

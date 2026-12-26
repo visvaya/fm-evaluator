@@ -1311,25 +1311,25 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 22
+      "count": 20
     },
     "typescript/no-unsafe-argument": {
       "count": 10
     },
     "typescript/no-unsafe-assignment": {
-      "count": 25
+      "count": 24
     },
     "typescript/no-unsafe-call": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 4
+      "count": 2
     }
   },
   "src/data/deriveStats.test.ts": {
@@ -2674,61 +2674,6 @@
   },
   "src/mapping/exportHeaders.test.ts": {
     "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/mapping/mapping.test.ts": {
-    "no-underscore-dangle": {
-      "count": 3
-    },
-    "typescript/ban-ts-comment": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 10
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 17
-    },
-    "typescript/no-unsafe-call": {
-      "count": 29
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 53
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 3
-    },
-    "vitest/no-duplicate-hooks": {
-      "count": 1
-    }
-  },
-  "src/mapping/smartHeaderMapper.js": {
-    "complexity": {
-      "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 2
-    },
-    "no-console": {
-      "count": 3
-    },
-    "no-restricted-globals": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },
@@ -3151,7 +3096,7 @@
   },
   "src/types/global.d.ts": {
     "typescript/no-explicit-any": {
-      "count": 5
+      "count": 4
     }
   },
   "src/ui/ModalQueue.test.ts": {
