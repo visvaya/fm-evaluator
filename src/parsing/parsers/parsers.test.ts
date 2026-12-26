@@ -166,6 +166,16 @@ const wage = (id: string, cell: string): unknown =>
 
 describe('CurrencyParser with the language configs', () => {
   it.each([
+    ['1.900kr', 1900],
+    ['1.900K\u010D', 1900],
+    ['250Kkr', 250_000],
+    ['1,5Mkr', 1_500_000]
+  ])('does not take the currency of %s for a thousand unit', (raw, expected) => {
+    const context = { decimalSeparator: ',', thousandSeparator: '.' };
+    expect(new CurrencyParser().parseCurrency(raw, context, languageConfig('da'))).toBe(expected);
+  });
+
+  it.each([
     ['en', '1.5K \u20AC', 1500],
     ['da', '1.6K \u20AC', 1600],
     ['el', '1.5\u03C7. \u20AC', 1500],
@@ -183,6 +193,24 @@ describe('CurrencyParser with the language configs', () => {
   ])('reads the %s thousands unit in %s', (id, cell, value) => {
     expect(parse(id, cell)).toBe(value);
   });
+
+  it.each([
+    ['de', '1.5 Mio. \u20AC', 1_500_000],
+    ['es', '250 mil \u20AC', 250_000],
+    ['nl', '1.5 mln \u20AC', 1_500_000],
+    ['pl', '1.5 mln \u20AC', 1_500_000],
+    ['sv', '250 tn \u20AC', 250_000],
+    ['ja', '10\u4E07\u5186', 100_000]
+  ])('reads the %s unit word in %s', (id, cell, value) => {
+    expect(parse(id, cell)).toBe(value);
+  });
+
+  it.each(['250 MXN', '250 BGN', '250 MYR', '250 KRW', '250 TRY', '250MXN'])(
+    'reads no unit in the currency code of %s',
+    (cell) => {
+      expect(parse('en', cell)).toBe(250);
+    }
+  );
 
   it.each([
     ['en', '9K \u20AC - 35K \u20AC', 22_000],

@@ -6,14 +6,13 @@ import { t as bridgeT } from '@/lib/i18nBridge';
 import { showImportedRows } from '@/lib/importedRows';
 import { takePendingImportNotices } from '@/lib/importNotices';
 import { clearPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
+import { zeroRowsStatus } from '@/lib/zeroRowsStatus';
 import { markFiltersDirty, store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
 
 import type { MergeMode } from '@/config/engines';
 
 const UI_MESSAGE_FALLBACKS = {
-  analysis_zero_rows_fallback:
-    'Imported {count} player rows. Analysis for {position} returned 0 rows, so the imported table is shown.',
   import_cells_cut:
     '{file}: cells longer than {limit} characters were cut. Columns (cut cells): {columns}',
   imported_player_rows: 'Imported {count} player rows.',
@@ -84,11 +83,7 @@ function finalizeImportedData() {
     state.setImportStatus({
       ...retry,
       details: [...pendingNotices, ...describeCutCells(processor.fileStack)],
-      kind: 'info',
-      message: t('analysis_zero_rows_fallback', {
-        count: mergedPlayers.length,
-        position: state.currentPosition
-      })
+      ...zeroRowsStatus(mergedPlayers.length, state.currentPosition)
     });
   }
 }

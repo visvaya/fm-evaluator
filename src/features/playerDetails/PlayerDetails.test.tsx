@@ -233,4 +233,20 @@ describe('PlayerDetails', () => {
     expect(container.textContent).toContain('0.50');
     expect(container.textContent).toContain('9.00');
   });
+
+  it('shows the imported data and a hint before any analysis run', () => {
+    Object.assign(tableState, {
+      comparisonRuntime: null,
+      currentPosition: '',
+      data: [{ club: 'Odiaxere', name: 'Sanele Zwane', uid: '65042525' }]
+    });
+
+    act(() => {
+      root.render(<PlayerDetails />);
+    });
+
+    expect(container.textContent).toContain('Sanele Zwane');
+    expect(container.textContent).toContain('Odiaxere');
+    expect(container.textContent).toContain('player_details_needs_role');
+  });
 });

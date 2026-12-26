@@ -9,6 +9,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { PlayerNameCell } from '@/components/PlayerNameCell';
+import { translateStoredValue } from '@/i18n/translate';
 import { getReactTableRows } from '@/lib/reactTableCompat';
 import { cn } from '@/lib/utils';
 import { store as legacyTableStore } from '@/store/tableStore';
@@ -134,7 +135,7 @@ export function usePlayerTable() {
                     : 'text-text-secondary'
                 )}
               >
-                {value?.toString() || '–'}
+                {translateStoredValue(value) ?? (value?.toString() || '–')}
               </span>
             );
           },

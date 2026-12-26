@@ -53,19 +53,10 @@ export function getActiveModalTrap() {
 
 export function setupSettingsModalFocusTrap() {
   const modal = document.querySelector('#settings-modal');
-  const openButton = document.querySelector('#settings-btn');
-  const closeButton = document.querySelector('#close-settings');
-  if (!modal || !openButton || !closeButton) return;
+  if (!modal) return;
 
   const activate = () => {
-    if (activeModalTrap) {
-      try {
-        activeModalTrap.deactivate();
-      } catch {
-        // Ignore deactivation errors from stale traps.
-      }
-      activeModalTrap = null;
-    }
+    if (activeModalTrap) return;
 
     try {
       activeModalTrap = createFocusTrap(modal as HTMLElement, {
@@ -97,21 +88,13 @@ export function setupSettingsModalFocusTrap() {
     }
   };
 
-  openButton.addEventListener('click', () => {
-    if (!modal.classList.contains('hidden')) {
-      activate();
-    }
-  });
-
-  closeButton.addEventListener('click', () => {
-    if (modal.classList.contains('hidden')) {
-      deactivate();
-    }
-  });
-
+  // The class is the open state. A click listener on the opener would run before React's handler
+  // has shown the dialog.
   const observer = new MutationObserver(() => {
     if (modal.classList.contains('hidden')) {
       deactivate();
+    } else {
+      activate();
     }
   });
   observer.observe(modal, { attributeFilter: ['class'], attributes: true });

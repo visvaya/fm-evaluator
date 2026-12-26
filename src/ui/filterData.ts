@@ -333,9 +333,10 @@ export function getFilteredData(): any[] {
 
 function normalizeSortValue(
   runtime: ReturnType<typeof getFilterRuntime>,
-  value: unknown,
+  player: Record<string, unknown>,
   columnId: string
 ): unknown {
+  const value = player[columnId];
   if (columnId === 'bestRoleAttr' || columnId === 'bestRoleStat' || columnId === 'bestRoleTotal') {
     return getBestRoleScore(value);
   }
@@ -349,11 +350,14 @@ function normalizeSortValue(
   ) {
     return value !== null && !Number.isNaN(Number(value)) ? value : null;
   }
-  if (columnId === 'value') {
-    return runtime.getNumericValue(value, true);
-  }
-  if (columnId === 'wage') {
-    return runtime.getNumericValue(value, false, true);
+  if (columnId === 'value' || columnId === 'wage') {
+    // The import read the number with the units of its language and, for a wage, its period;
+    // a range has its midpoint there. The displayed text alone says neither.
+    const isWage = columnId === 'wage';
+    const imported = player[isWage ? 'basic_wage' : 'basic_transfer_value'];
+    return typeof imported === 'number'
+      ? imported
+      : runtime.getNumericValue(value, !isWage, isWage);
   }
   return value;
 }
@@ -364,17 +368,9 @@ export function getSortedData(data: any[]): any[] {
     return [...data];
   }
 
-  return data.toSorted((left, right) => {
-    const leftValue = normalizeSortValue(
-      runtime,
-      left[store.currentSort.col],
-      store.currentSort.col
-    );
-    const rightValue = normalizeSortValue(
-      runtime,
-      right[store.currentSort.col],
-      store.currentSort.col
-    );
+  return data.toSorted((left: Record<string, unknown>, right: Record<string, unknown>) => {
+    const leftValue = normalizeSortValue(runtime, left, store.currentSort.col);
+    const rightValue = normalizeSortValue(runtime, right, store.currentSort.col);
 
     if (typeof leftValue === 'string' && typeof rightValue === 'string') {
       return store.currentSort.dir === 'asc'

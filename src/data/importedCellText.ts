@@ -16,9 +16,12 @@ export interface ImportedRows {
   rows: (Record<number, string> & { index: number })[];
 }
 
+// Zero-width spaces (common in Asian exports) and byte order marks would split a number.
+const INVISIBLE = /[\u200B\uFEFF]/g;
+
 /** Reads the text of an imported table cell, cut to the cell limit. */
 export function readImportedCellText(cell: Node): ImportedCellText {
-  const text = (cell.textContent ?? '').trim();
+  const text = (cell.textContent ?? '').replaceAll(INVISIBLE, '').trim();
   if (text.length <= IMPORT_LIMITS.cellTextLengthChars) {
     return { text, wasCut: false };
   }

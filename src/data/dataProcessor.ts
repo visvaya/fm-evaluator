@@ -1,4 +1,5 @@
-﻿// Phase 5E: DataProcessor migrated from app/main.js
+﻿import { t } from '../lib/i18nBridge';
+// Phase 5E: DataProcessor migrated from app/main.js
 import { UniversalParser } from '../parsing/universalParser.js';
 import { useSettingsStore } from '../store/useSettingsStore';
 
@@ -217,9 +218,7 @@ export class DataProcessor {
 
     // Use new system (required)
     if (!this.useNewSystem || !this.smartHeaderMapper) {
-      throw new Error(
-        'Nowy system mapowania jest wymagany. Upewnij się, że wszystkie moduły są załadowane. Sprawdź konsolę (F12) pod kątem błędów ładowania plików .js.'
-      );
+      throw new Error(t('import_app_incomplete', 'ui'));
     }
     return this.smartHeaderMapper.detectLanguage(headers);
   }
@@ -286,7 +285,7 @@ export class DataProcessor {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
     const table = doc.querySelector('table');
-    if (!table) throw new Error('Brak tabeli w pliku.');
+    if (!table) throw new Error(t('import_no_table', 'ui'));
     // Normalize headers: remove extra spaces, normalize Unicode
     const headers = [...table.querySelectorAll('th')].map((th) =>
       this.normalizeHeader(th.textContent)
@@ -297,9 +296,7 @@ export class DataProcessor {
 
     // Use new system (required)
     if (!this.useNewSystem || !file) {
-      throw new Error(
-        'Nowy system mapowania jest wymagany. Upewnij się, że wszystkie moduły są załadowane.'
-      );
+      throw new Error(t('import_app_incomplete', 'ui'));
     }
 
     const fileId = `${file.name}_${Date.now()}`;

@@ -251,11 +251,8 @@
     "no-underscore-dangle": {
       "count": 2
     },
-    "playwright/no-conditional-expect": {
-      "count": 3
-    },
     "playwright/no-conditional-in-test": {
-      "count": 2
+      "count": 1
     },
     "playwright/no-networkidle": {
       "count": 3
@@ -754,10 +751,7 @@
       "count": 1
     },
     "i18next/no-literal-string": {
-      "count": 37
-    },
-    "language/no-polish-text": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -851,12 +845,6 @@
     }
   },
   "src/components/SettingsShell.tsx": {
-    "i18next/no-literal-string": {
-      "count": 18
-    },
-    "language/no-polish-text": {
-      "count": 2
-    },
     "react/set-state-in-effect": {
       "count": 1
     }
@@ -932,10 +920,10 @@
   },
   "src/computing/ldcMappings.ts": {
     "no-restricted-globals": {
-      "count": 12
+      "count": 8
     },
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-argument": {
       "count": 2
@@ -944,13 +932,13 @@
       "count": 1
     },
     "typescript/no-unsafe-call": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "src/computing/ldcNameNormalization.ts": {
@@ -968,7 +956,7 @@
       "count": 1
     },
     "language/no-polish-text": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-explicit-any": {
       "count": 1
@@ -1063,22 +1051,22 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 7
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 6
     },
+    "typescript/no-unsafe-argument": {
+      "count": 1
+    },
+    "typescript/no-unsafe-assignment": {
+      "count": 5
+    },
     "typescript/no-unsafe-member-access": {
-      "count": 9
+      "count": 5
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 7
+      "count": 6
     }
   },
   "src/config/languageConfigLoader.js": {
@@ -1237,15 +1225,9 @@
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
     }
   },
   "src/data/computeStatScore.test.ts": {
-    "typescript/no-base-to-string": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
       "count": 1
     }
@@ -1283,9 +1265,6 @@
   "src/data/dataProcessor.ts": {
     "complexity": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 2
     },
     "max-classes-per-file": {
       "count": 1
@@ -1411,16 +1390,16 @@
       "count": 3
     },
     "typescript/no-unsafe-argument": {
-      "count": 6
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 92
+      "count": 65
     },
     "typescript/no-unsafe-call": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 5
+      "count": 1
     }
   },
   "src/data/detectFileType.test.ts": {
@@ -1474,7 +1453,7 @@
       "count": 1
     },
     "language/no-polish-text": {
-      "count": 6
+      "count": 1
     },
     "no-restricted-globals": {
       "count": 7
@@ -1505,11 +1484,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 5
-    }
-  },
-  "src/data/importErrors.ts": {
-    "language/no-polish-text": {
-      "count": 1
     }
   },
   "src/data/importPipeline.golden.test.ts": {
@@ -1547,9 +1521,6 @@
     }
   },
   "src/data/importRuntime.ts": {
-    "language/no-polish-text": {
-      "count": 6
-    },
     "max-params": {
       "count": 1
     },
@@ -1594,10 +1565,10 @@
       "count": 11
     },
     "typescript/no-unsafe-assignment": {
-      "count": 17
+      "count": 15
     },
     "typescript/no-unsafe-member-access": {
-      "count": 45
+      "count": 43
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -1639,14 +1610,11 @@
     "complexity": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 4
-    },
     "max-depth": {
       "count": 1
     },
     "no-console": {
-      "count": 39
+      "count": 38
     },
     "no-restricted-globals": {
       "count": 15
@@ -1670,19 +1638,19 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 33
+      "count": 31
     },
     "typescript/no-unsafe-argument": {
-      "count": 7
+      "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 40
+      "count": 34
     },
     "typescript/no-unsafe-call": {
       "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 51
+      "count": 45
     },
     "typescript/no-unsafe-return": {
       "count": 2
@@ -1700,9 +1668,6 @@
   "src/data/parseNumber.ts": {
     "complexity": {
       "count": 1
-    },
-    "regexp/no-dupe-disjunctions": {
-      "count": 4
     },
     "typescript/no-base-to-string": {
       "count": 1
@@ -1737,10 +1702,10 @@
       "count": 2
     },
     "typescript/no-unsafe-assignment": {
-      "count": 23
+      "count": 17
     },
     "typescript/no-unsafe-member-access": {
-      "count": 7
+      "count": 6
     }
   },
   "src/data/scorePostProcessing.test.ts": {
@@ -1761,17 +1726,8 @@
     "typescript/no-explicit-any": {
       "count": 17
     },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
     "typescript/no-unsafe-assignment": {
-      "count": 10
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
+      "count": 8
     },
     "typescript/no-unsafe-return": {
       "count": 2
@@ -1828,16 +1784,10 @@
   },
   "src/features/diagnostics/runtimeDiagnostics.ts": {
     "fp/no-let": {
-      "count": 6
-    },
-    "fp/no-mutating-methods": {
-      "count": 5
+      "count": 4
     },
     "fp/no-mutation": {
-      "count": 20
-    },
-    "language/no-polish-text": {
-      "count": 23
+      "count": 15
     },
     "no-console": {
       "count": 3
@@ -1852,19 +1802,19 @@
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-deprecated": {
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-floating-promises": {
       "count": 1
     },
     "typescript/no-unsafe-argument": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
@@ -1873,18 +1823,15 @@
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 9
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 7
+      "count": 4
     },
     "typescript/require-await": {
       "count": 1
     },
     "unicorn/no-array-reduce": {
-      "count": 1
-    },
-    "unicorn/prefer-spread": {
       "count": 1
     }
   },
@@ -2088,9 +2035,6 @@
     },
     "fp/no-mutation": {
       "count": 7
-    },
-    "language/no-polish-text": {
-      "count": 17
     }
   },
   "src/features/ldc/ldcPersistence.ts": {
@@ -2116,11 +2060,6 @@
     },
     "fp/no-mutation": {
       "count": 5
-    }
-  },
-  "src/features/ldc/ldcValidation.ts": {
-    "language/no-polish-text": {
-      "count": 1
     }
   },
   "src/features/ldc/missingLeaguesModel.ts": {
@@ -2218,9 +2157,6 @@
   "src/features/playerDetails/models.ts": {
     "typescript/no-unnecessary-type-conversion": {
       "count": 7
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
     }
   },
   "src/features/playerDetails/positionSummary.test.ts": {
@@ -2246,11 +2182,6 @@
   "src/features/playerDetails/warningsModel.test.ts": {
     "typescript/no-unsafe-type-assertion": {
       "count": 1
-    }
-  },
-  "src/features/playerDetails/warningsModel.ts": {
-    "language/no-polish-text": {
-      "count": 3
     }
   },
   "src/features/runtime/parserRuntime.test.ts": {
@@ -2335,7 +2266,7 @@
       "count": 3
     },
     "fp/no-mutation": {
-      "count": 13
+      "count": 12
     },
     "import/no-named-as-default-member": {
       "count": 3
@@ -2804,7 +2735,7 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/ocr/ocrImageProcessing.ts": {
@@ -3087,44 +3018,9 @@
       "count": 14
     }
   },
-  "src/processing/utils.ts": {
-    "language/no-polish-text": {
-      "count": 2
-    },
-    "regexp/no-dupe-disjunctions": {
-      "count": 6
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 7
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 12
-    },
-    "typescript/no-unsafe-call": {
-      "count": 23
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 28
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
-    },
-    "unicorn/prefer-ternary": {
-      "count": 2
-    }
-  },
   "src/runtime.ts": {
     "import/no-named-as-default-member": {
       "count": 2
-    },
-    "language/no-polish-text": {
-      "count": 1
     },
     "no-console": {
       "count": 4
@@ -3638,7 +3534,7 @@
       "count": 6
     },
     "typescript/no-unsafe-member-access": {
-      "count": 26
+      "count": 24
     },
     "typescript/no-unsafe-return": {
       "count": 3
@@ -3913,17 +3809,14 @@
     }
   },
   "src/ui/ldcModalBindings.ts": {
-    "language/no-polish-text": {
-      "count": 10
-    },
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-call": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -3949,11 +3842,8 @@
     }
   },
   "src/ui/ldcModalImportExport.ts": {
-    "language/no-polish-text": {
-      "count": 16
-    },
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 2
     },
     "typescript/no-unsafe-argument": {
       "count": 2
@@ -3962,7 +3852,7 @@
       "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 1
     }
   },
   "src/ui/ldcModalMappings.ts": {

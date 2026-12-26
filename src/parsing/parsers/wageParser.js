@@ -28,6 +28,10 @@ export function splitFrequency(value) {
   return { amount: value, frequency: null };
 }
 
+// A wage that names no period is a yearly one.
+const periodFactor = (frequency, normalizationConfig) =>
+  normalizationConfig ? normalizationConfig.getWageMultiplier(frequency ?? 'yearly') : 1;
+
 export class WageParser {
   constructor() {
     this.currencyParser = new CurrencyParser();
@@ -46,16 +50,26 @@ export class WageParser {
     const { amount, frequency } = splitFrequency(value);
     const currencyValue = this.currencyParser.parseCurrency(amount, formatContext, languageConfig);
 
-    if (currencyValue === null) {
-      return null;
-    }
+    return currencyValue === null
+      ? null
+      : currencyValue * periodFactor(frequency, normalizationConfig);
+  }
 
-    // Normalize if config provided
-    if (normalizationConfig) {
-      const multiplier = normalizationConfig.getWageMultiplier(frequency ?? 'yearly');
-      return currencyValue * multiplier;
-    }
-
-    return currencyValue;
+  /**
+   * Bounds of a money range, converted to the same period as `parse` converts its midpoint.
+   * Without a normalization config they stay as written.
+   * @param {unknown} value - Raw cell
+   * @param {*} [formatContext] - Format context
+   * @param {{ getWageMultiplier: (frequency: string) => number } | null} [normalizationConfig] -
+   *   Normalization configuration
+   * @param {*} [languageConfig] - Language configuration
+   * @returns {{ high: number, low: number } | null} null when the text is not a range
+   */
+  parseRangeBounds(value, formatContext = {}, normalizationConfig = null, languageConfig = {}) {
+    const { amount, frequency } = splitFrequency(value);
+    const bounds = this.currencyParser.parseRangeBounds(amount, formatContext, languageConfig);
+    if (bounds === null) return null;
+    const factor = periodFactor(frequency, normalizationConfig);
+    return { high: bounds.high * factor, low: bounds.low * factor };
   }
 }

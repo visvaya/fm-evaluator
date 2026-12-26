@@ -708,4 +708,22 @@ describe('ldc', () => {
       expect(Math.min(...scores.flat())).toBeGreaterThan(0);
     });
   });
+
+  it('scores a listed league by itself when its own mapping points at a removed league', () => {
+    ldcSettings.leagues = [
+      makeLeague({ name: 'Premier League', nation: 'Anglia', rank: 1 }),
+      makeLeague({ name: 'Championship', nation: 'Anglia', rank: 2 })
+    ];
+    saveLeagueMappings({
+      [['Championship', 'Anglia'].join(String.fromCodePoint(31))]: {
+        name: 'Gone League',
+        nation: 'Anglia'
+      }
+    });
+    computeLDC();
+
+    const own = ldcSettings.leagues[1]?.multiplier;
+    expect(own).toBeLessThan(1);
+    expect(getLDCForLeagueRaw('Championship', 'Anglia')).toBe(own);
+  });
 });

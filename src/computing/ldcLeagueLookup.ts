@@ -95,9 +95,11 @@ export function findPlayerLeague<T>(
   const targetNation = getMappingTargetNation(mappedTarget) || leagueNation;
 
   // Without a mapping the league's own name comes before the name of its group.
-  return (mappedTarget ? searchNames : [leagueName, ...searchNames])
+  const match = (mappedTarget ? searchNames : [leagueName, ...searchNames])
     .map((name) => index.get(createLeagueIdentityKey(name, targetNation)))
-    .find((match) => match !== undefined);
+    .find((found) => found !== undefined);
+  // A listed league whose mapping points nowhere counts as itself.
+  return match ?? listed;
 }
 
 export function findClubLeagues(clubName: string, countryCode: null | string = null): ClubLeague[] {

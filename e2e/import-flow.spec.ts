@@ -77,30 +77,20 @@ test.describe('Import Flow', () => {
     await expect(errorLog).toBeVisible({ timeout: 5000 });
 
     const errorContent = errorLog.locator('.error-log-content');
-    await expect(errorContent).toContainText('duplikat', { timeout: 3000 });
+    await expect(errorContent).toContainText(/duplikat|duplicate/i, { timeout: 3000 });
   });
 
-  // Known app timing bug: the banner shows "no profile data" until the diagnostics
-  // runtime sets profileReport, which happens only after i18n.init() in bootRuntime().
-  // Fix either side: render the banner once profileReport is set, or wait here for a
-  // non-empty [data-profile].
-  test.fixme('should show profile banner based on COOP/COEP', async ({ page }) => {
+  test('should show profile banner based on COOP/COEP', async ({ page }) => {
     const profileBanner = page.locator('#profile-banner');
-    await expect(profileBanner).toBeAttached();
+    // The profile is set once the runtime has booted.
+    await expect(profileBanner).toHaveAttribute('data-profile', /.+/);
 
     const isolated = await page.evaluate(() => window.crossOriginIsolated);
+    const profile = await profileBanner.getAttribute('data-profile');
 
-    // Dev server sends COOP/COEP headers → should be isolated
-    // Banner text should reflect the detected profile
-    const bannerText = await profileBanner.textContent();
-    if (isolated) {
-      // Full profile – banner may be hidden or show FULL
-      expect(bannerText?.toLowerCase() || '').toMatch(/full|pełny|ukryj/i);
-    } else {
-      // TS-only – banner must be visible and indicate degraded profile
-      await expect(profileBanner).toBeVisible();
-      expect(bannerText?.toLowerCase() || '').toMatch(/ts-only|ograniczony/i);
-    }
+    // A machine with few cores gets the light profile even when the page is isolated.
+    expect(isolated ? ['full', 'lite'] : ['ts-only']).toContain(profile);
+    await expect(page.locator('#profile-notice button')).toHaveCount(profile === 'full' ? 0 : 1);
   });
 
   test('should have working diagnostics panel', async ({ page }) => {
@@ -134,7 +124,7 @@ test.describe('Import Flow', () => {
     // A second handler of the same drop refuses the files as duplicates, if only for a moment.
     await page.evaluate(() => {
       new MutationObserver(() => {
-        if (document.body.textContent?.includes('Pominięto duplikat')) {
+        if (/Pominięto duplikat|Skipped the duplicate/.test(document.body.textContent ?? '')) {
           Object.assign(document.body.dataset, { sawDuplicate: 'true' });
         }
       }).observe(document.body, { characterData: true, childList: true, subtree: true });

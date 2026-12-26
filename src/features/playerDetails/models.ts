@@ -1,4 +1,4 @@
-import { translateValue } from '@/i18n/translate';
+import { translateStoredValue, translateValue } from '@/i18n/translate';
 import { formatPlayerValue, getFeetStars } from '@/utils/helpers';
 
 import { formatBreakdownRows } from './formatBreakdownRows';
@@ -19,6 +19,7 @@ export type {
 
 export function getPlayerDetailsModel(player: Player): PlayerDetailsModel {
   const position = getPositionSummary(player);
+  const foot = String(player.foot || player.basic_preferred_foot || '–');
   const leftStars = getFeetStars(player.leftFootValue);
   const rightStars = getFeetStars(player.rightFootValue);
   const attrRows = formatBreakdownRows(player.attrDetails);
@@ -35,7 +36,7 @@ export function getPlayerDetailsModel(player: Player): PlayerDetailsModel {
     attrWarnings,
     bestRoleSummary,
     club: String(player.club ?? '–'),
-    footSummary: `${translateValue(player.foot || player.basic_preferred_foot || '–', 'Preferred Foot')} (L: ${leftStars} / R: ${rightStars})`,
+    footSummary: `${translateStoredValue(foot) ?? translateValue(foot, 'Preferred Foot')} (L: ${leftStars} / R: ${rightStars})`,
     league: String(player.league ?? '–'),
     mins: String(player.mins ?? '0'),
     name: String(player.name ?? '–'),
@@ -46,7 +47,7 @@ export function getPlayerDetailsModel(player: Player): PlayerDetailsModel {
     statRows,
     statScore: Number(player.statScore ?? 0),
     statWarnings,
-    suggestion: String(player.suggestion ?? '–'),
+    suggestion: translateStoredValue(player.suggestion) ?? String(player.suggestion ?? '–'),
     totalScore: Number(player.totalScore ?? 0),
     uid: String(player.uid ?? '–'),
     value: formatPlayerValue(player.value),

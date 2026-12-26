@@ -1,9 +1,35 @@
 /* eslint-disable id-match, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function */
 import { useSettingsStore } from '../store/useSettingsStore';
 
+type Read = (key: string) => null | number;
+
+const sumPresent = (first: null | number, second: null | number): null | number =>
+  first === null && second === null ? null : (first ?? 0) + (second ?? 0);
+
+function nonPenaltyXG(read: Read): null | number {
+  const npxG = read('NP-xG');
+  if (npxG !== null) return Math.max(0, npxG);
+  const xG = read('xG');
+  const penaltyFactor = useSettingsStore.getState().settings.penaltyXGFactor || 0.76;
+  return xG === null ? null : Math.max(0, xG - penaltyFactor * (read('Pens') ?? 0));
+}
+
+function nonPenaltyGoals(read: Read): null | number {
+  const gls = read('Gls');
+  return gls === null ? null : Math.max(0, gls - (read('Pens S') ?? 0));
+}
+
+function headersLost(read: Read): null | number {
+  const attempted = read('Hdrs A');
+  const won = read('Hdrs');
+  return attempted !== null && won !== null && attempted >= won ? attempted - won : null;
+}
+
 export interface TailDerivationArgs {
   factor90: number;
   getN: (key: string) => any;
+  /** The value as imported, not scaled to the player's total minutes. */
+  getRaw: Read;
   getV: (key: string) => any;
   hasValue: (key: string) => boolean;
   mins: number;
@@ -13,6 +39,7 @@ export interface TailDerivationArgs {
 export function applyTailDerivations({
   factor90,
   getN,
+  getRaw,
   getV,
   hasValue,
   mins,
@@ -20,88 +47,24 @@ export function applyTailDerivations({
 }: TailDerivationArgs) {
   // --- NEW STATISTICS FROM FM DATA LAB ---
 
-  // Goal Contributions
-  if (!hasValue('Goal Contributions')) {
-    const gls = getN('Gls');
-    const assists = getN('Assists');
-    if (gls !== null || assists !== null) {
-      const total = (gls || 0) + (assists || 0);
-      player['Goal Contributions'] = total.toFixed(0);
+  // A total covers only the minutes of the files that carry each input, so it adds the inputs as
+  // imported, while its rate divides inputs scaled to the player's minutes.
+  const addTotal = (name: string, digits: number, sum: (read: Read) => null | number) => {
+    if (!hasValue(name)) {
+      const total = sum(getRaw);
+      if (total !== null) player[name] = total.toFixed(digits);
     }
-  }
-  if (!hasValue('Goal Contributions/90')) {
-    const gc = getV('Goal Contributions');
-    if (gc !== null) {
-      const gcNum = typeof gc === 'string' ? parseFloat(gc) : gc;
-      if (!isNaN(gcNum)) {
-        player['Goal Contributions/90'] = (gcNum * factor90).toFixed(2);
-      }
+    if (!hasValue(`${name}/90`)) {
+      const total = sum(getV);
+      if (total !== null) player[`${name}/90`] = (total * factor90).toFixed(2);
     }
-  }
-
-  // xGC (Expected Goal Contributions)
-  if (!hasValue('xGC')) {
-    const xG = getV('xG');
-    const xA = getV('xA');
-    if (xG !== null || xA !== null) {
-      const total = (xG || 0) + (xA || 0);
-      player.xGC = total.toFixed(2);
-    }
-  }
-  if (!hasValue('xGC/90')) {
-    const xgc = getV('xGC');
-    if (xgc !== null) {
-      const xgcNum = typeof xgc === 'string' ? parseFloat(xgc) : xgc;
-      if (!isNaN(xgcNum)) {
-        player['xGC/90'] = (xgcNum * factor90).toFixed(2);
-      }
-    }
-  }
-
-  // Non-pen Goal Contributions
-  if (!hasValue('Non-pen Goal Contributions')) {
-    const npGls = getN('Gls') - getN('Pens S');
-    const assists = getN('Assists');
-    if (npGls >= 0 || assists !== null) {
-      const total = Math.max(0, npGls) + (assists || 0);
-      player['Non-pen Goal Contributions'] = total.toFixed(0);
-    }
-  }
-  if (!hasValue('Non-pen Goal Contributions/90')) {
-    const npGC = getV('Non-pen Goal Contributions');
-    if (npGC !== null) {
-      const npGCNum = typeof npGC === 'string' ? parseFloat(npGC) : npGC;
-      if (!isNaN(npGCNum)) {
-        player['Non-pen Goal Contributions/90'] = (npGCNum * factor90).toFixed(2);
-      }
-    }
-  }
-
-  // Non-pen xGC
-  if (!hasValue('Non-pen xGC')) {
-    let np_xG_val = null;
-    const np_xG = getV('NP-xG');
-    const penaltyFactor = useSettingsStore.getState().settings.penaltyXGFactor || 0.76;
-    if (np_xG === null && getV('xG') !== null) {
-      np_xG_val = Math.max(0, getN('xG') - penaltyFactor * getN('Pens'));
-    } else if (np_xG !== null) {
-      np_xG_val = Math.max(0, np_xG);
-    }
-    const xA = getV('xA');
-    if (np_xG_val !== null || xA !== null) {
-      const total = (np_xG_val || 0) + (xA || 0);
-      player['Non-pen xGC'] = total.toFixed(2);
-    }
-  }
-  if (!hasValue('Non-pen xGC/90')) {
-    const npxGC = getV('Non-pen xGC');
-    if (npxGC !== null) {
-      const npxGCNum = typeof npxGC === 'string' ? parseFloat(npxGC) : npxGC;
-      if (!isNaN(npxGCNum)) {
-        player['Non-pen xGC/90'] = (npxGCNum * factor90).toFixed(2);
-      }
-    }
-  }
+  };
+  addTotal('Goal Contributions', 0, (read) => sumPresent(read('Gls'), read('Ast')));
+  addTotal('xGC', 2, (read) => sumPresent(read('xG'), read('xA')));
+  addTotal('Non-pen Goal Contributions', 0, (read) =>
+    sumPresent(nonPenaltyGoals(read), read('Ast'))
+  );
+  addTotal('Non-pen xGC', 2, (read) => sumPresent(nonPenaltyXG(read), read('xA')));
 
   // xG/Shot
   if (!hasValue('xG/Shot') && getV('xG') !== null && getV('Shots') !== null) {
@@ -125,7 +88,7 @@ export function applyTailDerivations({
 
   // Minutes/Assist
   if (!hasValue('Minutes/Assist')) {
-    const assists = getN('Assists');
+    const assists = getN('Ast');
     if (assists !== null && assists >= 1 && mins >= 1) {
       player['Minutes/Assist'] = (mins / assists).toFixed(1);
     }
@@ -133,7 +96,7 @@ export function applyTailDerivations({
 
   // Assists/Clear Cut Chances Created
   if (!hasValue('Assists/Clear Cut Chances Created')) {
-    const assists = getN('Assists');
+    const assists = getN('Ast');
     const ccc = getN('CCC');
     if (ccc !== null && assists !== null && ccc >= 5 && assists >= 1 && ccc > 0) {
       const result = assists / ccc;
@@ -199,37 +162,19 @@ export function applyTailDerivations({
     }
   }
 
-  // Headers Lost
-  if (!hasValue('Headers Lost')) {
-    const hdrsA = getN('Hdrs A');
-    const hdrs = getN('Hdrs');
-    if (hdrsA !== null && hdrs !== null && hdrsA >= hdrs) {
-      player['Headers Lost'] = (hdrsA - hdrs).toFixed(0);
-    }
+  // A column of the file's own wins over the difference.
+  const lostPer90 = getV('Hdrs L/90');
+  if (!hasValue('Headers Lost/90') && lostPer90 !== null) {
+    player['Headers Lost/90'] = lostPer90.toFixed(2);
   }
-
-  // Headers Lost/90
-  if (!hasValue('Headers Lost/90')) {
-    const hdrsL90 = getV('Hdrs L/90');
-    if (hdrsL90 === null) {
-      const hdrsLost = getV('Headers Lost');
-      if (hdrsLost !== null) {
-        player['Headers Lost/90'] = (hdrsLost * factor90).toFixed(2);
-      }
-    } else {
-      player['Headers Lost/90'] = hdrsL90.toFixed(2);
-    }
-  }
+  addTotal('Headers Lost', 0, headersLost);
 
   // Headers Lost %
   if (!hasValue('Headers Lost %')) {
-    const hdrsA = getN('Hdrs A');
-    const hdrsLost = getV('Headers Lost');
-    if (hdrsA !== null && hdrsA > 0 && hdrsLost !== null && hdrsLost >= 0 && hdrsLost <= hdrsA) {
-      const percentage = (hdrsLost / hdrsA) * 100;
-      if (percentage >= 0 && percentage <= 100) {
-        player['Headers Lost %'] = percentage.toFixed(2);
-      }
+    const hdrsA = getV('Hdrs A');
+    const hdrsLost = headersLost(getV);
+    if (hdrsA > 0 && hdrsLost !== null) {
+      player['Headers Lost %'] = ((hdrsLost / hdrsA) * 100).toFixed(2);
     }
   }
 

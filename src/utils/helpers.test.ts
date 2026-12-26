@@ -46,6 +46,18 @@ describe('formatPlayerValue', () => {
     expect(formatPlayerValue(2500000)).toBe('2.50M');
   });
 
+  it('switches to B when millions would round up to 1000.00M', () => {
+    expect(formatPlayerValue(999_994_999)).toBe('999.99M');
+    expect(formatPlayerValue(999_995_000)).toBe('1.00B');
+    expect(formatPlayerValue(1_200_000_000)).toBe('1.20B');
+  });
+
+  it('returns a dash for an empty cell and an endless amount', () => {
+    expect(formatPlayerValue('')).toBe('-');
+    expect(formatPlayerValue('  ')).toBe('-');
+    expect(formatPlayerValue(Number.POSITIVE_INFINITY)).toBe('-');
+  });
+
   it('formats numeric strings like numbers', () => {
     expect(formatPlayerValue('2500')).toBe('2.5K');
     expect(formatPlayerValue('2500000')).toBe('2.50M');

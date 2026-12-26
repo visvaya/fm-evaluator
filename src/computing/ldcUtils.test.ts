@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ldcSettings } from '../config/ldcConfig';
@@ -233,12 +234,14 @@ describe('ldcUtils', () => {
 
     it('rejects non-finite rank in league validation', () => {
       const league = makeLeague({ name: 'A', nation: 'X', rank: NaN });
-      expect(validateLeague(league).some((error) => error.includes('Rank'))).toBe(true);
+      expect(validateLeague(league).some((error) => error === 'ldc_validation_rank')).toBe(true);
     });
 
     it('rejects non-finite stars in league validation', () => {
       const league = makeLeague({ name: 'A', nation: 'X', rank: 1, stars: NaN });
-      expect(validateLeague(league).some((error) => error.includes('Gwiazdki'))).toBe(true);
+      expect(validateLeague(league).some((error) => error === 'ldc_validation_stars_range')).toBe(
+        true
+      );
     });
 
     it('detects order inversions regardless of array order', () => {
@@ -341,39 +344,39 @@ describe('ldcUtils', () => {
       ldcSettings.leagues = [makeLeague({ name: 'Dup', nation: 'ENG' })];
       const errors = validateLeague(makeLeague({ name: 'Dup', nation: 'ENG' }));
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors[0]).toContain('Duplikat');
+      expect(errors[0]).toBe('ldc_validation_duplicate_name');
     });
 
     it('should allow duplicate names when nations differ', () => {
       ldcSettings.leagues = [makeLeague({ name: 'Dup', nation: 'ENG' })];
       const errors = validateLeague(makeLeague({ name: 'Dup', nation: 'POL' }));
-      expect(errors.some((error) => error.includes('Duplikat'))).toBe(false);
+      expect(errors.some((error) => error === 'ldc_validation_duplicate_name')).toBe(false);
     });
 
     it('should warn when same name exists but current row has no nation', () => {
       ldcSettings.leagues = [makeLeague({ name: 'Dup', nation: 'ENG' })];
       const errors = validateLeague(makeLeague({ name: 'Dup', nation: '' }));
-      expect(errors).toContain('Powielona nazwa ligi bez przypisanego kraju');
+      expect(errors).toContain('ldc_validation_ambiguous_name');
     });
 
     it('should detect invalid stars', () => {
       const errors = validateLeague(makeLeague({ name: 'X', stars: 10 }));
-      expect(errors.some((e) => e.includes('Gwiazdki'))).toBe(true);
+      expect(errors.some((e) => e === 'ldc_validation_stars_range')).toBe(true);
     });
 
     it('should reject stars below 0.5', () => {
       const errors = validateLeague(makeLeague({ name: 'X', stars: 0 }));
-      expect(errors.some((error) => error.includes('0.5-5'))).toBe(true);
+      expect(errors.some((error) => error === 'ldc_validation_stars_range')).toBe(true);
     });
 
     it('should accept 0.5 stars', () => {
       const errors = validateLeague(makeLeague({ name: 'X', stars: 0.5 }));
-      expect(errors.some((error) => error.includes('Gwiazdki'))).toBe(false);
+      expect(errors.some((error) => error === 'ldc_validation_stars_range')).toBe(false);
     });
 
     it('should detect invalid rank', () => {
       const errors = validateLeague(makeLeague({ name: 'X', rank: 0 }));
-      expect(errors.some((e) => e.includes('Rank'))).toBe(true);
+      expect(errors.some((e) => e === 'ldc_validation_rank')).toBe(true);
     });
 
     it('should not treat imported source mappings as conflicts when target league exists', () => {
@@ -387,7 +390,7 @@ describe('ldcUtils', () => {
         makeLeague({ name: 'Divisões Regionais', nation: 'Portugalia' })
       );
 
-      expect(errors.some((error) => error.includes('Konflikt w mapowaniach'))).toBe(false);
+      expect(errors.some((error) => error === 'ldc_validation_mapping_conflict')).toBe(false);
     });
   });
 
