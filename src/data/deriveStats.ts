@@ -475,12 +475,6 @@ function fillDerivedStats({
   // Tck W/90 (Tackles Won per 90); Tck C = Tackles Completed = Tackles Won
   setPer90('Tck W/90', tacklesWon);
 
-  // Key Tackles/90 (K Tck/90): use the value directly from the file (it is already per 90 minutes)
-  const keyTacklesPer90 = getV('K Tck/90') ?? getV('Key Tackles/90');
-  if (!hasValue('K Tck/90') && keyTacklesPer90 !== null) {
-    player['K Tck/90'] = keyTacklesPer90.toFixed(2);
-  }
-
   applyAttackingDerivations(derivation);
 
   const getRaw = (k: string) => numberOrNull(cleanValue(player[k]));

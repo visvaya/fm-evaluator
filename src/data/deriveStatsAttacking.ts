@@ -1,5 +1,7 @@
-/* eslint-disable sonarjs/cognitive-complexity, sonarjs/max-lines-per-function */
+/* eslint-disable sonarjs/cognitive-complexity */
 import { useSettingsStore } from '../store/useSettingsStore';
+
+import { readSaves } from './deriveStatsGoalkeeping';
 
 import type { Derivation } from './playerRow';
 export function applyAttackingDerivations({
@@ -216,29 +218,12 @@ export function applyAttackingDerivations({
 
   // Additional stats needed for STATS_CONFIG
   // xGP/90 (Expected Goals Prevented per 90) - for GK
-  // Group 1: Skill/Role Specific - requires base value
-  // xGP is a difference (it can be negative, positive or zero), but only when there were shots
+  // xGP is a difference (it can be negative, positive or zero), but only when there were shots.
+  // An export without the save columns cannot tell that there were none.
   if (!hasValue('xGP/90')) {
-    // Check for shots: Svh+Svt+Svp = 0 means no shots faced
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const totalSaves = svh + svt + svp;
-    const hasShots = totalSaves > 0;
-
-    if (hasShots) {
-      // There were shots: check the xGP value
-      const xGP = getV('xGP');
-      if (xGP !== null) {
-        player['xGP/90'] = (xGP * factor90).toFixed(2);
-      } else if (isRawEmpty('xGP')) {
-        // The source value is empty/null but there were shots: it may be null (no data)
-        player['xGP/90'] = null;
-      }
-    } else {
-      // No shots: xGP cannot have a value
-      player['xGP/90'] = null;
-    }
+    const xGP = getV('xGP');
+    const noShots = readSaves(player, getN)?.total === 0;
+    player['xGP/90'] = noShots || xGP === null ? null : (xGP * factor90).toFixed(2);
   }
 
   // Aer A/90 (Aerial Challenges Attempted/90)

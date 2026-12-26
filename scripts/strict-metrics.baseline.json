@@ -1,5 +1,5 @@
 {
-  "total": 549,
+  "total": 546,
   "byCode": {
     "TS18046": 1,
     "TS18047": 41,
@@ -9,7 +9,7 @@
     "TS2339": 3,
     "TS2345": 46,
     "TS2375": 8,
-    "TS2379": 7,
+    "TS2379": 4,
     "TS2412": 1,
     "TS2531": 1,
     "TS2532": 141,
@@ -57,7 +57,7 @@
     "src/data/importRuntime.test.ts": 1,
     "src/data/mergeData.ts": 1,
     "src/data/parseFeet.ts": 4,
-    "src/data/parseHTMLWithNewSystem.ts": 6,
+    "src/data/parseHTMLWithNewSystem.ts": 3,
     "src/data/parseNumber.ts": 3,
     "src/data/possessionUtils.ts": 1,
     "src/data/scorePostProcessing.ts": 1,

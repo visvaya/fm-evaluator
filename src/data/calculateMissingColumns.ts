@@ -17,8 +17,10 @@ interface SchemaLookup {
 
 /** The parts of a language configuration that say which headers it knows. */
 interface HeaderLanguage {
-  ambiguous?: Record<string, null | { context?: Record<string, { target: string }> }>;
-  headers?: Record<string, unknown>;
+  ambiguous?:
+    | Record<string, null | { context?: Record<string, { target: string }> | undefined }>
+    | undefined;
+  headers?: Record<string, unknown> | undefined;
 }
 
 export function calculateMissingColumns(

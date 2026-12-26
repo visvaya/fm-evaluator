@@ -37,7 +37,7 @@ Statistics of all files add up. Every other column, attributes included, comes f
 - A total adds up: 5 goals in 900 minutes and 4 goals in 1800 give 9 goals in 2700 minutes.
 - A per-90 value of a total is computed from the summed total: 9 goals in 2700 minutes are 0.30 per 90.
 - A rate is weighted by minutes: ratings of 7.0 over 900 minutes and 8.5 over 1800 give 8.00.
-- Six percentages come from the summed parts: `Pas %`, `Hdr %`, `Tck R`, `OP-KP %` (open play key passes of all passes), `OP-Crs C %` and `Pres C %`. 80 of 100 passes and 10 of 50 give 60.0%, not the mean of 80% and 20%. Every other percentage is averaged by minutes, like a rate.
+- Six percentages come from the summed parts: `Pas %`, `Hdr %`, `Tck R`, `OP-KP %` (open play key passes of all passes), `OP-Crs C %` and `Pres C %`. 80 of 100 passes and 10 of 50 give 60.0%, not the mean of 80% and 20%. `Conv %` and `CCC %` are computed again from the summed totals. Every other percentage is averaged by minutes, like a rate.
 
 ### Columns that not every file has
 

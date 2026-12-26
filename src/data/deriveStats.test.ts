@@ -374,7 +374,7 @@ describe('deriveProcessorStats input names and totals', () => {
     expect(player['Asts/90']).toBeUndefined();
     expect(player['Headers Lost/90']).toBeUndefined();
     expect(player['xSv %']).toBeUndefined();
-    expect(player['xGP/90']).toBeUndefined();
+    expect(player['xGP/90']).toBeNull();
   });
 
   const SAVE_VALUES = [
@@ -443,6 +443,32 @@ describe('deriveProcessorStats input names and totals', () => {
     derive(player);
 
     expect(player['Key Headers %']).toBe('25.00');
+  });
+
+  it('rounds key headers in the minutes that carry the headers', () => {
+    // 0.33 per 90 over the 900 minutes behind the 10 headers are 3, not 7 of 20 over all minutes.
+    const player: PlayerRow = {
+      'Hdrs A': 10,
+      'K Hdrs/90': '0.33',
+      Mins: 1800,
+      statMinutes: { 'Hdrs A': 900 }
+    };
+
+    derive(player);
+
+    expect(player['Key Headers %']).toBe('30.00');
+  });
+
+  it.each([
+    [{}, '0.40'],
+    [{ Svh: 3, Svp: 0, Svt: 0 }, '0.40'],
+    [{ Svh: 0, Svp: 0, Svt: 0 }, null]
+  ])('gives xGP per 90 unless the saves %o show that no shot came', (saves, per90) => {
+    const player: PlayerRow = { Mins: 900, xGP: 4, ...saves };
+
+    derive(player);
+
+    expect(player['xGP/90']).toBe(per90);
   });
 
   it('takes the share of shots from outside the box from their rate per 90', () => {
