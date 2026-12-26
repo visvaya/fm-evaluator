@@ -42,6 +42,7 @@ const SIDE_ABBREVIATION_MAP: PositionAbbreviations = {
 };
 
 // Stored as Polish words that the scoring code compares; only what is shown is translated.
+/* oxlint-disable language/no-polish-text -- these are stored data values the lookup has to match, not interface text */
 const STORED_VALUE_KEYS = new Map(
   Object.entries({
     'Brak danych': 'data_category_no_data',
@@ -58,6 +59,7 @@ const STORED_VALUE_KEYS = new Map(
     Śledź: 'suggestion_track'
   })
 );
+/* oxlint-enable language/no-polish-text */
 
 /** The text to show for a value the app stores itself; null for any other value. */
 export function translateStoredValue(value: unknown): null | string {
