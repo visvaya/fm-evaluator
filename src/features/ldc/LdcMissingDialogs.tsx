@@ -170,7 +170,7 @@ function BulkAddDialog({ payload }: { payload: LdcMissingBulkAddDialogPayload })
   const [rows, setRows] = useState(() =>
     payload.leagues.map((league, index) => ({
       name: league.name,
-      nation: league.nation || payload.country || '',
+      nation: league.nation,
       rank: String(league.suggestedRank || ldcSettings.leagues.length + index + 1),
       stars:
         league.suggestedStars == null

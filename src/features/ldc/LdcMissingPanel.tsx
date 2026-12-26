@@ -264,7 +264,7 @@ interface CountryGroupSectionProps {
   countryIndex: number;
   expandedCountryKeys: string[];
   expandedSubGroupKeys: string[];
-  onOpenBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
+  onOpenBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
   onOpenMatchDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
   onToggleCountryExpanded: (countryKey: string) => void;
   onToggleLeagueSelection: (league: MissingLeagueCandidate) => void;
@@ -374,8 +374,7 @@ function CountryGroupSection({
                     countryGroup.leagues,
                     t('ldc_adjust_adding', 'ui', {
                       country: countryLabel(t, countryGroup.country)
-                    }),
-                    countryGroup.country
+                    })
                   )
                 }
                 title={t('ldc_add_country_hint')}
@@ -406,8 +405,7 @@ function CountryGroupSection({
                 onOpenGroupAdd={(group, country) =>
                   onOpenBulkAddDialog(
                     group.leagues,
-                    t('ldc_adjust_adding', 'ui', { country: countryLabel(t, country) }),
-                    country
+                    t('ldc_adjust_adding', 'ui', { country: countryLabel(t, country) })
                   )
                 }
                 onOpenGroupMatch={(leagues, country) =>
@@ -764,8 +762,7 @@ export function LdcMissingPanel() {
                 () =>
                   openBulkAddDialog(
                     missingLeagues,
-                    t('ldc_adjust_missing', 'ui', { count: missingLeagues.length }),
-                    ''
+                    t('ldc_adjust_missing', 'ui', { count: missingLeagues.length })
                   )
               );
             }}
@@ -844,9 +841,7 @@ export function LdcMissingPanel() {
                 expandedCountryKeys={expandedCountryKeys}
                 expandedSubGroupKeys={expandedSubGroupKeys}
                 key={countryGroup.key}
-                onOpenBulkAddDialog={(leagues, title, country) =>
-                  openBulkAddDialog(leagues, title, country)
-                }
+                onOpenBulkAddDialog={openBulkAddDialog}
                 onOpenMatchDialog={(leagues, title, country) =>
                   openMatchDialog(leagues, title, country)
                 }

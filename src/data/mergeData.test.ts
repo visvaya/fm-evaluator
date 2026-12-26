@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createCleanValue } from './cleanValue';
+import { deriveProcessorStats } from './deriveStats';
 import { mergeProcessorData } from './mergeData';
 
 import type { ColumnSchema } from './mergeStatRows';
@@ -118,6 +119,19 @@ describe('mergeProcessorData money range bounds', () => {
     ) as unknown[];
     expect(merged).toMatchObject({ basic_transfer_value: 1600 });
     expect(merged).not.toHaveProperty('basic_transfer_value_low');
+  });
+
+  it('shows the range text, not the midpoint, after a combine', () => {
+    const row = {
+      ...ranged,
+      basic_transfer_value_display: '9K - 35K',
+      basic_wage: 1500,
+      basic_wage_display: '1K - 2K',
+      'Transfer Value': 22_000,
+      Wage: 1500
+    };
+
+    expect(mergeAttributeRows([row])[0]).toMatchObject(row);
   });
 
   it('keeps the bounds of the export the value comes from', () => {
@@ -701,5 +715,32 @@ describe('mergeProcessorData companions and blank statistics', () => {
     const newer = { UID: '1', Mins: 1800, Gls: '-' };
 
     expect(combine([], [older, newer])).toMatchObject({ Mins: 1800, Gls: '-' });
+  });
+});
+
+describe('derived totals of a combined player', () => {
+  it('adds what the files carry and keeps the rate over the minutes of each input', () => {
+    const merged = Object.assign(
+      {},
+      combine([
+        { UID: '1', Mins: 900, xG: 4, xA: 2 },
+        { UID: '1', Mins: 900, xG: 4 }
+      ])
+    );
+
+    deriveProcessorStats({
+      cleanValue: createCleanValue(new Map()),
+      defaultPossession: 50,
+      getTeamPossession: () => null,
+      player: merged
+    });
+
+    // Rate: 8 xG over 1800 minutes and 2 xA over 900.
+    expect(merged).toMatchObject({
+      'Non-pen xGC': '10.00',
+      'Non-pen xGC/90': '0.60',
+      xGC: '10.00',
+      'xGC/90': '0.60'
+    });
   });
 });

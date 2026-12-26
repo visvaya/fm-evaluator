@@ -20,7 +20,7 @@ const CANCELLED_CODE = 'import-cancelled' as const;
 
 /** Raised when the user cancels all remaining files in a dialog; the batch stops there. */
 export function createImportCancelledError(): Error {
-  return Object.assign(new Error('Przetwarzanie zostało anulowane przez użytkownika.'), {
+  return Object.assign(new Error('Import cancelled by the user'), {
     code: CANCELLED_CODE
   });
 }

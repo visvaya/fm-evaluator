@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useUiText } from '@/hooks/useUiText';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { useTableStore } from '@/store/useTableStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
@@ -18,9 +19,10 @@ export const PlayerDetails = () => {
   const { comparisonRuntime, currentPosition, data, selectedPlayerId, setSelectedPlayerId } =
     useTableStore();
   const { restoreFocus } = useWorkspaceStore();
+  const t = useUiText();
   const player = data.find((candidate) => candidate.uid === selectedPlayerId);
 
-  if (!player || comparisonRuntime === null) {
+  if (!player) {
     return null;
   }
 
@@ -62,39 +64,52 @@ export const PlayerDetails = () => {
                 }}
               />
             </div>
-            <PlayerDetailsScoreCards
-              attrScore={model.attrScore}
-              statScore={model.statScore}
-              totalScore={model.totalScore}
-            />
+            {comparisonRuntime === null ? null : (
+              <PlayerDetailsScoreCards
+                attrScore={model.attrScore}
+                statScore={model.statScore}
+                totalScore={model.totalScore}
+              />
+            )}
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <RoleRequirementsSection
-              comparisonRuntime={comparisonRuntime}
-              currentPosition={comparisonRole}
-              model={model}
-              player={player}
-            />
-            <MarketValueSection ratioCards={model.ratioCards} />
-          </div>
+          {comparisonRuntime === null ? (
+            <p className="rounded-2xl border border-border bg-surface/70 p-4 text-sm text-text-secondary">
+              {t('player_details_needs_role')}
+            </p>
+          ) : (
+            <>
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <RoleRequirementsSection
+                  comparisonRuntime={comparisonRuntime}
+                  currentPosition={comparisonRole}
+                  model={model}
+                  player={player}
+                />
+                <MarketValueSection ratioCards={model.ratioCards} />
+              </div>
 
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <AttributeAnalysisSection
-              comparisonRuntime={comparisonRuntime}
-              currentPosition={comparisonRole}
-              model={model}
-              player={player}
-            />
-            <StatisticsAnalysisSection
-              comparisonRuntime={comparisonRuntime}
-              currentPosition={comparisonRole}
-              model={model}
-              player={player}
-            />
-          </div>
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <AttributeAnalysisSection
+                  comparisonRuntime={comparisonRuntime}
+                  currentPosition={comparisonRole}
+                  model={model}
+                  player={player}
+                />
+                <StatisticsAnalysisSection
+                  comparisonRuntime={comparisonRuntime}
+                  currentPosition={comparisonRole}
+                  model={model}
+                  player={player}
+                />
+              </div>
 
-          <DataQualitySection attrWarnings={model.attrWarnings} statWarnings={model.statWarnings} />
+              <DataQualitySection
+                attrWarnings={model.attrWarnings}
+                statWarnings={model.statWarnings}
+              />
+            </>
+          )}
         </div>
       </div>
     </aside>

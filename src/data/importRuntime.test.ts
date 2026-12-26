@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
@@ -305,8 +306,8 @@ describe('importRuntime', () => {
     progressCallback('detecting');
     progressCallback('processing');
 
-    expect(onStatus).toHaveBeenCalledWith('Wykrywam język: players.html...', 2, 4);
-    expect(onStatus).toHaveBeenCalledWith('Przetwarzam: players.html...', 2, 4);
+    expect(onStatus).toHaveBeenCalledWith('import_detecting_language', 2, 4);
+    expect(onStatus).toHaveBeenCalledWith('import_processing_file', 2, 4);
   });
 
   it('applyPostImportLanguageDecision: switch-and-continue calls setLanguage + continueImport', async () => {
@@ -391,6 +392,7 @@ describe('importRuntime', () => {
     expect(result.nonRetryableErrors).toEqual([]);
     expect(result.cancelled).toBe(false);
     expect(onParseError).toHaveBeenCalledWith(files[1], expect.any(Error));
+    expect(onStatus).toHaveBeenCalledWith('import_file_failed', 2, 2);
     expect(onReadError).not.toHaveBeenCalled();
   });
 

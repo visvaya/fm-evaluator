@@ -75,13 +75,25 @@ describe('LdcMissingDialogs', () => {
   it('starts the bulk dialog from the newly opened leagues', () => {
     act(() => {
       root.render(<LdcMissingDialogs />);
-      useLdcMissingStore.getState().openBulkAddDialog([candidate('Liga A')], 'Polska', 'Polska');
+      useLdcMissingStore.getState().openBulkAddDialog([candidate('Liga A')], 'Polska');
     });
     act(() => {
-      useLdcMissingStore.getState().openBulkAddDialog([candidate('Liga C')], 'Polska', 'Polska');
+      useLdcMissingStore.getState().openBulkAddDialog([candidate('Liga C')], 'Polska');
     });
 
     expect(container.textContent).toContain('Liga C');
     expect(container.textContent).not.toContain('Liga A');
+  });
+
+  it('leaves the country of a league without one empty in the bulk dialog', () => {
+    act(() => {
+      root.render(<LdcMissingDialogs />);
+      useLdcMissingStore
+        .getState()
+        .openBulkAddDialog([{ ...candidate('Liga A'), nation: '' }], 'Inne');
+    });
+
+    const values = [...container.querySelectorAll('input')].map((input) => input.value);
+    expect(values).not.toContain('Inne');
   });
 });

@@ -50,6 +50,20 @@ export function dropPendingImportNotices(
   pendingImportNotices = remaining;
 }
 
+/**
+ * A run imported these files, so a retry still pending under their names would load them twice.
+ */
+export function dropPendingRetriesOf(importedFiles: readonly File[]): void {
+  const names = new Set(importedFiles.map((file) => file.name));
+  const remaining = pendingRetryFiles.filter((file) => !names.has(file.name));
+  if (remaining.length === pendingRetryFiles.length) return;
+  pendingRetryFiles = remaining;
+  // With no file left there is nothing to offer a retry for.
+  if (remaining.length === 0) {
+    pendingImportNotices = pendingImportNotices.map((entry) => ({ ...entry, retryable: false }));
+  }
+}
+
 /** Returns the collected notices and clears them for the next final import status. */
 export function takePendingImportNotices(): PendingImportNotices {
   const entries = pendingImportNotices;

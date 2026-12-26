@@ -150,7 +150,7 @@ export function FileManagerModal() {
 
   const onFilesPicked = useCallback(
     async (files: FileList | null) => {
-      if (!files || files.length === 0 || !bootstrap.ready) {
+      if (!files || files.length === 0) {
         return;
       }
 
@@ -162,7 +162,7 @@ export function FileManagerModal() {
         setIsPendingAction(false);
       }
     },
-    [bootstrap.ready, processFiles, refreshStack]
+    [processFiles, refreshStack]
   );
 
   const onRemove = useCallback(

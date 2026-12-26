@@ -1,4 +1,5 @@
-import Fuse from 'fuse.js';
+// Case, spaces and dots do not tell two headers apart.
+const foldHeader = (text) => text.toLowerCase().replaceAll(/[\s.]/g, '');
 
 /**
  * SmartHeaderMapper - Intelligent header mapping with matching hierarchy
@@ -6,7 +7,7 @@ import Fuse from 'fuse.js';
  *
  * Matching hierarchy for performance:
  * 1. Exact Match (Hash Map) - O(1) direct mapping check
- * 2. Fuzzy Match (Fuse.js) - only for headers without Exact Match
+ * 2. Loose Match (case, spaces, dots) - only for headers without Exact Match
  *
  * Features:
  * - Context-aware mapping for duplicates
@@ -24,7 +25,6 @@ class SmartHeaderMapper {
     }
 
     this.contextResolver = new window.ContextResolver();
-    this.fuseInstances = new Map(); // Cache Fuse instances per language
   }
 
   /**
@@ -69,47 +69,23 @@ class SmartHeaderMapper {
   }
 
   /**
-   * Fuzzy match using Fuse.js
+   * Match a header that differs from a listed one only in case, spaces and dots. Anything looser
+   * reads another column: "Int/90" is one letter run away from "Sprints/90", "Cr C/90" from
+   * "Ch C/90". An unmapped column is reported to the user, a wrong one is not.
    * @param header - Header to match
    * @param languageConfig - Language configuration
-   * @returns Schema ID or null
+   * @returns Schema ID, or null when no listed header or several schema IDs fit
    */
-  _fuzzyMatch(header, languageConfig) {
-    // Get or create Fuse instance for this language
-    const langId = languageConfig.id;
-    if (!this.fuseInstances.has(langId)) {
-      const searchableHeaders = [];
+  _looseMatch(header, languageConfig) {
+    const wanted = foldHeader(header);
+    const schemaIds = new Set();
 
-      // Build searchable array from language config
-      if (languageConfig.headers) {
-        for (const [schemaId, headerVariants] of Object.entries(languageConfig.headers)) {
-          const variants = Array.isArray(headerVariants) ? headerVariants : [headerVariants];
-          for (const variant of variants) {
-            searchableHeaders.push({
-              header: variant,
-              schemaId: schemaId
-            });
-          }
-        }
-      }
-
-      const fuse = new Fuse(searchableHeaders, {
-        includeScore: true,
-        keys: ['header'],
-        threshold: 0.4 // 0 = exact match, 1 = match anything
-      });
-
-      this.fuseInstances.set(langId, fuse);
+    for (const [schemaId, headerVariants] of Object.entries(languageConfig.headers ?? {})) {
+      const variants = Array.isArray(headerVariants) ? headerVariants : [headerVariants];
+      if (variants.some((variant) => foldHeader(variant) === wanted)) schemaIds.add(schemaId);
     }
 
-    const fuse = this.fuseInstances.get(langId);
-    const results = fuse.search(header);
-
-    if (results.length > 0 && results[0].score < 0.3) {
-      return results[0].item.schemaId;
-    }
-
-    return null;
+    return schemaIds.size === 1 ? [...schemaIds][0] : null;
   }
 
   /**
@@ -344,9 +320,9 @@ class SmartHeaderMapper {
       else if (headerToSchemaMap.has(normalizedHeader)) {
         schemaId = headerToSchemaMap.get(normalizedHeader);
       }
-      // 3. Fuzzy Match (Fuse.js) - only if no exact match
+      // 3. Loose Match - only if no exact match
       else {
-        schemaId = this._fuzzyMatch(normalizedHeader, languageConfig);
+        schemaId = this._looseMatch(normalizedHeader, languageConfig);
       }
 
       if (schemaId && schemaRegistry.has(schemaId)) {

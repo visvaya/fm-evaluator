@@ -129,8 +129,10 @@ export function buildFilterResults({
   const filterResults: FilterResult[] = [];
 
   for (const [name, limit] of Object.entries(filters)) {
-    const value = cleanValue(player[name]) || 0;
-    const skipped = isSkippedStat(name, player, cleanValue);
+    const cleaned: unknown = cleanValue(player[name]) ?? null;
+    const value = Number(cleaned) || 0;
+    // A missing value is a gap, never a zero.
+    const skipped = cleaned === null || isSkippedStat(name, player, cleanValue);
     const descriptor = getFilterDescriptor(limit, value);
 
     if (!descriptor.passed && !(ignoreSkippedFailures && skipped)) {
@@ -212,6 +214,7 @@ export function applySelectedRoleBestScores({
 
 function inferDataCategory({
   coeffKeys,
+  hasManyMissing,
   isLow,
   missingAttrCount,
   missingStatCount,
@@ -219,6 +222,7 @@ function inferDataCategory({
   statDetails
 }: {
   coeffKeys: string[];
+  hasManyMissing: boolean;
   isLow: boolean;
   missingAttrCount: number;
   missingStatCount: number;
@@ -234,10 +238,10 @@ function inferDataCategory({
   if (hasAnyAttr && (!hasAnyStat || missingStatCount > 0)) {
     return 'Brak/niepełne statystyki';
   }
-  if (hasAnyStat && missingAttrCount > 0) {
+  if (hasAnyStat && hasManyMissing) {
     return 'Brak/mało atrybutów';
   }
-  if (rangeAttrCount > 0 && missingAttrCount === 0) {
+  if (rangeAttrCount > 0 || missingAttrCount > 0) {
     return 'Zakresy/niepełne atrybuty';
   }
 
@@ -299,15 +303,16 @@ export function buildCalculatedScoreEntry({
   totalAttrWeight,
   totalStatWeight
 }: BuildCalculatedScoreEntryArgs) {
+  const hasManyMissing = coeffKeys.length > 0 && missingAttrCount / coeffKeys.length >= 0.5;
   const dataCategory = inferDataCategory({
     coeffKeys,
+    hasManyMissing,
     isLow,
     missingAttrCount,
     missingStatCount,
     rangeAttrCount,
     statDetails
   });
-  const hasManyMissing = coeffKeys.length > 0 && missingAttrCount / coeffKeys.length >= 0.3;
   const hasRangeAttrs = rangeAttrCount > 0;
   const hasMissingAttrs = missingAttrCount > 0;
   const hasRangeStats = rangeStatCount > 0;

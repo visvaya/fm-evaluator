@@ -166,9 +166,7 @@ describe('ldcMissing draft history', () => {
 
     it.each(['-5', '1e1'])('puts leagues last when the bulk dialog gets %s', (typed) => {
       const { click, type, close } = renderDialogs(() =>
-        useLdcMissingStore
-          .getState()
-          .openBulkAddDialog([candidate('X'), candidate('Y')], 'Polska', 'Polska')
+        useLdcMissingStore.getState().openBulkAddDialog([candidate('X'), candidate('Y')], 'Polska')
       );
 
       type('input[placeholder="Rank"]', typed);
@@ -207,7 +205,7 @@ describe('ldcMissing draft history', () => {
       root.render(createElement(LdcMissingDialogs));
       useLdcMissingStore
         .getState()
-        .openBulkAddDialog([candidate('Liga A'), candidate('Liga B')], 'Polska', 'Polska');
+        .openBulkAddDialog([candidate('Liga A'), candidate('Liga B')], 'Polska');
     });
 
     act(() => {

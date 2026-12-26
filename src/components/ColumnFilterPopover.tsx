@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { COLUMNS } from '@/config/columns';
 import { useLdcStore } from '@/features/ldc/useLdcStore';
-import { translatePosition, translateValue } from '@/i18n/translate';
+import { translatePosition, translateStoredValue, translateValue } from '@/i18n/translate';
 import { getFilterRuntime } from '@/lib/filterRuntime';
 import { cn } from '@/lib/utils';
 import { store as legacyTableStore } from '@/store/tableStore';
@@ -85,7 +85,10 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
   const filteredValues = uniqueValues.filter((value) => {
     if (listQuery) {
       const normalizedValue = normalizeDiacritics(
-        (isPosition ? translatePosition(value) : translateValue(value, columnId)).toLowerCase()
+        (isPosition
+          ? translatePosition(value)
+          : (translateStoredValue(value) ?? translateValue(value, columnId))
+        ).toLowerCase()
       );
       if (!normalizedValue.includes(normalizeDiacritics(listQuery.toLowerCase()))) {
         return false;
@@ -304,7 +307,9 @@ export function ColumnFilterPopover({ columnId, isOpen, type }: ColumnFilterPopo
                   onChange={() => toggleColumnFilterValue(columnId, value)}
                   className="font-mono accent-black"
                 />
-                {isPosition ? translatePosition(value) : translateValue(value, columnId)}
+                {isPosition
+                  ? translatePosition(value)
+                  : (translateStoredValue(value) ?? translateValue(value, columnId))}
               </label>
             ))}
           </div>
