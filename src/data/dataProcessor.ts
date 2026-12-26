@@ -1,6 +1,6 @@
 ﻿import { t } from '../lib/i18nBridge';
 // Phase 5E: DataProcessor migrated from app/main.js
-import { UniversalParser } from '../parsing/universalParser.js';
+import { universalParser } from '../parsing/universalParser';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
@@ -120,7 +120,7 @@ export class DataProcessor {
     this.schemaRegistry = new (window as any).SchemaRegistry();
     this.smartHeaderMapper = new (window as any).SmartHeaderMapper();
     this.formatInspector = new (window as any).FormatInspector();
-    this.universalParser = new UniversalParser();
+    this.universalParser = universalParser;
 
     // Per-file format contexts
     if (!this.formatContexts) this.formatContexts = new Map();

@@ -26,12 +26,12 @@ import { mergeProcessorData } from '../data/mergeData';
 import { parseNumber } from '../data/parseNumber';
 import { splitRange } from '../data/splitRange';
 
-import { AttributeParser } from './parsers/attributeParser.js';
-import { CurrencyParser } from './parsers/currencyParser.js';
-import { DateParser } from './parsers/dateParser.js';
-import { StatisticParser } from './parsers/statisticParser.js';
-import { WageParser } from './parsers/wageParser.js';
-import { UniversalParser } from './universalParser.js';
+import { parseAttribute } from './parsers/attributeParser';
+import { parseCurrency } from './parsers/currencyParser';
+import { parseDate } from './parsers/dateParser';
+import { parseStatistic } from './parsers/statisticParser';
+import { parseWage } from './parsers/wageParser';
+import { universalParser } from './universalParser';
 
 import type { ColumnSchema } from '../data/mergeStatRows';
 
@@ -156,7 +156,7 @@ function writeMoney({ tenths, unit: [unit, multiplier], wrap }: Amount, format: 
 }
 
 const parseMoney = (raw: string, format: Separators): null | number =>
-  new CurrencyParser().parseCurrency(raw, contextOf(format), { multipliers: MULTIPLIERS });
+  parseCurrency(raw, contextOf(format), { multipliers: MULTIPLIERS });
 
 // Relative, because an amount in billions has no exact decimal places: 1 for the same amount.
 const ratio = (actual: null | number, expected: number) => (actual ?? Number.NaN) / expected;
@@ -166,7 +166,7 @@ describe('number round trips', () => {
     await assertProperty(
       property(cents, locale, (value, format) => {
         const raw = writeNumber(value, 2, format);
-        expect(new StatisticParser().parse(raw, contextOf(format))).toBe(value);
+        expect(parseStatistic(raw, contextOf(format))).toBe(value);
       })
     );
   });
@@ -175,7 +175,7 @@ describe('number round trips', () => {
     await assertProperty(
       property(integer({ max: 1e9, min: 0 }), locale, (value, format) => {
         const raw = writeNumber(value, 0, format);
-        expect(new UniversalParser().parseInt(raw, contextOf(format))).toBe(value);
+        expect(universalParser.parseInt(raw, contextOf(format))).toBe(value);
       })
     );
   });
@@ -249,13 +249,11 @@ describe('money and wage round trips', () => {
 
   it('converts a wage of any period to a year', async () => {
     const periods = constantFrom(['p/w', 52], ['p/m', 12], ['p/a', 1], ['p/tyg', 52], ['tyg.', 52]);
-    const config = {
-      getWageMultiplier: (period: string) => ({ monthly: 12, weekly: 52 })[period] ?? 1
-    };
+    const config = { targetWageFrequency: 'yearly' } as const;
     await assertProperty(
       property(money, periods, locale, (amount, [token, perYear], format) => {
         const { raw, value } = writeMoney(amount, format);
-        const wage = new WageParser().parse(`${raw} ${token}`, contextOf(format), config, {
+        const wage = parseWage(`${raw} ${token}`, contextOf(format), config, {
           multipliers: MULTIPLIERS
         });
         expect(ratio(wage, value * perYear)).toBeCloseTo(1, 9);
@@ -281,7 +279,7 @@ describe('dates, attributes and detected separators', () => {
           ]);
           const written = orders.get(order) ?? [year, month, day];
           const raw = `${written.join(separator)}${suffix}`;
-          expect(new DateParser().parse(raw, { dateFormat: { format: order } })).toBe(iso);
+          expect(parseDate(raw, { dateFormat: { format: order } })).toBe(iso);
         }
       )
     );
@@ -291,8 +289,8 @@ describe('dates, attributes and detected separators', () => {
     const attribute = integer({ max: 20, min: 1 });
     await assertProperty(
       property(attribute, attribute, (low, high) => {
-        expect(new AttributeParser().parse(String(low))).toBe(low);
-        expect(new AttributeParser().parse(`${low}-${high}`)).toBe(Math.round((low + high) / 2));
+        expect(parseAttribute(String(low))).toBe(low);
+        expect(parseAttribute(`${low}-${high}`)).toBe(Math.round((low + high) / 2));
       })
     );
   });

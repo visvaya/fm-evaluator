@@ -4,13 +4,6 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 
-// Load dependencies first
-import './parsers/attributeParser.js';
-import './parsers/currencyParser.js';
-import './parsers/dateParser.js';
-import './parsers/statisticParser.js';
-import './parsers/wageParser.js';
-
 // SchemaRegistry mock (FormatInspector needs it)
 beforeAll(async () => {
   if (!(window as any).SchemaRegistry) {
@@ -19,7 +12,7 @@ beforeAll(async () => {
   }
 });
 
-import { NormalizationConfig } from './normalizationConfig.js';
+import { createNormalizationConfig, wageMultiplier } from './normalizationConfig';
 import './formatInspector.js';
 
 import type { FormatContext } from './parserTypes';
@@ -29,62 +22,28 @@ import type { FormatContext } from './parserTypes';
 // ============================================================================
 
 describe('NormalizationConfig', () => {
-  describe('constructor defaults', () => {
-    it('should default to yearly wage', () => {
-      const config = new NormalizationConfig();
-      expect(config.targetWageFrequency).toBe('yearly');
-    });
+  it('normalises to yearly wages where the settings name no period', () => {
+    expect(createNormalizationConfig().targetWageFrequency).toBe('yearly');
+    expect(createNormalizationConfig({}).targetWageFrequency).toBe('yearly');
   });
 
-  describe('fromSettings', () => {
-    it('should override defaults from settings', () => {
-      const config = NormalizationConfig.fromSettings({
-        targetWageFrequency: 'monthly'
-      });
-      expect(config.targetWageFrequency).toBe('monthly');
-    });
-
-    it('should use defaults when settings is empty', () => {
-      const config = NormalizationConfig.fromSettings({});
-      expect(config.targetWageFrequency).toBe('yearly');
-    });
+  it('keeps the period the settings name', () => {
+    const config = createNormalizationConfig({ targetWageFrequency: 'monthly' });
+    expect(config.targetWageFrequency).toBe('monthly');
   });
 
-  describe('getWageMultiplier', () => {
-    it('should return 1 for same frequency', () => {
-      const config = new NormalizationConfig();
-      config.targetWageFrequency = 'yearly';
-      expect(config.getWageMultiplier('yearly')).toBe(1);
-    });
-
-    it('should convert monthly→yearly (*12)', () => {
-      const config = new NormalizationConfig();
-      config.targetWageFrequency = 'yearly';
-      expect(config.getWageMultiplier('monthly')).toBe(12);
-    });
-
-    it('should convert weekly→yearly (*52)', () => {
-      const config = new NormalizationConfig();
-      config.targetWageFrequency = 'yearly';
-      expect(config.getWageMultiplier('weekly')).toBe(52);
-    });
-
-    it('should convert yearly→monthly (/12)', () => {
-      const config = new NormalizationConfig();
-      config.targetWageFrequency = 'monthly';
-      expect(config.getWageMultiplier('yearly')).toBeCloseTo(1 / 12, 5);
-    });
-
-    it('should convert yearly→weekly (/52)', () => {
-      const config = new NormalizationConfig();
-      config.targetWageFrequency = 'weekly';
-      expect(config.getWageMultiplier('yearly')).toBeCloseTo(1 / 52, 5);
-    });
-
-    it('should handle unknown frequency (default to yearly)', () => {
-      const config = new NormalizationConfig();
-      expect(config.getWageMultiplier('biweekly')).toBe(1);
-    });
+  it.each([
+    { from: 'yearly', to: 'yearly', factor: 1 },
+    { from: 'monthly', to: 'yearly', factor: 12 },
+    { from: 'weekly', to: 'yearly', factor: 52 },
+    { from: 'yearly', to: 'monthly', factor: 1 / 12 },
+    { from: 'weekly', to: 'monthly', factor: 52 / 12 },
+    { from: 'monthly', to: 'monthly', factor: 1 },
+    { from: 'yearly', to: 'weekly', factor: 1 / 52 },
+    { from: 'monthly', to: 'weekly', factor: 12 / 52 },
+    { from: 'weekly', to: 'weekly', factor: 1 }
+  ] as const)('converts a $from wage into a $to one', ({ from, to, factor }) => {
+    expect(wageMultiplier({ targetWageFrequency: to }, from)).toBeCloseTo(factor, 10);
   });
 });
 

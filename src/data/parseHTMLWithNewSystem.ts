@@ -1,8 +1,8 @@
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
 import { t } from '../lib/i18nBridge';
-import { NormalizationConfig } from '../parsing/normalizationConfig.js';
-import { WageParser } from '../parsing/parsers/wageParser.js';
+import { createNormalizationConfig } from '../parsing/normalizationConfig';
+import { parseWageRange } from '../parsing/parsers/wageParser';
 import { compareCodeUnits } from '../utils/compareCodeUnits';
 
 import { calculateMissingColumns } from './calculateMissingColumns';
@@ -18,9 +18,8 @@ import { readImportedRows, type CutCellCount } from './importedCellText';
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
-import type { FormatContext } from '../parsing/parserTypes';
-
-const wageParser = new WageParser();
+import type { FormatContext, NormalizationConfig } from '../parsing/parserTypes';
+import type { LanguageConfig } from '../schema/contracts';
 
 export interface ParseSchemaRegistry {
   get: (schemaId: unknown) => { type?: unknown } | undefined;
@@ -111,7 +110,7 @@ export async function parseHTMLWithNewSystemData(
 
   updateProgress('mapping', { stage: 'loading_config' });
   console.log(`[DataProcessor] Loading language config for: ${detectedLanguage}`);
-  let languageConfig: any;
+  let languageConfig: LanguageConfig;
   try {
     languageConfig = await languageConfigLoader.loadLanguageConfig(detectedLanguage);
     console.log(`[DataProcessor] Language config loaded successfully`);
@@ -334,7 +333,8 @@ export async function parseHTMLWithNewSystemData(
     rows: tableRows.slice(1)
   });
 
-  let formatContext: any = null;
+  // The detected format, with the settings the user corrected
+  let formatContext: (FormatSettings & Partial<Omit<FormatContext, 'dateFormat'>>) | null = null;
   let normalizationConfig: NormalizationConfig | null = null;
   let skipFormatModal = false;
 
@@ -366,7 +366,7 @@ export async function parseHTMLWithNewSystemData(
   if (sessionState.bulkFormatSettings) {
     console.log('[DataProcessor] Using bulk format settings');
     formatContext = applyFormatCorrections(detected, sessionState.bulkFormatSettings);
-    normalizationConfig = NormalizationConfig.fromSettings(sessionState.bulkFormatSettings);
+    normalizationConfig = createNormalizationConfig(sessionState.bulkFormatSettings);
   } else {
     formatContext = detected;
     console.log(
@@ -384,7 +384,7 @@ export async function parseHTMLWithNewSystemData(
           // Only the user's corrections: an entry with every format of one file is ignored.
           if (settings.formatCorrections) {
             formatContext = applyFormatCorrections(detected, settings.formatCorrections);
-            normalizationConfig = NormalizationConfig.fromSettings(settings.formatCorrections);
+            normalizationConfig = createNormalizationConfig(settings.formatCorrections);
             skipFormatModal = true;
             console.log(
               `[DataProcessor] Using saved format settings for structure hash ${structureHash} (confidence < 0.9)`
@@ -469,7 +469,7 @@ export async function parseHTMLWithNewSystemData(
         }
 
         formatContext = { ...formatContext, ...userChoices };
-        normalizationConfig = NormalizationConfig.fromSettings(userChoices);
+        normalizationConfig = createNormalizationConfig(userChoices);
 
         const hashForSave = computeStructureHash(headers);
         const settingsToSave = {
@@ -482,11 +482,11 @@ export async function parseHTMLWithNewSystemData(
       } else {
         // Only the optional dialog has "Skip", which keeps the detected formats.
         console.log('[DataProcessor] Optional modal skipped - using detected formats');
-        normalizationConfig = new NormalizationConfig();
+        normalizationConfig = createNormalizationConfig();
       }
     } else {
       if (!normalizationConfig) {
-        normalizationConfig = new NormalizationConfig();
+        normalizationConfig = createNormalizationConfig();
       }
     }
   }
@@ -509,7 +509,7 @@ export async function parseHTMLWithNewSystemData(
     const schemaInfo = schemaRegistry.get(schemaId);
     if (!schemaInfo) continue;
 
-    const columnValues = fileData.map((row: any) => {
+    const columnValues = fileData.map((row) => {
       const val = row[colIdx];
       return val !== undefined && val !== null ? val : '';
     });
@@ -530,7 +530,11 @@ export async function parseHTMLWithNewSystemData(
             '[DataProcessor] WorkerParser not found, falling back to synchronous parser'
           );
           results = columnValues.map((v: any) =>
-            universalParser.parse(v, schemaInfo, formatContext, normalizationConfig, languageConfig)
+            universalParser.parse(v, schemaInfo, {
+              formatContext,
+              languageConfig,
+              normalizationConfig
+            })
           );
         }
         parsedColumns.set(schemaId, results);
@@ -607,7 +611,7 @@ export async function parseHTMLWithNewSystemData(
       const wagePeriod = schema?.supportsFrequency ? normalizationConfig : null;
       const bounds =
         schemaType === 'currency'
-          ? wageParser.parseRangeBounds(rawValue, formatContext, wagePeriod, languageConfig)
+          ? parseWageRange(rawValue, formatContext, wagePeriod, languageConfig)
           : null;
       if (bounds) {
         obj[`${schemaId}_low`] = bounds.low;

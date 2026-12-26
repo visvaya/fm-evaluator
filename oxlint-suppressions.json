@@ -1664,22 +1664,22 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 31
+      "count": 28
     },
     "typescript/no-unsafe-argument": {
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 34
+      "count": 31
     },
     "typescript/no-unsafe-call": {
       "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 45
+      "count": 36
     },
     "typescript/no-unsafe-return": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 10
@@ -2934,85 +2934,14 @@
       "count": 1
     }
   },
-  "src/parsing/normalizationConfig.js": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/attributeParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 2
-    }
-  },
-  "src/parsing/parsers/currencyParser.js": {
-    "complexity": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "regexp/no-unused-capturing-group": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-assignments": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/dateParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    }
-  },
   "src/parsing/parsers/parsers.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 10
-    },
-    "typescript/no-unsafe-call": {
-      "count": 90
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 90
-    },
     "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/statisticParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/wageParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
-  "src/parsing/universalParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "no-fallthrough": {
       "count": 1
     }
   },
   "src/parsing/workerParser.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "no-await-in-loop": {
       "count": 1
@@ -4335,15 +4264,7 @@
     }
   },
   "src/workers/parser.worker.test.ts": {
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
     "unicorn/consistent-function-scoping": {
-      "count": 1
-    }
-  },
-  "src/workers/parser.worker.ts": {
-    "max-params": {
       "count": 1
     }
   },

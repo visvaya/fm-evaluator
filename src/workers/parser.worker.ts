@@ -5,43 +5,18 @@
  */
 import { expose } from 'comlink';
 
-import { NormalizationConfig as NormalizationConfigClass } from '../parsing/normalizationConfig.js';
-import { UniversalParser } from '../parsing/universalParser.js';
+import { universalParser, type ParseContext } from '../parsing/universalParser';
 
 import type {
   BatchParseRequest,
   BatchParseResult,
-  FormatContext,
-  LanguageConfig,
-  NormalizationConfig,
   ParseResult,
   SchemaInfo
 } from '../parsing/parserTypes';
 
-const parser = new UniversalParser();
-
-/**
- * postMessage drops class methods, so the config arrives as plain data and is
- * rebuilt here. null and undefined both mean "no config": WageParser then
- * leaves wages unnormalised, as on the main thread.
- */
-function toNormalizationConfig(
-  plain: NormalizationConfig | null | undefined
-): NormalizationConfigClass | null {
-  return plain ? NormalizationConfigClass.fromSettings(plain) : null;
-}
-
-function parseOne(
-  value: string,
-  schemaInfo: SchemaInfo,
-  formatContext: Partial<FormatContext>,
-  normalizationConfig: NormalizationConfigClass | null,
-  languageConfig: LanguageConfig
-): ParseResult {
+function parseOne(value: string, schemaInfo: SchemaInfo, context: ParseContext): ParseResult {
   try {
-    return {
-      value: parser.parse(value, schemaInfo, formatContext, normalizationConfig, languageConfig)
-    };
+    return { value: universalParser.parse(value, schemaInfo, context) };
   } catch (error) {
     return { error: String(error), value: null };
   }
@@ -50,12 +25,12 @@ function parseOne(
 const parserApi = {
   parseBatch(request: BatchParseRequest): BatchParseResult {
     const start = performance.now();
-    const { formatContext } = request;
-    const languageConfig = request.languageConfig ?? {};
-    const normalizationConfig = toNormalizationConfig(request.normalizationConfig);
-    const results = request.values.map((value) =>
-      parseOne(value, request.schemaInfo, formatContext, normalizationConfig, languageConfig)
-    );
+    const context = {
+      formatContext: request.formatContext,
+      languageConfig: request.languageConfig ?? {},
+      normalizationConfig: request.normalizationConfig ?? null
+    };
+    const results = request.values.map((value) => parseOne(value, request.schemaInfo, context));
 
     return {
       duration: performance.now() - start,

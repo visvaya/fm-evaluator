@@ -10,7 +10,7 @@ import * as z from 'zod';
 
 import { parseNumber } from '../data/parseNumber';
 
-import { CurrencyParser } from './parsers/currencyParser.js';
+import { parseCurrency } from './parsers/currencyParser';
 
 import '../schema/schemaRegistry.js';
 
@@ -70,8 +70,7 @@ const registry = { get: () => ({ type: 'currency' }) };
 const written = (number: string, word: string): string[] =>
   ['', ' '].flatMap((space) => AFTER.map((after) => `${number}${space}${word}${after}`));
 
-const money = (cell: string, config?: object): null | number =>
-  new CurrencyParser().parseCurrency(cell, FORMAT, config);
+const money = (cell: string, config?: object): null | number => parseCurrency(cell, FORMAT, config);
 
 const thousandSeparatorOf = (cell: string) => {
   const FormatInspector = z

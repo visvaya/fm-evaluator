@@ -4,7 +4,7 @@
  */
 import { getParserBridge } from '../workerBridge/parserBridge';
 
-import { UniversalParser } from './universalParser.js';
+import { universalParser } from './universalParser';
 
 import type {
   BatchParseRequest,
@@ -16,7 +16,6 @@ import type {
 
 const BATCH_SIZE = 500;
 
-let legacyParser: null | UniversalParser = null;
 let workerAvailable: boolean | null = null;
 
 export async function parseBatch(
@@ -51,7 +50,7 @@ export async function parseBatch(
   }
 
   return values.map((v) =>
-    parseMainThread(v, schemaInfo, formatContext, normalizationConfig, languageConfig)
+    universalParser.parse(v, schemaInfo, { formatContext, languageConfig, normalizationConfig })
   );
 }
 
@@ -67,27 +66,6 @@ async function checkWorkerAvailable(): Promise<boolean> {
   }
 
   return workerAvailable;
-}
-
-function getLegacyParser(): UniversalParser {
-  legacyParser ??= new UniversalParser();
-  return legacyParser;
-}
-
-function parseMainThread(
-  value: string,
-  schemaInfo: SchemaInfo,
-  formatContext: Partial<FormatContext>,
-  normalizationConfig: NormalizationConfig | null,
-  languageConfig: LanguageConfig
-): unknown {
-  return getLegacyParser().parse(
-    value,
-    schemaInfo,
-    formatContext,
-    normalizationConfig,
-    languageConfig
-  );
 }
 
 // The legacy import code reads the parser from window
