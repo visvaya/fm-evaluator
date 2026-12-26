@@ -58,6 +58,7 @@ Also true today:
 | Legacy bridge reduction | `docs/workflows/extract-module.md` | `docs/ui/code.md`, `goldens/README.md` | Procedure for replacing one `window.*` bridge at a time |
 | League difficulty coefficient (LDC) | `docs/domain/ldc.md` | `src/computing/ldcStatApplication.ts` | Domain contract for every LDC change |
 | Player scoring | `docs/domain/scoring.md` | `src/data/scoring.spec.test.ts` | Rules of scores and gaps, tested examples |
+| Merging files | `docs/domain/merging.md` | `src/data/merging.spec.test.ts` | Which file wins, totals and rates, tested examples |
 | Quality and enforcement | `docs/quality-and-guardrails.md` | `.oxlintrc.json`, `.github/workflows/ci.yml` | Testing, linting, verification, enforcement map |
 | Localization | `docs/language.md` | `src/i18n`, `public/i18n/messages`, `public/config/languages` | UI language, file-language configs, completeness policy |
 | Security and self-hosting | `docs/adr/001-runtime-isolation-and-self-hosting.md`, `docs/adr/004-csp-sri-and-local-assets.md` | `security_headers.json` | Hard constraints |
@@ -73,6 +74,7 @@ Also true today:
 - `docs/ui/react-functional-parity-matrix.md`: React parity checklist for legacy features.
 - `docs/domain/ldc.md`: league difficulty coefficient contract.
 - `docs/domain/scoring.md`: scoring rules with worked examples.
+- `docs/domain/merging.md`: merging rules with worked examples.
 - `docs/workflows/extract-module.md`: procedure for extracting a legacy module.
 - `docs/quality-and-guardrails.md`: quality policy and enforcement mapping.
 - `docs/language.md`: localization ownership and gaps.
