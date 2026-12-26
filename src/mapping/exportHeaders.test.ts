@@ -81,3 +81,41 @@ describe('header mapping across export languages', () => {
     expect(mismatches).toEqual([]);
   });
 });
+
+const extraColumns = (headers: string[]) => mapRow(['UID', 'Name', 'Club', ...headers]).slice(3);
+
+describe('headers the config does not list', () => {
+  // Each differs from a listed header by a few characters and holds something else.
+  it.each(['Int/90', 'Cr C/90', 'Sprint/90', 'Pens %', 'Shots Outside Box'])(
+    'leaves %s unmapped instead of guessing a column',
+    (header) => {
+      expect(extraColumns([header])).toEqual([null]);
+    }
+  );
+
+  it('matches a header that differs only in case, spaces and dots', () => {
+    expect(extraColumns(['transfer value', 'Sec Position'])).toEqual([
+      'basic_transfer_value',
+      'basic_sec_position'
+    ]);
+  });
+});
+
+describe('native English columns', () => {
+  it.each(['UK', 'US'])('maps "Preferred Foot" in the %s configuration', (variant) => {
+    // "Salary" and "DOB" mark the American export.
+    const markers = variant === 'US' ? ['Salary', 'DOB'] : ['Wage', 'DoB'];
+    expect(extraColumns([...markers, 'Preferred Foot']).at(-1)).toBe('basic_preferred_foot');
+  });
+
+  // No field holds a per-90 value or a percentage of these; the raw count stays the source.
+  it('leaves a derived column unmapped beside its raw count', () => {
+    expect(extraColumns(['Pas A', 'Ps A/90', 'xG', 'xG/90', 'Pas %'])).toEqual([
+      'statistic_passes_attempted',
+      null,
+      'statistic_xg',
+      null,
+      null
+    ]);
+  });
+});
