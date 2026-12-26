@@ -731,6 +731,9 @@
     "jsx-a11y/prefer-tag-over-role": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 4
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -778,6 +781,9 @@
     },
     "i18next/no-literal-string": {
       "count": 37
+    },
+    "language/no-polish-text": {
+      "count": 8
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -865,11 +871,17 @@
     },
     "jsx-a11y/label-has-associated-control": {
       "count": 7
+    },
+    "language/no-polish-text": {
+      "count": 22
     }
   },
   "src/components/SettingsShell.tsx": {
     "i18next/no-literal-string": {
       "count": 18
+    },
+    "language/no-polish-text": {
+      "count": 2
     },
     "react/set-state-in-effect": {
       "count": 1
@@ -981,6 +993,9 @@
     "complexity": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 7
+    },
     "typescript/no-explicit-any": {
       "count": 1
     }
@@ -1017,6 +1032,9 @@
     }
   },
   "src/config/columns.ts": {
+    "language/no-polish-text": {
+      "count": 6
+    },
     "no-underscore-dangle": {
       "count": 1
     },
@@ -1033,6 +1051,11 @@
   "src/config/constants.test.ts": {
     "vitest/no-conditional-expect": {
       "count": 2
+    }
+  },
+  "src/config/constants.ts": {
+    "language/no-polish-text": {
+      "count": 34
     }
   },
   "src/config/featureFlags.test.ts": {
@@ -1186,6 +1209,9 @@
     "complexity": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 4
+    },
     "typescript/no-explicit-any": {
       "count": 13
     },
@@ -1216,6 +1242,11 @@
     },
     "typescript/no-unsafe-assignment": {
       "count": 4
+    }
+  },
+  "src/data/cleanValue.ts": {
+    "language/no-polish-text": {
+      "count": 2
     }
   },
   "src/data/computeAttributeScore.test.ts": {
@@ -1278,6 +1309,9 @@
   "src/data/dataProcessor.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 2
     },
     "max-classes-per-file": {
       "count": 1
@@ -1465,6 +1499,9 @@
     "complexity": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 6
+    },
     "no-restricted-globals": {
       "count": 7
     },
@@ -1494,6 +1531,11 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 5
+    }
+  },
+  "src/data/importErrors.ts": {
+    "language/no-polish-text": {
+      "count": 1
     }
   },
   "src/data/importPipeline.golden.test.ts": {
@@ -1531,6 +1573,9 @@
     }
   },
   "src/data/importRuntime.ts": {
+    "language/no-polish-text": {
+      "count": 6
+    },
     "max-params": {
       "count": 1
     },
@@ -1564,6 +1609,9 @@
   "src/data/mergeData.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 4
     },
     "typescript/no-explicit-any": {
       "count": 14
@@ -1616,6 +1664,9 @@
   "src/data/parseHTMLWithNewSystem.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 4
     },
     "max-depth": {
       "count": 1
@@ -1730,6 +1781,9 @@
     }
   },
   "src/data/scorePostProcessing.ts": {
+    "language/no-polish-text": {
+      "count": 6
+    },
     "typescript/no-explicit-any": {
       "count": 17
     },
@@ -1808,6 +1862,9 @@
     "fp/no-mutation": {
       "count": 20
     },
+    "language/no-polish-text": {
+      "count": 23
+    },
     "no-console": {
       "count": 3
     },
@@ -1860,6 +1917,9 @@
   "src/features/ldc/LdcLeaguesBulkActions.tsx": {
     "i18next/no-literal-string": {
       "count": 5
+    },
+    "language/no-polish-text": {
+      "count": 5
     }
   },
   "src/features/ldc/LdcLeaguesSection.tsx": {
@@ -1868,6 +1928,9 @@
     },
     "fp/no-let": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 14
     },
     "react/incompatible-library": {
       "count": 1
@@ -1880,6 +1943,9 @@
     "jsx-a11y/control-has-associated-label": {
       "count": 7
     },
+    "language/no-polish-text": {
+      "count": 10
+    },
     "max-params": {
       "count": 1
     }
@@ -1888,6 +1954,9 @@
     "i18next/no-literal-string": {
       "count": 9
     },
+    "language/no-polish-text": {
+      "count": 2
+    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -1895,6 +1964,9 @@
   "src/features/ldc/LdcMappingFilters.tsx": {
     "i18next/no-literal-string": {
       "count": 6
+    },
+    "language/no-polish-text": {
+      "count": 4
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -1906,6 +1978,9 @@
     },
     "jsx-a11y/control-has-associated-label": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 7
     },
     "react/no-deriving-state-in-effects": {
       "count": 1
@@ -1927,6 +2002,9 @@
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 15
+    },
     "max-nested-callbacks": {
       "count": 1
     },
@@ -1943,6 +2021,9 @@
     },
     "jsx-a11y/no-autofocus": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 8
     }
   },
   "src/features/ldc/LdcMissingPanel.test.tsx": {
@@ -1959,6 +2040,9 @@
     },
     "jsx-a11y/label-has-associated-control": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 31
     },
     "react/set-state-in-effect": {
       "count": 1
@@ -2000,6 +2084,9 @@
     "jsx-a11y/prefer-tag-over-role": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 26
+    },
     "react/exhaustive-effect-dependencies": {
       "count": 1
     },
@@ -2010,6 +2097,9 @@
   "src/features/ldc/LdcProblemsPanel.tsx": {
     "i18next/no-literal-string": {
       "count": 8
+    },
+    "language/no-polish-text": {
+      "count": 10
     },
     "react/set-state-in-effect": {
       "count": 1
@@ -2054,6 +2144,9 @@
   "src/features/ldc/missingLeaguesModel.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 9
     },
     "max-depth": {
       "count": 2
@@ -2171,6 +2264,11 @@
   "src/features/playerDetails/warningsModel.test.ts": {
     "typescript/no-unsafe-type-assertion": {
       "count": 1
+    }
+  },
+  "src/features/playerDetails/warningsModel.ts": {
+    "language/no-polish-text": {
+      "count": 3
     }
   },
   "src/features/runtime/parserRuntime.test.ts": {
@@ -2296,6 +2394,9 @@
     }
   },
   "src/hooks/useDataBoundary.ts": {
+    "language/no-polish-text": {
+      "count": 1
+    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -2371,6 +2472,9 @@
     }
   },
   "src/i18n/translate.ts": {
+    "language/no-polish-text": {
+      "count": 4
+    },
     "unicorn/no-negated-condition": {
       "count": 1
     }
@@ -2488,6 +2592,11 @@
   },
   "src/lib/importStatusDom.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/importedRows.ts": {
+    "language/no-polish-text": {
       "count": 1
     }
   },
@@ -2694,6 +2803,9 @@
     "complexity": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 1
+    },
     "max-classes-per-file": {
       "count": 1
     },
@@ -2714,6 +2826,9 @@
     }
   },
   "src/ocr/ocrImageProcessing.ts": {
+    "language/no-polish-text": {
+      "count": 1
+    },
     "no-useless-assignment": {
       "count": 1
     },
@@ -2730,6 +2845,9 @@
   "src/ocr/ocrMatching.ts": {
     "complexity": {
       "count": 2
+    },
+    "language/no-polish-text": {
+      "count": 9
     },
     "max-depth": {
       "count": 1
@@ -2762,6 +2880,9 @@
   "src/ocr/ocrParsing.ts": {
     "complexity": {
       "count": 2
+    },
+    "language/no-polish-text": {
+      "count": 6
     },
     "regexp/no-obscure-range": {
       "count": 1
@@ -2806,6 +2927,9 @@
     }
   },
   "src/ocr/ocrWorkerPool.ts": {
+    "language/no-polish-text": {
+      "count": 1
+    },
     "promise/always-return": {
       "count": 1
     },
@@ -2982,6 +3106,9 @@
     }
   },
   "src/processing/utils.ts": {
+    "language/no-polish-text": {
+      "count": 2
+    },
     "regexp/no-dupe-disjunctions": {
       "count": 6
     },
@@ -3013,6 +3140,9 @@
   "src/runtime.ts": {
     "import/no-named-as-default-member": {
       "count": 2
+    },
+    "language/no-polish-text": {
+      "count": 1
     },
     "no-console": {
       "count": 4
@@ -3154,6 +3284,9 @@
     "import/no-named-as-default": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 1
+    },
     "max-classes-per-file": {
       "count": 1
     },
@@ -3166,9 +3299,6 @@
     "typescript/no-redundant-type-constituents": {
       "count": 4
     },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
     "typescript/no-unsafe-assignment": {
       "count": 5
     },
@@ -3176,30 +3306,24 @@
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "unicorn/no-array-reverse": {
-      "count": 1
     }
   },
   "src/storage/migrations.ts": {
     "no-await-in-loop": {
       "count": 2
     },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
     "typescript/no-unsafe-assignment": {
-      "count": 6
+      "count": 2
     },
     "typescript/no-unsafe-member-access": {
       "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 4
+      "count": 2
     },
     "unicorn/no-array-reverse": {
       "count": 1
@@ -3297,11 +3421,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3
-    }
-  },
-  "src/types/ambient.d.ts": {
-    "typescript/no-explicit-any": {
-      "count": 9
     }
   },
   "src/types/global.d.ts": {
@@ -3465,6 +3584,9 @@
     }
   },
   "src/ui/fileStackCards.ts": {
+    "language/no-polish-text": {
+      "count": 7
+    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -3493,6 +3615,9 @@
     }
   },
   "src/ui/fileStackUi.ts": {
+    "language/no-polish-text": {
+      "count": 1
+    },
     "no-empty-function": {
       "count": 1
     }
@@ -3541,6 +3666,9 @@
     }
   },
   "src/ui/filterLegacyDom.ts": {
+    "language/no-polish-text": {
+      "count": 4
+    },
     "typescript/no-explicit-any": {
       "count": 2
     },
@@ -3578,6 +3706,9 @@
     }
   },
   "src/ui/filters.ts": {
+    "language/no-polish-text": {
+      "count": 6
+    },
     "typescript/no-deprecated": {
       "count": 1
     },
@@ -3620,6 +3751,9 @@
   "src/ui/formatVerificationModal.js": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 15
     },
     "max-classes-per-file": {
       "count": 1
@@ -3671,6 +3805,9 @@
     "complexity": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 9
+    },
     "max-classes-per-file": {
       "count": 1
     },
@@ -3711,6 +3848,9 @@
     }
   },
   "src/ui/healthCheck.ts": {
+    "language/no-polish-text": {
+      "count": 35
+    },
     "no-console": {
       "count": 1
     },
@@ -3742,6 +3882,9 @@
   "src/ui/languageModal.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 4
     },
     "typescript/no-explicit-any": {
       "count": 3
@@ -3934,6 +4077,9 @@
     }
   },
   "src/ui/possessionCropper.ts": {
+    "language/no-polish-text": {
+      "count": 7
+    },
     "no-empty-function": {
       "count": 1
     },
@@ -3973,6 +4119,9 @@
   "src/ui/possessionModal.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 7
     },
     "sonarjs/max-lines-per-function": {
       "count": 1
@@ -4028,6 +4177,9 @@
   "src/ui/possessionOCRDisplay.ts": {
     "complexity": {
       "count": 1
+    },
+    "language/no-polish-text": {
+      "count": 4
     },
     "no-underscore-dangle": {
       "count": 3
@@ -4089,6 +4241,9 @@
   "src/ui/possessionOCRPipeline.ts": {
     "complexity": {
       "count": 2
+    },
+    "language/no-polish-text": {
+      "count": 16
     },
     "no-await-in-loop": {
       "count": 2
@@ -4159,6 +4314,9 @@
     "complexity": {
       "count": 1
     },
+    "language/no-polish-text": {
+      "count": 25
+    },
     "max-params": {
       "count": 2
     },
@@ -4202,6 +4360,9 @@
     }
   },
   "src/ui/tableOrchestrator.ts": {
+    "language/no-polish-text": {
+      "count": 2
+    },
     "typescript/no-explicit-any": {
       "count": 14
     },

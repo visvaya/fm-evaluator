@@ -444,7 +444,7 @@ export function requestSwHealth() {
 
 export async function refreshBackupList() {
   try {
-    const backups = await listDbBackups(5);
+    const backups = await listDbBackups();
     setBackups(backups, null);
   } catch (error) {
     setBackups([], `Nie udało się wczytać backupów: ${error}`);
@@ -464,6 +464,7 @@ export async function restoreBackup(record: BackupRecord) {
     window.location.reload();
   } catch (error) {
     appendDiagnosticsLog(`Przywrócenie backupu nie powiodło się: ${error}`);
+    window.alert(t('restore_backup_failed', 'ui', { error: String(error) }));
   }
 }
 
@@ -522,6 +523,12 @@ function setupDbEventSubscription() {
   }
   unsubscribeDbEvents = subscribeToDbEvents((payload) => {
     if (!payload?.event) return;
+    if (payload.fromOtherTab && payload.event === 'backup.restored') {
+      // The state in memory is older than the restored rows and the next save would write it back.
+      window.alert(t('restored_in_other_tab'));
+      window.location.reload();
+      return;
+    }
     if (payload.event.startsWith('backup.')) {
       void refreshBackupList();
     }
