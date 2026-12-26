@@ -16,7 +16,8 @@ export async function serveBuild(outDir: string = DIST) {
     build: { outDir },
     configFile: path.join(ROOT, 'vite.config.ts'),
     logLevel: 'warn',
-    preview: { host: 'localhost', port: 5310 },
+    // Any free port: a spec that closes its server must not reach the one of a parallel worker.
+    preview: { host: 'localhost', port: 0 },
     root: ROOT
   });
   const url = server.resolvedUrls?.local[0];

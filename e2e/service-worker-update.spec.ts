@@ -1,6 +1,7 @@
 // The update path of the service worker. It serves a copy of dist/, so that a second release
 // can be published while a page is open.
-import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { expect, type Page, test } from '@playwright/test';
@@ -41,7 +42,8 @@ const hasWaitingWorker = (page: Page) =>
   page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
 
 test('an update waits for the user, reloads once and can be rolled back', async ({ page }) => {
-  const site = test.info().outputPath('site');
+  // Outside the test output, which CI scans and uploads.
+  const site = mkdtempSync(path.join(tmpdir(), 'fm-site-'));
   cpSync(DIST, site, { recursive: true });
   const server = await serveBuild(site);
   const release = page.locator('meta[name="e2e-release"]');
@@ -89,5 +91,6 @@ test('an update waits for the user, reloads once and can be rolled back', async 
     await expect(release).toHaveCount(0);
   } finally {
     await server.close();
+    rmSync(site, { force: true, recursive: true });
   }
 });

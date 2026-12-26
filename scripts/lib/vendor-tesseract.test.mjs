@@ -18,6 +18,13 @@ const TRAINEDDATA_SHA256 = {
   'langs/por.traineddata': 'c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb'
 };
 
+const EXPECTED = [
+  'tesseract-core.wasm',
+  'tesseract-core.wasm.js',
+  'tesseract.min.js',
+  'worker.min.js'
+];
+
 const vendored = readdirSync(VENDOR, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => path.relative(VENDOR, path.join(entry.parentPath, entry.name)))
@@ -26,6 +33,10 @@ const vendored = readdirSync(VENDOR, { recursive: true, withFileTypes: true })
 const copies = vendored.filter((file) => !file.endsWith('.txt') && !file.endsWith('.traineddata'));
 
 describe('public/vendor/tesseract', () => {
+  it('holds every file the app loads', () => {
+    expect(copies.toSorted()).toEqual(EXPECTED);
+  });
+
   it.each(copies)('%s is the file the installed package ships', (file) => {
     const source = PACKAGE_DIRECTORIES.map((directory) => path.join(ROOT, directory, file)).find(
       (candidate) => existsSync(candidate)
