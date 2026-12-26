@@ -113,7 +113,12 @@ const money = record<Amount>({
     (amount) => `${POUND}${amount}`,
     (amount) => `${amount} ${EURO}`,
     (amount) => `${amount}${NBSP}zł`,
-    (amount) => `${amount}kr`
+    (amount) => `${amount}kr`,
+    (amount) => `${amount} kr`,
+    (amount) => `${amount} CHF`,
+    (amount) => `${amount} K\u010D`,
+    (amount) => `${amount} lei`,
+    (amount) => `R$ ${amount}`
   )
 });
 
@@ -186,6 +191,16 @@ describe('money and wage round trips', () => {
       property(money, locale, (amount, format) => {
         const { raw, value } = writeMoney(amount, format);
         expect(parseMoney(raw, format)).toBeCloseTo(value, 4);
+      })
+    );
+  });
+
+  it('reads the same amount without a format context', async () => {
+    await assertProperty(
+      property(money, locale, (amount, format) => {
+        // Grouping does not matter here: the amounts stay below a thousand.
+        const { raw, value } = writeMoney(amount, format);
+        expect(parseNumber(raw)).toBeCloseTo(value, 4);
       })
     );
   });

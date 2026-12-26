@@ -1,24 +1,29 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 
+// A dot that closes an abbreviation ("tys.", "kr.") belongs to the word, not to the number.
+const ABBREVIATION_DOT = /(?<=\p{L})\./gu;
+// Currencies written in letters, which may follow a suffix without a space ("250Mkr").
+const LETTER_CURRENCY = /zł|kr|kč|chf|lei|r\$/giu;
+// A suffix is a word of its own right after the number, never the start of another word.
+const MILLIONS = /\d\s*(?:mln|mil|m)(?!\p{L})/iu;
+// Read in the text as written: stripUnitWords joins "mln" to the word after it ("1,5MPLN").
+const WRITTEN_MILLIONS = /\d\s*mln(?!\p{L})/iu;
+const THOUSANDS = /\d\s*(?:tys|k)(?!\p{L})/iu;
+
+function suffixMultiplier(written: string, stripped: string): number {
+  const words = stripped.replaceAll(LETTER_CURRENCY, ' ');
+  if (WRITTEN_MILLIONS.test(written) || MILLIONS.test(words)) return 1_000_000;
+  return THOUSANDS.test(words) ? 1000 : 1;
+}
+
 export function parseNumber(str: unknown): null | number {
   if (!str) return null;
   let s = String(str).trim();
   if (s === '' || s === '-') return null;
 
-  s = stripUnitWords(s);
-
-  let multiplier = 1;
-
-  const hasM = /M|mil|mln/i.test(s);
-  const hasK = /K|tys/i.test(s);
-
-  if (hasM) {
-    multiplier = 1_000_000;
-    s = s.replaceAll(/M|mil|mln/gi, '');
-  } else if (hasK) {
-    multiplier = 1000;
-    s = s.replaceAll(/K|tys/gi, '');
-  }
+  const stripped = stripUnitWords(s).replaceAll(ABBREVIATION_DOT, '');
+  const multiplier = suffixMultiplier(s, stripped);
+  s = stripped;
 
   let clean = s.replaceAll(/[^\d,.-]/g, '').trim();
   if (clean === '' || clean === '-') return null;

@@ -1676,9 +1676,6 @@
     "complexity": {
       "count": 1
     },
-    "regexp/no-dupe-disjunctions": {
-      "count": 4
-    },
     "typescript/no-base-to-string": {
       "count": 1
     }

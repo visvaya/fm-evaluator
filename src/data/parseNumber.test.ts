@@ -52,6 +52,22 @@ describe('parseNumber', () => {
     expect(parseNumber('-')).toBeNull();
   });
 
+  it.each([
+    ['250 kr', 250],
+    ['1.234 kr.', 1.234],
+    ['250 K\u010D', 250],
+    ['250 DKK', 250],
+    ['12 MXN', 12],
+    ['250Kkr', 250_000],
+    ['1,5 mln kr', 1_500_000],
+    ['1,5 mln PLN', 1_500_000],
+    ['1,5Mz\u0142', 1_500_000],
+    ['1,5 tys. z\u0142', 1500],
+    ['1,6 tys.', 1600]
+  ])('takes a suffix in %s only when it is a word of its own', (text, value) => {
+    expect(parseNumber(text)).toBe(value);
+  });
+
   it('strips unit words like the former patterns on seeded random strings', () => {
     const texts = seededStrings({ alphabet: ALPHABET, count: 30_000, maxLength: 24, seed: 7 });
     const mismatches = texts.filter((text) => stripUnitWords(text) !== oldStripUnitWords(text));
