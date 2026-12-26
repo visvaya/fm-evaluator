@@ -24,9 +24,7 @@ describe('findUnreferencedPublicFiles', () => {
   });
 
   it('accepts a licence text, which only people read', () => {
-    expect(
-      findUnreferencedPublicFiles(['vendor/a/LICENSE.txt', 'vendor/fonts/Inter-LICENSE.txt'], [])
-    ).toEqual([]);
+    expect(findUnreferencedPublicFiles(['vendor/cropper/LICENSE.txt'], [])).toEqual([]);
   });
 
   it('does not count a file name inside a longer name as a reference', () => {
