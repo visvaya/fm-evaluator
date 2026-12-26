@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
+import { flexRender } from '@tanstack/react-table';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { useTableStore } from '@/store/useTableStore';
+
+import { loadCatalogs } from '../test/loadCatalogs';
 
 import { usePlayerTable } from './usePlayerTable';
 
@@ -56,5 +60,32 @@ describe('usePlayerTable', () => {
     act(() => root.render(createElement(Probe)));
     expect(latest?.filteredRows).toHaveLength(2);
     expect(latest?.pageCount).toBe(3);
+  });
+
+  it('shows stored Polish values in the interface language', async () => {
+    await loadCatalogs();
+    const player = {
+      dataCategory: 'Brak/mało atrybutów',
+      foot: 'Prawa',
+      name: 'P',
+      statScore: 0,
+      suggestion: 'Kup',
+      totalScore: 0,
+      uid: '1'
+    };
+    useTableStore.setState({ analysisReady: true, data: [player], filteredData: [player] });
+
+    act(() => root.render(createElement(Probe)));
+    const cells = latest?.table
+      .getRowModel()
+      .rows[0]?.getVisibleCells()
+      .map((cell) =>
+        renderToStaticMarkup(flexRender(cell.column.columnDef.cell, cell.getContext()))
+      )
+      .join(' ');
+
+    expect(cells).toContain('>Buy<');
+    expect(cells).toContain('>Missing or few attributes<');
+    expect(cells).toContain('>Right<');
   });
 });

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadLeagueMappings } from '@/computing/ldcMappings';
 import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 import { LdcMissingDialogs } from '@/features/ldc/LdcMissingDialogs';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
 import { useLdcStore } from '@/features/ldc/useLdcStore';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import { addLeagues, addLeagueWithValues, mapMissingLeagues } from './ldcMissing';
 
@@ -74,6 +75,8 @@ const undoAndRedo = () => {
 };
 
 describe('ldcMissing draft history', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   beforeEach(async () => {
     vi.stubGlobal('addAudit', vi.fn());
     ldcMappingState.cache = {};
@@ -163,9 +166,7 @@ describe('ldcMissing draft history', () => {
 
     it.each(['-5', '1e1'])('puts leagues last when the bulk dialog gets %s', (typed) => {
       const { click, type, close } = renderDialogs(() =>
-        useLdcMissingStore
-          .getState()
-          .openBulkAddDialog([candidate('X'), candidate('Y')], 'Polska', 'Polska')
+        useLdcMissingStore.getState().openBulkAddDialog([candidate('X'), candidate('Y')], 'Polska')
       );
 
       type('input[placeholder="Rank"]', typed);
@@ -204,7 +205,7 @@ describe('ldcMissing draft history', () => {
       root.render(createElement(LdcMissingDialogs));
       useLdcMissingStore
         .getState()
-        .openBulkAddDialog([candidate('Liga A'), candidate('Liga B')], 'Polska', 'Polska');
+        .openBulkAddDialog([candidate('Liga A'), candidate('Liga B')], 'Polska');
     });
 
     act(() => {

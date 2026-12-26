@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ldcSettings } from '@/config/ldcConfig';
+import { setLocale } from '@/i18n';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import { LdcLeaguesSection } from './LdcLeaguesSection';
 import { useLdcStore } from './useLdcStore';
@@ -53,6 +55,8 @@ const threeLeagues = (selected: string[] = []) => {
 const leagueNames = () => ldcSettings.leagues.map((league) => league.name);
 
 describe('LdcLeaguesSection', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   let container: HTMLDivElement;
   let root: Root;
 
@@ -74,10 +78,12 @@ describe('LdcLeaguesSection', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     act(() => {
       root.unmount();
     });
+    // The assertions read Polish; a test that switches the language must not leak it.
+    await setLocale('pl');
     container.remove();
     vi.unstubAllGlobals();
   });
@@ -96,6 +102,14 @@ describe('LdcLeaguesSection', () => {
 
     expect(ldcSettings.leagues[0]?.stars).toBe(3.5);
     expect(field().value).toBe('3.5');
+  });
+
+  it('follows a language switch in the country warning', async () => {
+    const field = leaveField('nation', 'Atlantis');
+
+    await act(() => setLocale('en'));
+
+    expect(field().title).toBe('This country is not on the LDC league list yet');
   });
 
   it('keeps the league name when the field is cleared', () => {

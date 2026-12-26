@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadLeagueMappings } from '@/computing/ldcMappings';
 import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import { LdcModalCompat } from './LdcModalCompat';
 import { useLdcStore } from './useLdcStore';
@@ -67,6 +68,8 @@ const renderInSession = async (root: Root) => {
 };
 
 describe('LdcModalCompat', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   let container: HTMLDivElement;
   let root: Root;
 
@@ -102,7 +105,7 @@ describe('LdcModalCompat', () => {
       isLdcOpen: true,
       isSettingsOpen: false,
       lastFocusedElement: null
-    } as any);
+    });
     useLdcStore.setState({
       basketProblems: [],
       historyIndex: 0,
@@ -217,6 +220,7 @@ describe('LdcModalCompat', () => {
     expect(container.querySelector('#ldc-leagues-toggle-btn')).not.toBeNull();
     expect(container.querySelector('#ldc-problems-section')).toBeNull();
     expect(container.querySelector('#ldc-apply')).not.toBeNull();
+    expect([...container.querySelectorAll('label')].filter((label) => !label.control)).toEqual([]);
   });
 
   it('opens the unified import/export menu with full LDC and mapping file actions', () => {
@@ -391,8 +395,7 @@ describe('LdcModalCompat', () => {
       basketProblems: [
         {
           ldcRaw: 0.5,
-          leagues: [ldcSettings.leagues[0], ldcSettings.leagues[1]],
-          suggestions: ['Rozważ zmianę gwiazdek']
+          leagues: [ldcSettings.leagues[0], ldcSettings.leagues[1]]
         }
       ],
       orderProblems: [
@@ -404,8 +407,7 @@ describe('LdcModalCompat', () => {
           league2: 'Serie A',
           league2Index: 1,
           league2Multiplier: 1,
-          league2Rank: 2,
-          suggestion: 'Zamień miejscami ligi'
+          league2Rank: 2
         }
       ]
     });
@@ -415,7 +417,7 @@ describe('LdcModalCompat', () => {
     });
 
     expect(container.textContent).toContain('Wykryto 1 problem LDC');
-    expect(container.textContent).toContain('ldc_group_consistency');
+    expect(container.textContent).toContain('Konflikty spójności');
     expect(container.querySelector('#ldc-align-stars-to-rank')).not.toBeNull();
     expect(container.querySelector('#ldc-align-rank-to-stars')).not.toBeNull();
     expect(container.querySelector('#ldc-repair-tiering')).not.toBeNull();

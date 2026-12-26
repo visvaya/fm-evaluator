@@ -1,19 +1,21 @@
-﻿// Phase 5E: DataProcessor migrated from app/main.js
+﻿import { t } from '../lib/i18nBridge';
+// Phase 5E: DataProcessor migrated from app/main.js
 import { UniversalParser } from '../parsing/universalParser.js';
 import { useSettingsStore } from '../store/useSettingsStore';
 
-import { calculateMarketEfficiency } from './calculateMarketEfficiency';
-import { calculateMissingColumns } from './calculateMissingColumns';
 import { calculateScoresData } from './calculateScores';
 import { calculateScoresForAllRolesData } from './calculateScoresForAllRoles';
-import { createCleanValue, type CleanValueFn } from './cleanValue';
+import { createCleanValue, type CleanedValue, type CleanValueFn } from './cleanValue';
 import { deriveProcessorStats } from './deriveStats';
-import { detectFileType } from './detectFileType';
 import { getNumericValue } from './getNumericValue';
 import { mergeProcessorData } from './mergeData';
 import { normalizeHeader } from './normalizeHeader';
 import { parseFeet } from './parseFeet';
-import { parseHTMLWithNewSystemData, type ParseSchemaRegistry } from './parseHTMLWithNewSystem';
+import {
+  parseHTMLWithNewSystemData,
+  type ParseHTMLWithNewSystemResult,
+  type ParseSchemaRegistry
+} from './parseHTMLWithNewSystem';
 import { parsePositions } from './parsePositions';
 import {
   normalizeClubName,
@@ -24,18 +26,39 @@ import {
   updatePossessionMapFromText
 } from './possessionUtils';
 
+import type { StatDistribution } from './computeStatScore';
+import type { FormatSettings } from './formatCorrections';
 import type { ColumnSchema } from './mergeStatRows';
+import type { PlayerRow } from './playerRow';
+import type { FilterDistribution } from './roleDistributions';
 
 const getSettings = () => useSettingsStore.getState().settings;
 
+/** One imported file in the list; the highest file comes first. */
+export type ImportedFile = Partial<
+  Pick<
+    ParseHTMLWithNewSystemResult,
+    'columnMap' | 'cutCells' | 'formatContext' | 'missingOptional' | 'missingRequired'
+  > & {
+    detectedLanguage: string;
+    file: File;
+    headers: string[];
+    html: string;
+    parsedData: PlayerRow[];
+    rowCount: number;
+    type: string;
+    valid: boolean;
+  }
+> & { name: string };
+
 export class DataProcessor {
-  attributes: any[];
-  bulkFormatSettings: any;
+  attributes: PlayerRow[];
+  bulkFormatSettings: FormatSettings | null;
   calculatedScores: any[];
   defaultPossession: number;
-  detectedFileLanguages: any[];
-  fileStack: any[];
-  filterDistributionCache: Map<any, any>;
+  detectedFileLanguages: string[];
+  fileStack: ImportedFile[];
+  filterDistributionCache: Map<string, Record<string, FilterDistribution>>;
   formatContexts: Map<string, any>;
   formatInspector: any;
   isFirstCalculation: boolean;
@@ -44,17 +67,18 @@ export class DataProcessor {
   mergedData: any[];
   schemaRegistry!: ColumnSchema & ParseSchemaRegistry;
   smartHeaderMapper: any;
-  statDistributionCache: Map<any, any>;
-  stats: any[];
+  statDistributionCache: Map<string, Record<string, StatDistribution>>;
+  stats: PlayerRow[];
   teamPossessionMap: Map<string, number>;
   universalParser: any;
   // New system modules
   useNewSystem: boolean;
-  valueCache: Map<any, any>;
+  valueCache: Map<string, CleanedValue>;
   private _cleanValueFn: CleanValueFn;
 
   constructor() {
     this.attributes = [];
+    this.bulkFormatSettings = null;
     this.stats = [];
     this.mergedData = [];
     this.calculatedScores = [];
@@ -72,20 +96,6 @@ export class DataProcessor {
 
     // New system: module initialization
     this._initNewSystem();
-  }
-
-  _calculateMissingColumns(
-    fileType,
-    columnMap,
-    schemaRegistry,
-    headers = [],
-    languageConfig = null
-  ) {
-    return calculateMissingColumns(fileType, columnMap, schemaRegistry, headers, languageConfig);
-  }
-
-  _detectFileType(columnMap, schemaRegistry) {
-    return detectFileType(columnMap, schemaRegistry);
   }
 
   /**
@@ -158,18 +168,7 @@ export class DataProcessor {
     return result;
   }
 
-  // Helper to safely parse numbers from PL/EN strings
-  calculateMarketEfficiency(
-    sortedPlayers,
-    valueKey,
-    windowSize = 40,
-    scoreKey = 'totalScore',
-    filterFn = null
-  ) {
-    return calculateMarketEfficiency(sortedPlayers, valueKey, windowSize, scoreKey, filterFn);
-  }
-
-  calculateScores(engine, position) {
+  calculateScores(engine: string, position: string) {
     const result = calculateScoresData({
       engine,
       position,
@@ -186,7 +185,7 @@ export class DataProcessor {
   }
 
   // Calculate scores for all roles for all players (without normalization)
-  calculateScoresForAllRoles(engine) {
+  calculateScoresForAllRoles(engine: string) {
     return calculateScoresForAllRolesData({
       cleanValue: (value) => this.cleanValue(value),
       engine,
@@ -200,7 +199,7 @@ export class DataProcessor {
     return this._cleanValueFn(val, isWage);
   }
 
-  deriveStats(player) {
+  deriveStats(player: PlayerRow) {
     deriveProcessorStats({
       cleanValue: (value) => this.cleanValue(value),
       defaultPossession: this.defaultPossession,
@@ -217,9 +216,7 @@ export class DataProcessor {
 
     // Use new system (required)
     if (!this.useNewSystem || !this.smartHeaderMapper) {
-      throw new Error(
-        'Nowy system mapowania jest wymagany. Upewnij się, że wszystkie moduły są załadowane. Sprawdź konsolę (F12) pod kątem błędów ładowania plików .js.'
-      );
+      throw new Error(t('import_app_incomplete', 'ui'));
     }
     return this.smartHeaderMapper.detectLanguage(headers);
   }
@@ -286,7 +283,7 @@ export class DataProcessor {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
     const table = doc.querySelector('table');
-    if (!table) throw new Error('Brak tabeli w pliku.');
+    if (!table) throw new Error(t('import_no_table', 'ui'));
     // Normalize headers: remove extra spaces, normalize Unicode
     const headers = [...table.querySelectorAll('th')].map((th) =>
       this.normalizeHeader(th.textContent)
@@ -297,9 +294,7 @@ export class DataProcessor {
 
     // Use new system (required)
     if (!this.useNewSystem || !file) {
-      throw new Error(
-        'Nowy system mapowania jest wymagany. Upewnij się, że wszystkie moduły są załadowane.'
-      );
+      throw new Error(t('import_app_incomplete', 'ui'));
     }
 
     const fileId = `${file.name}_${Date.now()}`;
@@ -331,8 +326,8 @@ export class DataProcessor {
 
     // Store data based on type. The collections are replaced, never pushed into: a file typed
     // 'both' puts the same array in several places, including its file-stack entry.
-    const parsed: unknown[] = result.data;
-    const withRows = (rows: unknown[]) => (append ? [...rows, ...parsed] : parsed);
+    const parsed = result.data;
+    const withRows = (rows: PlayerRow[]) => (append ? [...rows, ...parsed] : parsed);
     if (type !== 'stats') {
       this.attributes = withRows(this.attributes);
     }

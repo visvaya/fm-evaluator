@@ -11,10 +11,8 @@ import { resolveMappingTargetLeague } from './ldcMappings';
 
 declare global {
   interface Window {
-    addAudit?: (...args: any[]) => void;
-    DEFAULT_LEAGUE_DATA: any;
-    ldcStorage: any;
-    location: Location;
+    DEFAULT_LEAGUE_DATA?: unknown;
+    ldcStorage?: unknown;
   }
 }
 

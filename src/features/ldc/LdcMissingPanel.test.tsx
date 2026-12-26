@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ui/ldcModalHelpers', () => ({
   showAlertModal: vi.fn(),
@@ -16,8 +16,11 @@ vi.mock('@/ui/ldcMissing', () => ({
 
 import { ldcSettings } from '@/config/ldcConfig';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
+import { setLocale } from '@/i18n';
+import { loadCatalogs } from '@/test/loadCatalogs';
 import { addLeagues, checkMissingLeagues, detectMissingLeagues } from '@/ui/ldcMissing';
 
+import { LdcMissingDialogs } from './LdcMissingDialogs';
 import { LdcMissingPanel, LdcMissingPanelTrigger } from './LdcMissingPanel';
 
 const sampleState = {
@@ -78,6 +81,8 @@ const sampleState = {
 };
 
 describe('LdcMissingPanel', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   let container: HTMLDivElement;
   let root: Root;
   let scrollIntoView: ReturnType<typeof vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>>;
@@ -87,7 +92,10 @@ describe('LdcMissingPanel', () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     scrollIntoView = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
     Element.prototype.scrollIntoView = scrollIntoView;
-    window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query })) as never;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: false, media: query }))
+    );
     useLdcMissingStore.setState({
       groups: sampleState.groups,
       hasCheckedMissingLeagues: false,
@@ -102,10 +110,12 @@ describe('LdcMissingPanel', () => {
     root = createRoot(container);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     act(() => {
       root.unmount();
     });
+    // The assertions read Polish; a test that switches the language must not leak it.
+    await setLocale('pl');
     container.remove();
     vi.useRealTimers();
     vi.clearAllMocks();
@@ -311,6 +321,70 @@ describe('LdcMissingPanel', () => {
     expect(container.textContent).toContain('Nie wykryto brakujących lig');
   });
 
+  const showGroupWithoutCountry = (country: string) => {
+    const leagues = sampleState.missingLeagues
+      .slice(0, 1)
+      .map((sample) => ({ ...sample, nation: '' }));
+    useLdcMissingStore.setState({
+      activeDialog: null,
+      groups: [{ country, displayName: country, key: country, leagues, subGroups: [] }],
+      hasCheckedMissingLeagues: true,
+      isPanelVisible: true,
+      missingLeagues: leagues
+    });
+    act(() => {
+      root.render(
+        <>
+          <LdcMissingPanel />
+          <LdcMissingDialogs />
+        </>
+      );
+    });
+  };
+
+  it('leaves the country empty when a group without one is added in bulk', () => {
+    showGroupWithoutCountry('Inne');
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('.ldc-group-add-btn')?.click();
+    });
+
+    const name = [...container.querySelectorAll('span.font-mono')].find(
+      (cell) => cell.textContent === 'Liga A'
+    );
+    expect(name?.parentElement?.querySelector('input')?.value).toBe('');
+  });
+
+  it.each([
+    ['Inne', 'Other'],
+    ['Nieznany kraj', 'Unknown country']
+  ])('words the catch-all group %s in English', async (country, label) => {
+    await act(() => setLocale('en'));
+    showGroupWithoutCountry(country);
+
+    expect(container.querySelector('#ldc-missing-leagues-list')?.textContent).toContain(label);
+  });
+
+  it('follows a language switch in the recheck summary', async () => {
+    vi.mocked(detectMissingLeagues)
+      .mockReturnValueOnce(sampleState.missingLeagues)
+      .mockReturnValueOnce([]);
+    act(() => {
+      root.render(<LdcMissingPanel />);
+      useLdcMissingStore.getState().showPanel();
+    });
+    act(() => {
+      container.querySelector<HTMLButtonElement>('#ldc-recheck-missing-btn')?.click();
+      vi.advanceTimersByTime(100);
+    });
+
+    await act(() => setLocale('en'));
+
+    expect(container.querySelector('#ldc-recheck-result')?.textContent).toContain(
+      'All leagues have been added'
+    );
+  });
+
   it('runs recheck through the compat wrapper and shows a summary', () => {
     vi.mocked(detectMissingLeagues)
       .mockReturnValueOnce(sampleState.missingLeagues)
@@ -343,10 +417,13 @@ describe('LdcMissingPanel', () => {
   });
 
   it('scrolls without animation when the user prefers reduced motion', () => {
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: query === '(prefers-reduced-motion: reduce)',
-      media: query
-    })) as never;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query
+      }))
+    );
     vi.mocked(detectMissingLeagues)
       .mockReturnValueOnce(sampleState.missingLeagues)
       .mockReturnValueOnce([]);

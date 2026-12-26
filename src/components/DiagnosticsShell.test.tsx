@@ -136,7 +136,7 @@ describe('DiagnosticsShell', () => {
       trigger?.click();
     });
     expect(panel()?.className).toContain('absolute');
-    expect(container.textContent).toContain('Profil FULL');
+    expect(container.textContent).toContain('profile_headline_full');
 
     act(() => {
       trigger?.click();

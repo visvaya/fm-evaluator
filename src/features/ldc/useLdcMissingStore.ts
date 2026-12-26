@@ -14,14 +14,12 @@ export interface LdcMissingAddDialogPayload {
 }
 
 export interface LdcMissingBulkAddDialogPayload {
-  country: string;
   leagues: MissingLeagueCandidate[];
   mode: 'bulk-add';
   title: string;
 }
 
 export interface LdcMissingMatchDialogPayload {
-  country: string;
   leagues: MissingLeagueCandidate[];
   mode: 'match';
   title: string;
@@ -51,8 +49,8 @@ interface LdcMissingState {
   isRechecking: boolean;
   missingLeagues: MissingLeagueCandidate[];
   openAddDialog: (league: MissingLeagueCandidate) => void;
-  openBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
-  openMatchDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
+  openBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
+  openMatchDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
   recheckSummary: MissingLeagueRecheckSummary | null;
   selectedLeagueNames: string[];
   setSelectedLeagueNames: (selectedLeagueNames: string[]) => void;
@@ -97,19 +95,17 @@ export const useLdcMissingStore = create<LdcMissingState>((set) => ({
         mode: 'add'
       }
     }),
-  openBulkAddDialog: (leagues, title, country) =>
+  openBulkAddDialog: (leagues, title) =>
     set({
       activeDialog: {
-        country,
         leagues,
         mode: 'bulk-add',
         title
       }
     }),
-  openMatchDialog: (leagues, title, country) =>
+  openMatchDialog: (leagues, title) =>
     set({
       activeDialog: {
-        country,
         leagues,
         mode: 'match',
         title

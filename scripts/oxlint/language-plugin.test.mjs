@@ -1,12 +1,10 @@
+import os from 'node:os';
+
 import { RuleTester } from 'oxlint/plugins-dev';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import languagePlugin from './language-plugin.mjs';
-import {
-  configureRuleTester,
-  lintInDirectory,
-  lintWithProjectConfig
-} from './plugin-test-support.mjs';
+import { configureRuleTester, lintInDirectories } from './plugin-test-support.mjs';
 
 const WIRING_FIXTURE = `// Liczymy średnią
 const label = 'Średnia'; // English comment
@@ -14,19 +12,28 @@ const label = 'Średnia'; // English comment
 export { label };
 `;
 
+const linesOf = (diagnostics, code) =>
+  diagnostics
+    .filter((diagnostic) => diagnostic.code === code)
+    .map((diagnostic) => diagnostic.labels[0]?.span.line);
+
 describe('language plugin wiring', () => {
-  it('reports through the project config', { timeout: 60_000 }, () => {
-    const lines = lintWithProjectConfig(WIRING_FIXTURE, 'language(english-comments)').map(
-      (diagnostic) => diagnostic.labels[0]?.span.line
-    );
-    expect(lines).toEqual([1, 3]);
+  let outsideTheApp;
+  let inApplicationCode;
+
+  beforeAll(() => {
+    [outsideTheApp, inApplicationCode] = lintInDirectories(WIRING_FIXTURE, [
+      os.tmpdir(),
+      'src/lib'
+    ]);
+  }, 60_000);
+
+  it('reports through the project config', () => {
+    expect(linesOf(outsideTheApp, 'language(english-comments)')).toEqual([1, 3]);
   });
 
-  it('reports Polish text in application code', { timeout: 60_000 }, () => {
-    const lines = lintInDirectory(WIRING_FIXTURE, 'src/lib')
-      .filter((diagnostic) => diagnostic.code === 'language(no-polish-text)')
-      .map((diagnostic) => diagnostic.labels[0]?.span.line);
-    expect(lines).toEqual([2]);
+  it('reports Polish text in application code', () => {
+    expect(linesOf(inApplicationCode, 'language(no-polish-text)')).toEqual([2]);
   });
 });
 

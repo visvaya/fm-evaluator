@@ -7,6 +7,8 @@ import { deriveProcessorStats } from '../data/deriveStats';
 
 import { applyLDCToStats, computeLDC, restoreOriginalStats } from './ldc';
 
+import type { PlayerRow } from '../data/playerRow';
+
 const cleanValue = createCleanValue(new Map());
 
 describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
@@ -40,7 +42,7 @@ describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
   });
 
   it('adjusts the Shot/90 alias exactly like Shots/90 through the real restore-derive-apply pipeline', () => {
-    const player: Record<string, any> = {
+    const player: PlayerRow = {
       Club: 'Test FC',
       Division: 'Weak League',
       Mins: '900',
@@ -65,7 +67,7 @@ describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
   });
 
   it('adjusts Dist/90 and Sprints/90 for weak-league players', () => {
-    const player: Record<string, any> = {
+    const player: Record<string, unknown> = {
       Club: 'Test FC',
       'Dist/90': '11.20',
       Division: 'Weak League',

@@ -9,6 +9,7 @@ import Header from './components/Header';
 import { ImportStatusBanner } from './components/ImportStatusBanner';
 import { LeftRail } from './components/LeftRail';
 import PlayerTable from './components/PlayerTable';
+import { ProfileNotice } from './components/ProfileNotice';
 import { PlayerDetails } from './features/playerDetails/PlayerDetails';
 import { useAppShortcuts } from './features/workspace/shortcuts';
 import { useWorkspaceSurfaceSync } from './features/workspace/useWorkspaceSurfaceSync';
@@ -55,7 +56,7 @@ const App: React.FC = () => {
     event.preventDefault();
 
     // Dragged text, column headers and file cards arrive with an empty file list.
-    if (!bootstrap.ready || event.dataTransfer.files.length === 0) {
+    if (event.dataTransfer.files.length === 0) {
       return;
     }
 
@@ -63,7 +64,7 @@ const App: React.FC = () => {
   };
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!bootstrap.ready || !event.target.files) {
+    if (!event.target.files) {
       return;
     }
 
@@ -96,7 +97,11 @@ const App: React.FC = () => {
       <FileManagerModal />
       <Header />
 
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1920px] flex-col">
+      <main
+        tabIndex={-1}
+        className="mx-auto flex min-h-[calc(100vh-4rem)] focus:outline-none w-full max-w-[1920px] flex-col"
+      >
+        <ProfileNotice />
         <ImportStatusBanner />
 
         {hasData ? null : (

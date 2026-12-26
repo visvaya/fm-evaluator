@@ -154,6 +154,20 @@ describe('filterData', () => {
     ).toEqual(['string', 'object']);
   });
 
+  it.each(['value', 'wage'])('sorts %s ranges by the number the row holds', (col) => {
+    installProcessor();
+    const field = col === 'wage' ? 'basic_wage' : 'basic_transfer_value';
+    // Spanish "m" is a thousand, so the displayed text alone would read as millions.
+    const rows = [
+      { amount: 925_000, name: 'range', text: '900m \u20AC - 950m \u20AC' },
+      { amount: 2_000_000, name: 'single', text: 2_000_000 }
+    ].map(({ amount, name, text }) => ({ [col]: text, [field]: amount, name }));
+
+    store.currentSort = { col, dir: 'desc' };
+    const names = getSortedData(rows).map((player: { name: string }) => player.name);
+    expect(names).toEqual(['single', 'range']);
+  });
+
   it('prefers table store rows over legacy calculatedScores when filtering', () => {
     installProcessor({
       calculatedScores: [{ mins: '900', name: 'legacy row', passesFilters: true }]

@@ -25,6 +25,15 @@ function rowWith(...texts: string[]): HTMLTableRowElement {
 }
 
 describe('readImportedCellText', () => {
+  it('drops zero-width spaces and byte order marks', () => {
+    const [zeroWidthSpace, byteOrderMark] = [0x200b, 0xfeff].map((code) =>
+      String.fromCodePoint(code)
+    );
+    const raw = `${zeroWidthSpace}1${zeroWidthSpace}234${byteOrderMark}K`;
+
+    expect(readImportedCellText(cellWith(raw))).toEqual({ text: '1234K', wasCut: false });
+  });
+
   it('returns the trimmed text of a cell', () => {
     expect(readImportedCellText(cellWith('  Arsenal  '))).toEqual({
       text: 'Arsenal',

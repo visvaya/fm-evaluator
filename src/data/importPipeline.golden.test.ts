@@ -273,6 +273,7 @@ async function runCase(goldenCase: GoldenCase) {
       totalFiles: goldenCase.files.length
     });
     const [stackEntry] = processor.fileStack;
+    if (!stackEntry) throw new Error(`No file entry for ${name}`);
     imports.push({
       columnMap: stackEntry.columnMap,
       detectedLanguage: stackEntry.detectedLanguage,

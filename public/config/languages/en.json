@@ -37,6 +37,9 @@
     "basic_right_foot": [
       "Right Foot"
     ],
+    "basic_preferred_foot": [
+      "Preferred Foot"
+    ],
     "basic_club": [
       "Club"
     ],

@@ -1,6 +1,13 @@
 import { computeLDC } from '@/computing/ldc';
 import { checkOrderConsistency, findLeaguesWithSameLDC } from '@/computing/ldcUtils';
-import { ldcSettings } from '@/config/ldcConfig';
+import { type BasketProblem, ldcSettings, type OrderProblem } from '@/config/ldcConfig';
+
+declare global {
+  interface Window {
+    ldcBasketProblems?: BasketProblem[];
+    ldcOrderProblems?: OrderProblem[];
+  }
+}
 
 export function calculateLDC(): void {
   computeLDC();
@@ -12,10 +19,10 @@ export function calculateLDC(): void {
 
 export function detectBasketModelProblems(): void {
   const problems = findLeaguesWithSameLDC();
-  (window as any).ldcBasketProblems = problems;
+  window.ldcBasketProblems = problems;
 }
 
 export function validateLeagueOrder(): void {
   const orderProblems = checkOrderConsistency(ldcSettings.leagues);
-  (window as any).ldcOrderProblems = orderProblems;
+  window.ldcOrderProblems = orderProblems;
 }

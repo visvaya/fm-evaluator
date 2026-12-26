@@ -5,7 +5,7 @@ import {
   saveLeagueMappings
 } from '@/computing/ldc';
 import { resolveMappingTargetLeague } from '@/computing/ldcMappings';
-import { ldcSettings } from '@/config/ldcConfig';
+import { type LdcPlayerRow, ldcSettings } from '@/config/ldcConfig';
 import { detectMissingLeagues } from '@/features/ldc/detectMissingLeagues';
 import { assessLdcDataAvailability } from '@/features/ldc/ldcDataAvailability';
 import { useLdcStore } from '@/features/ldc/useLdcStore';
@@ -15,10 +15,29 @@ import { getPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 import { getProcessor } from '@/lib/processorBridge';
 import { scheduleTableRender } from '@/lib/uiBridge';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { isRecord } from '@/utils/isRecord';
 
 import { calculateLDC } from './ldcModalCalculation';
 import { showAlertModal, showConfirmModalAsync, showQuestionModalAsync } from './ldcModalHelpers';
 import { saveLDCSettings, updateLDCUI } from './ldcSettings';
+
+/** What applying LDC reads from the processor bridge. */
+interface LdcProcessor {
+  calculatedScores: readonly unknown[];
+  deriveStats: (player: LdcPlayerRow) => void;
+  mergedData: LdcPlayerRow[];
+}
+
+function hasMergedPlayers(processor: unknown): processor is LdcProcessor {
+  if (!isRecord(processor)) return false;
+  const { calculatedScores, deriveStats, mergedData } = processor;
+  return (
+    Array.isArray(mergedData) &&
+    mergedData.length > 0 &&
+    Array.isArray(calculatedScores) &&
+    typeof deriveStats === 'function'
+  );
+}
 
 async function confirmLdcDataReadiness(): Promise<boolean> {
   const baseLeague = resolveMappingTargetLeague(
@@ -62,12 +81,12 @@ export async function applyLdcChangesAction(): Promise<void> {
   await useLdcStore.getState().commitEditSession();
   closeLDCModal();
 
-  const processor = getProcessor();
-  if (!processor?.mergedData?.length) {
+  const processor: unknown = getProcessor();
+  if (!hasMergedPlayers(processor)) {
     return;
   }
 
-  processor.mergedData.forEach((player: any) => {
+  processor.mergedData.forEach((player) => {
     restoreOriginalStats(player);
     processor.deriveStats(player);
     applyLDCToStats(player);

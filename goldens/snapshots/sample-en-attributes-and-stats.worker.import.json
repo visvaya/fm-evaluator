@@ -1043,6 +1043,7 @@
     "Home-Grown Status",
     "Left Foot",
     "Right Foot",
+    "basic_preferred_foot",
     "Based In",
     "Transfer Value",
     "Asking Price",
@@ -1086,8 +1087,7 @@
     "Pens Faced",
     "Pens Saved",
     "Clean Sheets",
-    "basic_age",
-    "basic_preferred_foot"
+    "basic_age"
    ],
    "missingRequired": [],
    "rowCount": 5,

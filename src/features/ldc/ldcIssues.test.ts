@@ -191,8 +191,7 @@ describe('ldcIssues', () => {
       [
         {
           ldcRaw: 0.5,
-          leagues: settings.leagues,
-          suggestions: ['Rozważ zmianę gwiazdek']
+          leagues: settings.leagues
         }
       ],
       [
@@ -204,8 +203,7 @@ describe('ldcIssues', () => {
           league2: 'Lower League',
           league2Index: 1,
           league2Multiplier: 1,
-          league2Rank: 2,
-          suggestion: 'Zamień miejscami ligi'
+          league2Rank: 2
         }
       ]
     );
@@ -242,8 +240,7 @@ describe('ldcIssues', () => {
           league2: 'Premier League',
           league2Index: 1,
           league2Multiplier: 1,
-          league2Rank: 2,
-          suggestion: 'Zamień miejscami ligi'
+          league2Rank: 2
         }
       ]
     );

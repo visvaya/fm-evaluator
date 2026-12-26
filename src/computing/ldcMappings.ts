@@ -1,6 +1,7 @@
 /* eslint-disable fp/no-mutation */
 
 import { errorText } from '@/utils/errorText';
+import { isRecord } from '@/utils/isRecord';
 
 import {
   type LdcLeagueReference,
@@ -141,6 +142,21 @@ export function normalizeLeagueMappings(
   return normalizedMappings;
 }
 
+/** Stored mappings as read back; an entry that names no league is dropped, not the whole list. */
+function readStoredMappings(stored: unknown): LegacyLeagueMappings {
+  if (!isRecord(stored)) return {};
+
+  return Object.fromEntries(
+    Object.entries(stored).flatMap<[string, LegacyLeagueMappings[string]]>(([source, target]) => {
+      if (typeof target === 'string') return [[source, target]];
+      if (!isRecord(target)) return [];
+      const { name, nation } = target;
+      if (typeof name !== 'string') return [];
+      return [[source, { name, nation: typeof nation === 'string' ? nation : '' }]];
+    })
+  );
+}
+
 export function addLeagueMapping(
   source: LdcLeagueReference | string,
   target: LdcMappingTarget | string,
@@ -161,15 +177,13 @@ export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
   if (!canUseLdcStorageModule()) return;
   ldcMappingState.initPromise = (async () => {
     try {
-      const mappings = await loadLdcStoredMappings();
+      const mappings: unknown = await loadLdcStoredMappings();
       if (mappings) {
-        ldcMappingState.cache = normalizeLeagueMappings(mappings);
+        ldcMappingState.cache = normalizeLeagueMappings(readStoredMappings(mappings));
       }
-    } catch (error: any) {
+    } catch (error) {
       console.warn('LDC mappings load (ldcStorage) error:', error);
-      if ((window as any).addAudit) {
-        (window as any).addAudit('ldc_mappings_load_error', { error: String(error) }, 'warn');
-      }
+      window.addAudit?.('ldc_mappings_load_error', { error: String(error) }, 'warn');
     }
   })();
   return ldcMappingState.initPromise;
@@ -287,12 +301,10 @@ export function loadLeagueMappings(): LeagueMappings {
   if (ldcMappingState.cache) return ldcMappingState.cache;
   try {
     const raw = localStorage.getItem('fm24-evaluator-ldc-mappings-v1');
-    ldcMappingState.cache = raw ? normalizeLeagueMappings(JSON.parse(raw)) : {};
+    ldcMappingState.cache = raw ? normalizeLeagueMappings(readStoredMappings(JSON.parse(raw))) : {};
   } catch (error) {
     console.warn('LDC mappings load error:', error);
-    if ((window as any).addAudit) {
-      (window as any).addAudit('ldc_mappings_load_error', { error: String(error) }, 'warn');
-    }
+    window.addAudit?.('ldc_mappings_load_error', { error: String(error) }, 'warn');
     ldcMappingState.cache = {};
   }
   return ldcMappingState.cache || {};
@@ -327,9 +339,7 @@ export function rollbackMappingsTransaction(): void {
 function persistLeagueMappings(normalizedMappings: LeagueMappings): void {
   saveLdcStoredMappings(normalizedMappings).catch((error: unknown) => {
     console.warn('LDC mappings save (ldcStorage) error:', error);
-    if ((window as any).addAudit) {
-      (window as any).addAudit('ldc_mappings_save_error', { error: errorText(error) }, 'warn');
-    }
+    window.addAudit?.('ldc_mappings_save_error', { error: errorText(error) }, 'warn');
   });
 }
 

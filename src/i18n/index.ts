@@ -115,13 +115,18 @@ export function getNativeName(locale: LocaleId): string {
   return info?.nativeName || locale;
 }
 
+let initPromise: null | Promise<void> = null;
+
 /**
  * Initialize the i18n system
- * Loads locale index and detects/applies initial language
+ * Loads locale index and detects/applies initial language. Calls made while it loads share the load.
  */
-export async function init(): Promise<void> {
-  if (state.initialized) return;
+export function init(): Promise<void> {
+  initPromise ??= loadInitialLocale();
+  return initPromise;
+}
 
+async function loadInitialLocale(): Promise<void> {
   // Always bind to window immediately to ensure early availability
   if (typeof window !== 'undefined') {
     (window as any).i18n = i18n;

@@ -182,6 +182,34 @@ describe('handleFiles import flow', () => {
     ]);
   });
 
+  it('stops offering a retry of a file that a later run imported', async () => {
+    silenceConsole('error', '[handleFiles] Error processing file:');
+    Object.assign(window, { i18n: { currentLanguage: 'en', t: translate } });
+    // The first run waits for the language choice, with its retry still pending.
+    vi.stubGlobal('showLanguageChoiceModal', vi.fn());
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('parse failed'))
+      .mockImplementationOnce(() => {
+        processorMock.detectedFileLanguages.push('de');
+        return Promise.resolve({ type: 'attr' });
+      })
+      .mockResolvedValue({ type: 'attr' });
+    const { handleFiles, useTableStore } = await loadImportFlow();
+
+    await handleFiles([
+      new File(['<table></table>'], 'broken.html'),
+      new File(['<table></table>'], 'german.html')
+    ]);
+    await handleFiles([new File(['<table></table>'], 'broken.html')]);
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      canRetry: false,
+      kind: 'success'
+    });
+    expect(useTableStore.getState().importStatus.retryFiles).toBeUndefined();
+  });
+
   it('keeps the earlier errors and their retry when the rest is cancelled', async () => {
     const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     processorMock.parseHTML = vi
@@ -249,7 +277,7 @@ describe('handleFiles import flow', () => {
           file: 'oversized.html',
           limit: SIZE_LIMIT_MIB
         }),
-        'Plik "duplicate.html" został już wczytany. Pominięto duplikat.'
+        translate('import_duplicate_name', 'ui', { file: 'duplicate.html' })
       ],
       kind: 'success',
       message: translate('imported_player_rows', 'ui', { count: 1 })
@@ -289,7 +317,7 @@ describe('handleFiles import flow', () => {
 
     expect(useTableStore.getState().importStatus).toMatchObject({
       details: [
-        'Plik "duplicate.html" został już wczytany. Pominięto duplikat.',
+        translate('import_duplicate_name', 'ui', { file: 'duplicate.html' }),
         `rows.html: ${rowLimitMessage}`
       ],
       kind: 'error'
@@ -320,7 +348,7 @@ describe('handleFiles import flow', () => {
 
     expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
     expect(useTableStore.getState().importStatus).toMatchObject({
-      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
+      details: [translate('import_duplicate_name', 'ui', { file: 'players.html' })],
       kind: 'error'
     });
     firstParse.resolve({ type: 'attr' });
@@ -407,7 +435,7 @@ describe('handleFiles import flow', () => {
 
     expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
     expect(useTableStore.getState().importStatus).toMatchObject({
-      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
+      details: [translate('import_duplicate_name', 'ui', { file: 'players.html' })],
       kind: 'success'
     });
   });
