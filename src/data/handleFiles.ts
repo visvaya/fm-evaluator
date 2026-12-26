@@ -1,7 +1,11 @@
 // Phase 5E: handleFiles + file management migrated from app/main.js
 import { IMPORT_LIMITS } from '../config/importLimits';
 import { t, getCurrentLanguage } from '../lib/i18nBridge';
-import { addPendingImportNotices, dropPendingImportNotices } from '../lib/importNotices';
+import {
+  addPendingImportNotices,
+  dropPendingImportNotices,
+  dropPendingRetriesOf
+} from '../lib/importNotices';
 import { continueImportFlowProcessing } from '../lib/legacyActionBridge';
 import { useTableStore } from '../store/useTableStore';
 import {
@@ -259,6 +263,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
       (error) => !batchResult.nonRetryableErrors.includes(error)
     );
     failedFiles.push(...batchResult.failedFiles);
+    dropPendingRetriesOf(batchResult.importedFiles);
     auditCutCells(new Set(newFiles.map((file) => file.name)));
 
     // Record metadata (content hash) for dedup only after a successful parse, so a rejected file
