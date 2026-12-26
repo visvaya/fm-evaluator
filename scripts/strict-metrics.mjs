@@ -63,6 +63,17 @@ async function readBaseline() {
   }
 }
 
+// An update replaces the file, so one left with conflict markers must not stop it.
+async function readReplaceableBaseline() {
+  try {
+    return await readBaseline();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    console.error('The old baseline is not valid JSON, so rising counts cannot be named.');
+    return null;
+  }
+}
+
 const describeRow = (row) => (row.group === 'total' ? 'total' : `${row.group} ${row.key}`);
 
 function printReport(summary, comparison) {
@@ -112,10 +123,11 @@ function check(comparison) {
 
 const args = new Set(process.argv.slice(2));
 const summary = runStrictTsc();
-const comparison = compareSummaries(summary, await readBaseline());
 
 if (args.has('--update')) {
   // A lower total can hide a new error in one file, so every count that rises is named.
+  const previous = await readReplaceableBaseline();
+  const comparison = compareSummaries(summary, previous ?? summary);
   reportRisen(comparison);
   if (comparison.risen.length > 0) {
     console.error('Counts above rose: fix them unless the file is new, renamed or newly typed.');
@@ -123,6 +135,7 @@ if (args.has('--update')) {
   await writeFile(baselineUrl, `${JSON.stringify(summary, null, 2)}\n`);
   console.log(`Baseline updated (${summary.total} errors).`);
 } else {
+  const comparison = compareSummaries(summary, await readBaseline());
   if (args.has('--check')) {
     process.exitCode = check(comparison);
   } else {

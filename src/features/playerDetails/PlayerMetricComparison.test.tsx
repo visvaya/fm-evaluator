@@ -59,6 +59,7 @@ it('draws the player at the unrounded value the group holds', () => {
   // Everyone has the same value, so there is a chart box and no axis to draw. At 0 there would be one.
   expect(host.querySelector('[data-testid="player-beeswarm-chart"]')).not.toBeNull();
   expect(host.querySelector('svg circle')).toBeNull();
+  expect(host.textContent).toContain('do not vary enough');
   act(() => {
     root.unmount();
   });
