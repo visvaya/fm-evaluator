@@ -871,28 +871,22 @@
   },
   "src/config/LanguageConfigLoader.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 11
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 6
+      "count": 9
     },
     "typescript/no-unsafe-call": {
-      "count": 36
+      "count": 8
     },
     "typescript/no-unsafe-member-access": {
-      "count": 38
+      "count": 8
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 9
+      "count": 8
     },
     "typescript/require-await": {
       "count": 10
-    },
-    "vitest/require-to-throw-message": {
-      "count": 1
     }
   },
   "src/config/columns.ts": {
@@ -960,17 +954,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3
-    }
-  },
-  "src/config/languageConfigLoader.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    },
-    "preserve-caught-error": {
-      "count": 1
     }
   },
   "src/config/scoreConfig.ts": {
@@ -1064,25 +1047,22 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 6
     },
     "typescript/no-unsafe-argument": {
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 18
+      "count": 16
     },
     "typescript/no-unsafe-call": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-unsafe-return": {
       "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/data/deriveStats.ts": {
@@ -1249,16 +1229,16 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 23
+      "count": 22
     },
     "typescript/no-unsafe-assignment": {
-      "count": 27
+      "count": 25
     },
     "typescript/no-unsafe-call": {
-      "count": 10
+      "count": 9
     },
     "typescript/no-unsafe-member-access": {
-      "count": 34
+      "count": 33
     },
     "typescript/no-unsafe-return": {
       "count": 1

@@ -25,6 +25,7 @@ import {
   updatePossessionMapFromText
 } from './possessionUtils';
 
+import type { LanguageConfigLoader } from '../config/languageConfigLoader';
 import type { SchemaRegistry } from '../schema/schemaRegistry';
 import type { StatDistribution } from './computeStatScore';
 import type { FormatSettings } from './formatCorrections';
@@ -61,7 +62,7 @@ export class DataProcessor {
   formatContexts: Map<string, any>;
   formatInspector: any;
   isFirstCalculation: boolean;
-  languageConfigLoader: any;
+  languageConfigLoader!: LanguageConfigLoader;
 
   mergedData: any[];
   schemaRegistry!: SchemaRegistry;
@@ -103,7 +104,7 @@ export class DataProcessor {
   _initNewSystem() {
     // Check if new system modules are available
     const missing = [];
-    if ((window as any).LanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
+    if (window.createLanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
     if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
     if (window.smartHeaderMapper === undefined) missing.push('smartHeaderMapper');
     if (window.formatInspector === undefined) missing.push('formatInspector');
@@ -124,7 +125,7 @@ export class DataProcessor {
 
     console.log('[DataProcessor] Initializing new mapping system modules...');
     this.useNewSystem = true;
-    this.languageConfigLoader = new (window as any).LanguageConfigLoader();
+    this.languageConfigLoader = window.createLanguageConfigLoader();
     this.schemaRegistry = window.schemaRegistry;
     this.smartHeaderMapper = window.smartHeaderMapper;
     this.formatInspector = window.formatInspector;

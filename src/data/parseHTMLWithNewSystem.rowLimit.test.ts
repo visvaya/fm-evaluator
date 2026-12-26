@@ -79,7 +79,7 @@ function parseRows(html: string): Promise<unknown> {
     fileId: 'rows.html_1',
     formatInspector: {},
     html,
-    languageConfigLoader: {},
+    languageConfigLoader: { loadLanguageConfig: vi.fn() },
     schemaRegistry: {
       get: () => null,
       getAllIds: () => [],

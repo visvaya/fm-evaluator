@@ -7,9 +7,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import './languageConfigLoader.js';
+import { createLanguageConfigLoader, type LanguageConfigLoader } from './languageConfigLoader';
 
-let loader: any;
+let loader: LanguageConfigLoader;
 
 const mockConfig = (id: string) => ({
   headers: { basic_name: ['Name'], basic_uid: ['UID'] },
@@ -17,7 +17,7 @@ const mockConfig = (id: string) => ({
 });
 
 beforeEach(() => {
-  loader = new (window as any).LanguageConfigLoader();
+  loader = createLanguageConfigLoader();
   // Mock global fetch
   vi.stubGlobal('fetch', vi.fn());
 });
@@ -122,9 +122,10 @@ describe('LanguageConfigLoader', () => {
     it('should clean up loading promise on failure', async () => {
       mockFetchFailure(500, 'Internal Server Error');
 
-      await expect(loader.loadLanguageConfig('fail')).rejects.toThrow();
-      // loadingPromises should be cleaned up
-      expect(loader.loadingPromises.has('fail')).toBe(false);
+      await expect(loader.loadLanguageConfig('fail')).rejects.toThrow('500');
+      // A failed load is not kept: the next request fetches again.
+      await expect(loader.loadLanguageConfig('fail')).rejects.toThrow('500');
+      expect(fetch).toHaveBeenCalledTimes(2);
     });
 
     it('should wrap fetch TypeError with CORS-friendly message', async () => {
@@ -184,8 +185,7 @@ describe('LanguageConfigLoader', () => {
       });
 
       const result = await loader.preloadConfigs(['en', 'pl']);
-      expect(result.en).toEqual(enConfig);
-      expect(result.pl).toEqual(plConfig);
+      expect(result).toEqual({ en: enConfig, pl: plConfig });
     });
 
     it('should cache all preloaded configs', async () => {

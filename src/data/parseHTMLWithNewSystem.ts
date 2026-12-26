@@ -18,6 +18,7 @@ import { readImportedRows, type CutCellCount } from './importedCellText';
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
+import type { LanguageConfigLoader } from '../config/languageConfigLoader';
 import type { FormatContext, NormalizationConfig } from '../parsing/parserTypes';
 import type { LanguageConfig } from '../schema/contracts';
 import type { SchemaRegistry } from '../schema/schemaRegistry';
@@ -34,7 +35,7 @@ export interface ParseHTMLWithNewSystemDeps {
   fileQueueLength?: number;
   formatInspector: any;
   html: string;
-  languageConfigLoader: any;
+  languageConfigLoader: Pick<LanguageConfigLoader, 'loadLanguageConfig'>;
   preMappedColumnMap?: null | Record<string, string>;
   progressCallback?: ((stage: string, details?: any) => void) | null;
   schemaRegistry: Pick<SchemaRegistry, 'get' | 'getAllIds' | 'getLegacyHeaderName'>;

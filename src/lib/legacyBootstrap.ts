@@ -1,4 +1,4 @@
-import '../config/languageConfigLoader.js';
+import '../config/languageConfigLoader';
 import '../lib/legacyParsingGlobals';
 import '../parsing/workerParser';
 import '../storage/db';
