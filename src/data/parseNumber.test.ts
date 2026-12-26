@@ -8,7 +8,7 @@ describe('parseNumber', () => {
     expect(parseNumber('12 km')).toBe(12);
     expect(parseNumber('180 cm')).toBe(180);
     expect(parseNumber('12 mm')).toBe(12);
-    expect(parseNumber('1,5 M')).toBe(1.5);
+    expect(parseNumber('1,5 M')).toBe(1_500_000);
     expect(parseNumber('700 p/a')).toBe(700);
     expect(parseNumber('1,5 mln €')).toBe(1_500_000);
     expect(parseNumber('25K € p/w')).toBe(25_000);

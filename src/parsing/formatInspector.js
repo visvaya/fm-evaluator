@@ -10,6 +10,7 @@
  * Separators, date order and wage periods are read from every row: the evidence for them may
  * first appear far down the file. Only confidence and the currency symbol use a small sample.
  */
+import { unitAt } from './moneyUnits';
 import { stripTrailingParenthetical } from './parsers/dateParser.js';
 import { splitFrequency } from './parsers/wageParser.js';
 
@@ -18,9 +19,6 @@ const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
 
 // A first group of 1-3 digits, a separator and exactly three digits ("1,950"; not "0.125").
 const GROUPED_NUMBER = /^[1-9]\d{0,2}([.,\s])\d{3}(?!\d)/;
-// A unit right after them ("1,125M", also "1,125Mkr") makes them a fraction. Any other letters
-// there are a currency ("1.900kr").
-const UNIT_AFTER = /^(?:mln|mld|tys|тыс|[kmbtχ千万만])(?=zł|kr|kč|(?!\p{L}))/iu;
 // One or two digits after a dot or comma, after any thousand groups ("7.5", "1.234,5").
 const DECIMAL_NUMBER = /^\d+(?:[.,\s]\d{3})*([.,])\d{1,2}(?!\d)/;
 
@@ -28,7 +26,8 @@ const decimalSeparatorOf = (text) => DECIMAL_NUMBER.exec(text)?.[1];
 
 function groupSeparatorOf(text) {
   const match = GROUPED_NUMBER.exec(text);
-  return match && !UNIT_AFTER.test(text.slice(match[0].length)) ? match[1] : undefined;
+  // A unit after the three digits ("1,125M") makes them a fraction.
+  return match && unitAt(text.slice(match[0].length)) === null ? match[1] : undefined;
 }
 
 // The text from its first digit on, without a leading currency symbol or sign.

@@ -10,6 +10,7 @@ import {
   date,
   integer,
   nat,
+  oneof,
   pre,
   property,
   record,
@@ -65,7 +66,24 @@ const NBSP = String.fromCodePoint(0xa0);
 const INVISIBLE = [0x200b, 0xfeff, 0xa0].map((code) => String.fromCodePoint(code));
 const EURO = String.fromCodePoint(0x20ac);
 const POUND = String.fromCodePoint(0xa3);
+// A unit with the multipliers of the language that writes it.
 const MULTIPLIERS = { B: 1_000_000_000, K: 1000, M: 1_000_000, t: 1000 };
+const UNITS: [unit: string, value: number][] = [
+  ['', 1],
+  ['K', 1000],
+  ['M', 1_000_000],
+  [' M', 1_000_000],
+  [' tys.', 1000],
+  [' mln', 1_000_000],
+  [' mld', 1_000_000_000],
+  ['bn', 1_000_000_000],
+  [' Mio.', 1_000_000],
+  [' mnkr', 1_000_000],
+  [' tkr', 1000],
+  [' Bin', 1000],
+  [' mila', 1000],
+  [' \u043C\u043B\u043D', 1_000_000]
+];
 
 const locale = constantFrom<Separators>(
   { decimalSeparator: '.', thousandSeparator: ',' },
@@ -100,13 +118,14 @@ const cents = integer({ max: 100_000_000, min: -100_000_000 }).map((value) => va
 // An amount as FM shows it: a number of tenths, an optional unit, a currency before or after.
 interface Amount {
   tenths: number;
-  unit: '' | 'K' | 'M';
+  unit: [unit: string, value: number];
   wrap: (amount: string) => string;
 }
 
 const money = record<Amount>({
-  tenths: integer({ max: 9999, min: 1 }),
-  unit: constantFrom<Amount['unit'][]>('', 'K', 'M'),
+  // Below and above a thousand, so that both plain and grouped amounts are written.
+  tenths: oneof(integer({ max: 9999, min: 1 }), integer({ max: 99_999_999, min: 10_000 })),
+  unit: constantFrom(...UNITS),
   wrap: constantFrom<Amount['wrap'][]>(
     (amount) => amount,
     (amount) => `${EURO}${amount}`,
@@ -128,16 +147,19 @@ const money = record<Amount>({
   )
 });
 
-function writeMoney({ tenths, unit, wrap }: Amount, format: Separators) {
+function writeMoney({ tenths, unit: [unit, multiplier], wrap }: Amount, format: Separators) {
   const amount = tenths / 10;
   return {
     raw: wrap(`${writeNumber(amount, 1, format)}${unit}`),
-    value: amount * (unit ? MULTIPLIERS[unit] : 1)
+    value: amount * multiplier
   };
 }
 
 const parseMoney = (raw: string, format: Separators): null | number =>
   new CurrencyParser().parseCurrency(raw, contextOf(format), { multipliers: MULTIPLIERS });
+
+// Relative, because an amount in billions has no exact decimal places: 1 for the same amount.
+const ratio = (actual: null | number, expected: number) => (actual ?? Number.NaN) / expected;
 
 describe('number round trips', () => {
   it('reads a statistic in every separator style', async () => {
@@ -196,7 +218,7 @@ describe('money and wage round trips', () => {
     await assertProperty(
       property(money, locale, (amount, format) => {
         const { raw, value } = writeMoney(amount, format);
-        expect(parseMoney(raw, format)).toBeCloseTo(value, 4);
+        expect(ratio(parseMoney(raw, format), value)).toBeCloseTo(1, 9);
       })
     );
   });
@@ -204,9 +226,8 @@ describe('money and wage round trips', () => {
   it('reads the same amount without a format context', async () => {
     await assertProperty(
       property(money, locale, (amount, format) => {
-        // Grouping does not matter here: the amounts stay below a thousand.
         const { raw, value } = writeMoney(amount, format);
-        expect(parseNumber(raw)).toBeCloseTo(value, 4);
+        expect(ratio(parseNumber(raw), value)).toBeCloseTo(1, 9);
       })
     );
   });
@@ -221,9 +242,7 @@ describe('money and wage round trips', () => {
         const raw = `${low.raw} - ${high.raw}`;
         expect(splitRange(raw)).toEqual([low.raw, high.raw]);
         const value = parseMoney(raw, format);
-        expect(value).toBeCloseTo((low.value + high.value) / 2, 4);
-        expect(value).toBeGreaterThanOrEqual(low.value - 1e-4);
-        expect(value).toBeLessThanOrEqual(high.value + 1e-4);
+        expect(ratio(value, (low.value + high.value) / 2)).toBeCloseTo(1, 9);
       })
     );
   });
@@ -239,7 +258,7 @@ describe('money and wage round trips', () => {
         const wage = new WageParser().parse(`${raw} ${token}`, contextOf(format), config, {
           multipliers: MULTIPLIERS
         });
-        expect(wage).toBeCloseTo(value * perYear, 3);
+        expect(ratio(wage, value * perYear)).toBeCloseTo(1, 9);
       })
     );
   });
