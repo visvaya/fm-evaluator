@@ -186,6 +186,7 @@
     "ldc_issue_lost_mapping_title": "{source}: mapping needs fixing",
     "ldc_load_error_msg": "Failed to load the default league list. Check that embedded-data.js is available.",
     "ldc_load_error_title": "Load error",
+    "ldc_mapping_replaced": "Not used: another entry for this league applies.",
     "ldc_reset_confirm_msg": "Are you sure you want to reset all LDC settings?",
     "ldc_reset_confirm_title": "Reset LDC settings",
     "ldc_reset_mappings_msg": "Do you want to remove manually added or mapped leagues? Choose \"OK\" to remove them or \"Cancel\" to keep them.",

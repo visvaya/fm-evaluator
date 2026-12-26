@@ -46,6 +46,8 @@ function buildRows(settings: LDCSettings) {
   return buildLdcLeagueRows(settings, '', 'all', true);
 }
 
+const storedKey = (name: string, nation: string) => [name, nation].join(String.fromCodePoint(31));
+
 describe('ldcTableModel', () => {
   beforeEach(() => {
     ldcMappingState.cache = {};
@@ -120,6 +122,22 @@ describe('ldcTableModel', () => {
     const rows = buildLdcLeagueRows(settings, '', 'with-mappings', true);
 
     expect(rows.map((row) => row.league.nation)).toEqual(['Anglia']);
+  });
+
+  it('leaves out the target of a mapping that another spelling of its key replaces', () => {
+    const settings = makeSettings([
+      makeLeague({ id: 'league-1', name: 'Premier League', nation: 'Anglia', rank: 1 }),
+      makeLeague({ id: 'league-2', name: 'Championship', nation: 'Anglia', rank: 2 })
+    ]);
+    ldcSettings.leagues = settings.leagues;
+    ldcMappingState.cache = {
+      [storedKey('Source', 'ENG')]: { name: 'Championship', nation: 'Anglia' },
+      [storedKey('Source', 'Anglia')]: { name: 'Premier League', nation: 'Anglia' }
+    };
+
+    const rows = buildLdcLeagueRows(settings, '', 'with-mappings', true);
+
+    expect(rows.map((row) => row.league.name)).toEqual(['Premier League']);
   });
 
   it('marks only the listed league of a group that a player plays in', () => {

@@ -29,9 +29,16 @@ const actions = () => ({
 const clickElement = (selector: string) => document.querySelector<HTMLElement>(selector)?.click();
 const leagueNames = () => ldcSettings.leagues.map((entry) => entry.name);
 
-const importWithCustomLeague = async () => {
+const DEFAULT_STORED: Record<string, string> = { Old: 'Custom X' };
+
+const storedKey = (name: string, nation: string) => [name, nation].join(String.fromCodePoint(31));
+
+const importWithCustomLeague = async (
+  payload: Record<string, unknown> = {},
+  stored = DEFAULT_STORED
+) => {
   ldcSettings.leagues = [league('Premier League', 1), league('Custom X', 2)];
-  saveLeagueMappings({ Old: 'Custom X' });
+  saveLeagueMappings(stored);
   const file = new File(
     [
       JSON.stringify({
@@ -39,7 +46,8 @@ const importWithCustomLeague = async () => {
         baseLeague: 'Y',
         leagues: [league('Premier League', 1), league('Y', 2)],
         mappings: { New: 'Y' },
-        model: 'simple'
+        model: 'simple',
+        ...payload
       })
     ],
     'ldc-settings.json'
@@ -243,6 +251,27 @@ describe('ldcModalImportExport actions', () => {
     });
   });
 
+  it.each([true, false])('merge keeps the switch at %s', async (enabled) => {
+    ldcSettings.enabled = enabled;
+    await importWithCustomLeague({ enabled: !enabled });
+
+    clickElement('#modal-merge-btn');
+
+    expect(ldcSettings.enabled).toBe(enabled);
+  });
+
+  it('merge lets a mapping from the file take over one stored under the country name', async () => {
+    const byName = storedKey('Source', 'Anglia');
+    await importWithCustomLeague(
+      { mappings: { [storedKey('Source', 'ENG')]: 'Y' } },
+      { [byName]: 'Custom X' }
+    );
+
+    clickElement('#modal-merge-btn');
+
+    expect(loadLeagueMappings()).toEqual({ [byName]: { name: 'Y', nation: 'Anglia' } });
+  });
+
   it('replace takes the imported list', async () => {
     await importWithCustomLeague();
 
@@ -286,4 +315,58 @@ describe('ldcModalImportExport actions', () => {
       expect(loadLeagueMappings()).toEqual({});
     }
   );
+});
+
+const byCode = storedKey('Source', 'ENG');
+const byName = storedKey('Source', 'Anglia');
+const target = (name: string) => ({ name, nation: 'Anglia' });
+const importMappings = async (mappings: Record<string, unknown>) => {
+  const file = new File([JSON.stringify({ mappings })], 'ldc-mappings.json');
+  await importLdcMappingsFileAction(file, actions());
+};
+
+describe('mappings import against stored keys', () => {
+  beforeEach(() => {
+    const store: Record<string, string> = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (item: string) => store[item] ?? null,
+      setItem: (item: string, value: string) => {
+        store[item] = value;
+      }
+    });
+    ldcSettings.leagues = [];
+  });
+
+  afterEach(() => {
+    ldcMappingState.cache = null;
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['a code key beside a name key', byName, byCode],
+    ['a name key beside a code key', byCode, byName]
+  ])('asks before overwriting with %s', async (_label, stored, incoming) => {
+    saveLeagueMappings({ [stored]: target('Old') });
+
+    await importMappings({ [incoming]: target('New') });
+
+    expect(loadLeagueMappings()).toEqual({ [stored]: target('Old') });
+    clickElement('#modal-confirm-btn');
+    expect(loadLeagueMappings()).toEqual({ [stored]: target('New') });
+  });
+
+  it('adds nothing for the same target under another spelling of the key', async () => {
+    saveLeagueMappings({ [byName]: target('Old') });
+
+    await importMappings({ [byCode]: target('Old') });
+
+    expect(loadLeagueMappings()).toEqual({ [byName]: target('Old') });
+  });
+
+  it('takes the name key when the file holds both spellings', async () => {
+    await importMappings({ [byName]: target('Name'), [byCode]: target('Code') });
+
+    expect(loadLeagueMappings()).toEqual({ [byName]: target('Name') });
+  });
 });

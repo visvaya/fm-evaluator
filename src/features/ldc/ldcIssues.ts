@@ -1,6 +1,7 @@
 import {
   canonicalizeLeagueKey,
   createLeagueIdentityKey,
+  getEffectiveMappings,
   loadLeagueMappings,
   parseLeagueIdentityKey,
   resolveMappingTargetLeague
@@ -131,7 +132,7 @@ function buildLostMappingIssues(leagues: LeagueData[]): ConfigurationIssue[] {
     leagues.map((league) => createLeagueIdentityKey(league.name, league.nation))
   );
 
-  return Object.entries(loadLeagueMappings())
+  return Object.entries(getEffectiveMappings(loadLeagueMappings()))
     .filter(
       ([source, target]) =>
         !listed.has(canonicalizeLeagueKey(source)) && !resolveMappingTargetLeague(target, leagues)

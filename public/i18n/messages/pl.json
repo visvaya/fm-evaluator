@@ -186,6 +186,7 @@
     "ldc_issue_lost_mapping_title": "{source}: mapowanie wymaga poprawy",
     "ldc_load_error_msg": "Nie udało się załadować domyślnej listy lig. Sprawdź dostępność pliku embedded-data.js.",
     "ldc_load_error_title": "Błąd ładowania",
+    "ldc_mapping_replaced": "Nie działa: dla tej ligi obowiązuje inny wpis.",
     "ldc_reset_confirm_msg": "Czy na pewno chcesz zresetować wszystkie ustawienia LDC?",
     "ldc_reset_confirm_title": "Reset ustawień LDC",
     "ldc_reset_mappings_msg": "Czy chcesz usunąć wprowadzone ręcznie lub zmapowane ligi? Wybierz \"OK\", aby usunąć, lub \"Anuluj\", aby je zachować.",

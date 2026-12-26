@@ -45,6 +45,8 @@ function makeLeague(overrides: Partial<LeagueData>): LeagueData {
   };
 }
 
+const storedKey = (name: string, nation: string) => [name, nation].join(String.fromCodePoint(31));
+
 describe('ldcIssues', () => {
   it.each([
     ['a listed league', 'Top League', 'Anglia', 1],
@@ -74,6 +76,26 @@ describe('ldcIssues', () => {
     ldcSettings.leagues = [];
 
     expect(reported.map((issue) => issue.affectedLeagueIds.length)).toEqual([onRow]);
+  });
+
+  it('does not report a mapping that another spelling of its key replaces', () => {
+    ldcMappingState.cache = {
+      [storedKey('Old League', 'ENG')]: { name: 'Gone League', nation: 'Anglia' },
+      [storedKey('Old League', 'Anglia')]: { name: 'Top League', nation: 'Anglia' }
+    };
+    ldcSettings.leagues = [makeLeague({ name: 'Top League', nation: 'Anglia' })];
+
+    const titles = buildLdcIssueGroups(
+      { ...ldcSettings, baseLeague: 'Top League', leagues: ldcSettings.leagues, model: 'simple' },
+      [],
+      []
+    )
+      .flatMap((group) => group.issues)
+      .filter((issue) => issue.summary.includes('Gone League'));
+    ldcMappingState.cache = null;
+    ldcSettings.leagues = [];
+
+    expect(titles).toEqual([]);
   });
 
   it('words a lost mapping from the message catalog', () => {

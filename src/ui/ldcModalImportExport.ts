@@ -95,21 +95,14 @@ export async function importLdcMappingsFileAction(
       return;
     }
 
-    const existingMappings = loadLeagueMappings();
     const newMappings = normalizeLeagueMappings(data.mappings || {});
-    const conflicts = Object.keys(newMappings).filter(
-      (key: string) =>
-        existingMappings[key] &&
-        (existingMappings[key].name !== newMappings[key].name ||
-          existingMappings[key].nation !== newMappings[key].nation)
-    );
+    const result = mergeMappingsImpl(newMappings, true);
 
-    if (conflicts.length > 0) {
+    if (result.updated > 0) {
       showConfirmModal(
         'Konflikt mapowań',
-        `Znaleziono ${conflicts.length} ${pluralPl(conflicts.length, 'konfliktujące mapowanie', 'konfliktujące mapowania', 'konfliktujących mapowań')}. Czy chcesz je nadpisać?`,
+        `Znaleziono ${result.updated} ${pluralPl(result.updated, 'konfliktujące mapowanie', 'konfliktujące mapowania', 'konfliktujących mapowań')}. Czy chcesz je nadpisać?`,
         () => {
-          const result = mergeMappingsImpl(newMappings, true);
           saveLeagueMappings(result.mappings);
           showAlertModal(
             'Import zakończony',
@@ -121,7 +114,6 @@ export async function importLdcMappingsFileAction(
       return;
     }
 
-    const result = mergeMappingsImpl(newMappings, true);
     saveLeagueMappings(result.mappings);
 
     showAlertModal(
@@ -224,12 +216,11 @@ export async function importLdcSettingsFileAction(
     const existingLeagueKeys = new Set(ldcSettings.leagues.map((league) => leagueKey(league)));
     const newLeagues = leagues.filter((league) => !existingLeagueKeys.has(leagueKey(league)));
 
-    // Model, alpha and base league come from the file only on "replace".
-    const { enabled } = settings;
+    // Settings (switch, model, alpha, base league) come from the file only on "replace".
     applyImportedLeagues(
       [...ldcSettings.leagues, ...newLeagues],
-      enabled === undefined ? {} : { enabled },
-      mappings && { ...loadLeagueMappings(), ...mappings },
+      {},
+      mappings && mergeMappingsImpl(mappings, true).mappings,
       options
     );
   };
