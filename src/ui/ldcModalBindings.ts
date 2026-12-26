@@ -45,9 +45,7 @@ export async function loadDefaultLeaguesAction(
             t('ldc_load_error_title'),
             t('ldc_default_leagues_error_msg', 'ui', { error: errorText(error) })
           );
-          if ((window as any).addAudit) {
-            (window as any).addAudit('ldc_load_default_error', { error: String(error) }, 'error');
-          }
+          window.addAudit?.('ldc_load_default_error', { error: String(error) }, 'error');
         } finally {
           resolve();
         }

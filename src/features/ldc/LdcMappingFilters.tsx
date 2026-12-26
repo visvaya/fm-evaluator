@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { normalizeDiacritics } from '@/utils/helpers';
 
@@ -52,6 +53,7 @@ export function LdcMappingFilterTrigger({
   sortActive: boolean;
   sortDirection: 'asc' | 'desc';
 }>) {
+  const t = useUiText();
   return (
     <div className="flex items-center gap-1">
       <button
@@ -63,7 +65,7 @@ export function LdcMappingFilterTrigger({
         <SortIndicator active={sortActive} direction={sortDirection} />
       </button>
       <button
-        aria-label={`Filtruj kolumnę ${label}`}
+        aria-label={t('ldc_filter_column', 'ui', { column: label })}
         className={cn(
           'inline-flex h-6 w-6 items-center justify-center rounded-md border transition',
           active
@@ -94,6 +96,7 @@ export function LdcMappingColumnFilterPopover({
   onUpdateFilters: (updater: (current: MappingColumnFilters) => MappingColumnFilters) => void;
   state: MappingFilterPopoverState;
 }) {
+  const t = useUiText();
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [style, setStyle] = useState<null | Record<string, number | string>>(null);
   const [countryQuery, setCountryQuery] = useState('');
@@ -122,7 +125,8 @@ export function LdcMappingColumnFilterPopover({
     };
 
     const handlePointerDown = (event: MouseEvent) => {
-      if (!popoverRef.current?.contains(event.target as Node)) {
+      const target = event.target instanceof Node ? event.target : null;
+      if (!popoverRef.current?.contains(target)) {
         onClose();
       }
     };
@@ -160,7 +164,7 @@ export function LdcMappingColumnFilterPopover({
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
           id="ldc-mappings-filter-targetNation"
           onChange={(event) => setCountryQuery(event.target.value)}
-          placeholder="Filtruj kraje..."
+          placeholder={t('ldc_filter_countries')}
           type="text"
           value={countryQuery}
         />
@@ -185,7 +189,7 @@ export function LdcMappingColumnFilterPopover({
                   }}
                   type="checkbox"
                 />
-                <span>{country || 'Bez kraju'}</span>
+                <span>{country || t('ldc_no_country')}</span>
               </label>
             );
           })}
@@ -199,7 +203,7 @@ export function LdcMappingColumnFilterPopover({
           const nextValue = event.target.value;
           onUpdateFilters((current) => ({ ...current, [state.column]: nextValue }));
         }}
-        placeholder={state.column === 'source' ? 'Filtruj ligę źródłową...' : 'Filtruj ligę LDC...'}
+        placeholder={state.column === 'source' ? t('ldc_filter_source') : t('ldc_filter_target')}
         type="text"
         value={filters[state.column]}
       />
@@ -212,7 +216,7 @@ export function LdcMappingColumnFilterPopover({
       style={style}
     >
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold text-text-primary">Filtr</span>
+        <span className="text-xs font-semibold text-text-primary">{t('ldc_filter')}</span>
         <button
           className="text-[11px] font-medium text-text-muted transition hover:text-text-primary"
           onClick={() => {
@@ -224,7 +228,7 @@ export function LdcMappingColumnFilterPopover({
           }}
           type="button"
         >
-          Wyczyść
+          {t('ldc_clear')}
         </button>
       </div>
       {content}

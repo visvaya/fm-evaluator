@@ -276,32 +276,6 @@
       "count": 2
     }
   },
-  "e2e/ldc-and-offline.spec.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
-    "typescript/no-unsafe-call": {
-      "count": 11
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 16
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 8
-    }
-  },
   "e2e/modals-ux.spec.ts": {
     "id-match": {
       "count": 2
@@ -880,91 +854,9 @@
       "count": 2
     }
   },
-  "src/computing/ldc.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-call": {
-      "count": 4
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 5
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 5
-    }
-  },
-  "src/computing/ldc.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
-    }
-  },
-  "src/computing/ldcLeagueLookup.ts": {
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 4
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "src/computing/ldcLoading.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/computing/ldcLoading.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 5
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
   "src/computing/ldcMappings.ts": {
     "no-restricted-globals": {
-      "count": 8
-    },
-    "typescript/no-explicit-any": {
-      "count": 7
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 6
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 5
     }
   },
   "src/computing/ldcNameNormalization.ts": {
@@ -972,25 +864,9 @@
       "count": 1
     }
   },
-  "src/computing/ldcStatApplication.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "src/computing/ldcUtils.ts": {
     "complexity": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 7
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/computing/ldcVolumeStatsIntegration.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
     }
   },
   "src/config/LanguageConfigLoader.test.ts": {
@@ -1852,14 +1728,6 @@
       "count": 1
     }
   },
-  "src/features/ldc/LdcLeaguesBulkActions.tsx": {
-    "i18next/no-literal-string": {
-      "count": 5
-    },
-    "language/no-polish-text": {
-      "count": 5
-    }
-  },
   "src/features/ldc/LdcLeaguesSection.tsx": {
     "fp/no-delete": {
       "count": 3
@@ -1867,58 +1735,24 @@
     "fp/no-let": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 14
-    },
     "react/incompatible-library": {
       "count": 1
     }
   },
   "src/features/ldc/LdcLeaguesTable.tsx": {
     "i18next/no-literal-string": {
-      "count": 24
+      "count": 11
     },
     "jsx-a11y/control-has-associated-label": {
       "count": 7
-    },
-    "language/no-polish-text": {
-      "count": 10
     },
     "max-params": {
       "count": 1
     }
   },
-  "src/features/ldc/LdcLeaguesToolbar.tsx": {
-    "i18next/no-literal-string": {
-      "count": 9
-    },
-    "language/no-polish-text": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/features/ldc/LdcMappingFilters.tsx": {
-    "i18next/no-literal-string": {
-      "count": 6
-    },
-    "language/no-polish-text": {
-      "count": 4
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "src/features/ldc/LdcMappingTargetPicker.tsx": {
-    "i18next/no-literal-string": {
-      "count": 7
-    },
     "jsx-a11y/control-has-associated-label": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 7
     },
     "react/no-deriving-state-in-effects": {
       "count": 1
@@ -1928,9 +1762,6 @@
     }
   },
   "src/features/ldc/LdcMappingsPanel.tsx": {
-    "i18next/no-literal-string": {
-      "count": 17
-    },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
     },
@@ -1940,9 +1771,6 @@
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 15
-    },
     "max-nested-callbacks": {
       "count": 1
     },
@@ -1951,36 +1779,13 @@
     }
   },
   "src/features/ldc/LdcMissingDialogs.tsx": {
-    "i18next/no-literal-string": {
-      "count": 24
-    },
-    "jsx-a11y/label-has-associated-control": {
-      "count": 4
-    },
     "jsx-a11y/no-autofocus": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 8
-    }
-  },
-  "src/features/ldc/LdcMissingPanel.test.tsx": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/features/ldc/LdcMissingPanel.tsx": {
     "complexity": {
       "count": 1
-    },
-    "i18next/no-literal-string": {
-      "count": 35
-    },
-    "jsx-a11y/label-has-associated-control": {
-      "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 31
     },
     "react/set-state-in-effect": {
       "count": 1
@@ -1990,15 +1795,6 @@
     }
   },
   "src/features/ldc/LdcModalCompat.test.tsx": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "unicorn/consistent-function-scoping": {
       "count": 1
     }
@@ -2007,14 +1803,8 @@
     "fp/no-mutation": {
       "count": 6
     },
-    "i18next/no-literal-string": {
-      "count": 40
-    },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
-    },
-    "jsx-a11y/label-has-associated-control": {
-      "count": 3
     },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
@@ -2022,23 +1812,11 @@
     "jsx-a11y/prefer-tag-over-role": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 26
-    },
     "react/exhaustive-effect-dependencies": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
   },
   "src/features/ldc/LdcProblemsPanel.tsx": {
-    "i18next/no-literal-string": {
-      "count": 8
-    },
-    "language/no-polish-text": {
-      "count": 10
-    },
     "react/set-state-in-effect": {
       "count": 1
     }
@@ -2054,23 +1832,6 @@
       "count": 7
     }
   },
-  "src/features/ldc/ldcPersistence.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
   "src/features/ldc/ldcRepairs.ts": {
     "fp/no-let": {
       "count": 2
@@ -2083,9 +1844,6 @@
     "complexity": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 9
-    },
     "max-depth": {
       "count": 2
     },
@@ -2094,23 +1852,6 @@
     },
     "typescript/no-unnecessary-type-conversion": {
       "count": 1
-    }
-  },
-  "src/features/ldc/useLdcStore.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 7
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-call": {
-      "count": 7
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 7
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 8
     }
   },
   "src/features/legacyRuntime/inlineOnclickBridges.ts": {
@@ -2443,12 +2184,6 @@
   "src/ldcStorage.ts": {
     "typescript/no-floating-promises": {
       "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-return": {
-      "count": 4
     }
   },
   "src/lib/analysisService.test.ts": {
@@ -3788,90 +3523,9 @@
       "count": 5
     }
   },
-  "src/ui/ldcMissing.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/ui/ldcModalActions.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 4
-    }
-  },
-  "src/ui/ldcModalBindings.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/ui/ldcModalCalculation.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
   "src/ui/ldcModalImportExport.test.ts": {
     "typescript/no-deprecated": {
       "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/ui/ldcModalImportExport.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "src/ui/ldcModalMappings.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
     }
   },
   "src/ui/modalQueue.js": {
