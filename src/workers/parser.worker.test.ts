@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { UniversalParser } from '../parsing/universalParser.js';
+import { universalParser } from '../parsing/universalParser';
 
 import type { SchemaInfo } from '../parsing/parserTypes';
 import type { ParserApi } from './parser.worker';
@@ -45,7 +45,8 @@ function parseWithWorker(value: string, schema: SchemaInfo, ctx: Record<string, 
 describe.each([
   [
     'fallback UniversalParser',
-    (v: string, s: SchemaInfo, c: Record<string, unknown>) => new UniversalParser().parse(v, s, c)
+    (v: string, s: SchemaInfo, c: Record<string, unknown>) =>
+      universalParser.parse(v, s, { formatContext: c })
   ],
   ['worker parserApi', parseWithWorker]
 ])('%s', (_name, parse) => {

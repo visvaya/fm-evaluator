@@ -153,8 +153,7 @@ describe('PlayerSchema', () => {
       custom_field: 'hello',
       original_header_xyz: 42
     });
-    expect((result as any).custom_field).toBe('hello');
-    expect((result as any).original_header_xyz).toBe(42);
+    expect(result).toMatchObject({ custom_field: 'hello', original_header_xyz: 42 });
   });
 
   it('should accept valid index (non-negative integer)', () => {

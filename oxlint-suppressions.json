@@ -1139,17 +1139,6 @@
       "count": 1
     }
   },
-  "src/data/computeStructureHash.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "src/data/dataProcessor.cutCells.test.ts": {
     "no-underscore-dangle": {
       "count": 1
@@ -1178,25 +1167,25 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 26
+      "count": 20
     },
     "typescript/no-unsafe-argument": {
-      "count": 10
+      "count": 9
     },
     "typescript/no-unsafe-assignment": {
-      "count": 27
+      "count": 24
     },
     "typescript/no-unsafe-call": {
-      "count": 5
+      "count": 2
     },
     "typescript/no-unsafe-member-access": {
-      "count": 12
+      "count": 6
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 2
     }
   },
   "src/data/deriveStats.test.ts": {
@@ -1295,31 +1284,6 @@
       "count": 1
     }
   },
-  "src/data/detectFileType.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/data/detectFileType.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 6
-    }
-  },
   "src/data/getNumericValue.test.ts": {
     "vitest/valid-expect": {
       "count": 1
@@ -1390,7 +1354,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-argument": {
       "count": 3
@@ -1399,10 +1363,10 @@
       "count": 5
     },
     "typescript/no-unsafe-member-access": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 2
     }
   },
   "src/data/importRuntime.test.ts": {
@@ -1467,30 +1431,6 @@
       "count": 2
     }
   },
-  "src/data/normalizeHeader.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/data/normalizeHeader.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/data/parseFeet.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 3
-    }
-  },
   "src/data/parseHTMLWithNewSystem.keys.test.ts": {
     "no-underscore-dangle": {
       "count": 1
@@ -1531,22 +1471,19 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 31
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
+      "count": 26
     },
     "typescript/no-unsafe-assignment": {
-      "count": 34
+      "count": 27
     },
     "typescript/no-unsafe-call": {
       "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 45
+      "count": 34
     },
     "typescript/no-unsafe-return": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 10
@@ -2401,95 +2338,6 @@
       "count": 2
     }
   },
-  "src/mapping/contextResolver.js": {
-    "complexity": {
-      "count": 2
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 3
-    },
-    "no-console": {
-      "count": 1
-    },
-    "no-restricted-globals": {
-      "count": 2
-    },
-    "no-underscore-dangle": {
-      "count": 7
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "unicorn/no-array-sort": {
-      "count": 3
-    },
-    "unicorn/prefer-ternary": {
-      "count": 1
-    }
-  },
-  "src/mapping/exportHeaders.test.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/mapping/mapping.test.ts": {
-    "no-underscore-dangle": {
-      "count": 11
-    },
-    "typescript/ban-ts-comment": {
-      "count": 3
-    },
-    "typescript/no-explicit-any": {
-      "count": 13
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 19
-    },
-    "typescript/no-unsafe-call": {
-      "count": 38
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 62
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 4
-    },
-    "vitest/no-duplicate-hooks": {
-      "count": 1
-    }
-  },
-  "src/mapping/smartHeaderMapper.js": {
-    "complexity": {
-      "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 2
-    },
-    "no-console": {
-      "count": 3
-    },
-    "no-restricted-globals": {
-      "count": 4
-    },
-    "no-underscore-dangle": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "src/ocr/ocrImageProcessing.ts": {
     "language/no-polish-text": {
       "count": 1
@@ -2620,152 +2468,18 @@
       "count": 14
     }
   },
-  "src/parsing/format.test.ts": {
-    "typescript/ban-ts-comment": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 11
-    },
-    "typescript/no-unsafe-call": {
-      "count": 54
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 61
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/parsing/formatInspector.js": {
-    "complexity": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 3
-    },
-    "no-restricted-globals": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "src/parsing/normalizationConfig.js": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/attributeParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 2
-    }
-  },
-  "src/parsing/parsers/currencyParser.js": {
-    "complexity": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "regexp/no-unused-capturing-group": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-assignments": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/dateParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/parsers.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 10
-    },
-    "typescript/no-unsafe-call": {
-      "count": 90
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 90
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/statisticParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
-  "src/parsing/parsers/wageParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    }
-  },
-  "src/parsing/universalParser.js": {
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "no-fallthrough": {
-      "count": 1
-    }
-  },
   "src/parsing/workerParser.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "no-await-in-loop": {
       "count": 1
     },
     "no-restricted-globals": {
       "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
     }
   },
   "src/processing/schemas.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    },
     "vitest/require-to-throw-message": {
       "count": 14
     }
@@ -2806,18 +2520,6 @@
     "no-restricted-properties": {
       "count": 9
     },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "vitest/no-conditional-expect": {
       "count": 6
     }
@@ -2827,42 +2529,7 @@
       "count": 2
     }
   },
-  "src/schema/schemaRegistry.js": {
-    "fp/no-mutating-methods": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-restricted-globals": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 2
-    },
-    "sonarjs/max-lines": {
-      "count": 1
-    }
-  },
   "src/schema/schemaRegistry.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 5
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 15
-    },
-    "typescript/no-unsafe-call": {
-      "count": 65
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 88
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "vitest/no-conditional-expect": {
       "count": 1
     }
@@ -3055,7 +2722,7 @@
   },
   "src/types/global.d.ts": {
     "typescript/no-explicit-any": {
-      "count": 8
+      "count": 4
     }
   },
   "src/ui/ModalQueue.test.ts": {
@@ -3971,15 +3638,7 @@
     }
   },
   "src/workers/parser.worker.test.ts": {
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
     "unicorn/consistent-function-scoping": {
-      "count": 1
-    }
-  },
-  "src/workers/parser.worker.ts": {
-    "max-params": {
       "count": 1
     }
   },

@@ -8,59 +8,55 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { UniversalParser } from '../universalParser.js';
+import { validateLanguageConfig, type LanguageConfig } from '../../schema/contracts';
+import { universalParser } from '../universalParser';
 
-import { AttributeParser } from './attributeParser.js';
-import { CurrencyParser } from './currencyParser.js';
-import { DateParser } from './dateParser.js';
-import { StatisticParser } from './statisticParser.js';
-import { WageParser } from './wageParser.js';
+import { parseAttribute } from './attributeParser';
+import { parseCurrency, parseCurrencyRange } from './currencyParser';
+import { parseDate } from './dateParser';
+import { parseStatistic } from './statisticParser';
+import { parseWage } from './wageParser';
 
 // ============================================================================
 // AttributeParser
 // ============================================================================
 
 describe('AttributeParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new AttributeParser();
-  });
-
   it('should parse single integer', () => {
-    expect(parser.parse('14')).toBe(14);
-    expect(parser.parse('1')).toBe(1);
-    expect(parser.parse('20')).toBe(20);
+    expect(parseAttribute('14')).toBe(14);
+    expect(parseAttribute('1')).toBe(1);
+    expect(parseAttribute('20')).toBe(20);
   });
 
   it('should clamp to 1-20', () => {
-    expect(parser.parse('0')).toBe(1);
-    expect(parser.parse('25')).toBe(20);
-    expect(parser.parse('-3')).toBe(1);
+    expect(parseAttribute('0')).toBe(1);
+    expect(parseAttribute('25')).toBe(20);
+    expect(parseAttribute('-3')).toBe(1);
   });
 
   it('should parse ranges and average them', () => {
-    expect(parser.parse('7-14')).toBe(11); // (7+14)/2 = 10.5 → 11
-    expect(parser.parse('1-20')).toBe(11); // (1+20)/2 = 10.5 → 11
-    expect(parser.parse('10-10')).toBe(10);
+    expect(parseAttribute('7-14')).toBe(11); // (7+14)/2 = 10.5 → 11
+    expect(parseAttribute('1-20')).toBe(11); // (1+20)/2 = 10.5 → 11
+    expect(parseAttribute('10-10')).toBe(10);
   });
 
   it('should return null for empty / null / dash / N/A', () => {
-    expect(parser.parse('')).toBeNull();
-    expect(parser.parse(null)).toBeNull();
-    expect(parser.parse()).toBeNull();
-    expect(parser.parse('-')).toBeNull();
-    expect(parser.parse('N/A')).toBeNull();
+    expect(parseAttribute('')).toBeNull();
+    expect(parseAttribute(null)).toBeNull();
+    expect(parseAttribute(undefined)).toBeNull();
+    expect(parseAttribute('-')).toBeNull();
+    expect(parseAttribute('N/A')).toBeNull();
   });
 
   it('should return null for non-numeric strings', () => {
-    expect(parser.parse('abc')).toBeNull();
-    expect(parser.parse('Bardzo mocna')).toBeNull();
+    expect(parseAttribute('abc')).toBeNull();
+    expect(parseAttribute('Bardzo mocna')).toBeNull();
   });
 
   it('should trim whitespace', () => {
-    expect(parser.parse('  12  ')).toBe(12);
+    expect(parseAttribute('  12  ')).toBe(12);
   });
 });
 
@@ -69,73 +65,66 @@ describe('AttributeParser', () => {
 // ============================================================================
 
 describe('CurrencyParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new CurrencyParser();
-  });
-
   it('should parse plain number', () => {
-    expect(parser.parseCurrency('1000')).toBe(1000);
+    expect(parseCurrency('1000')).toBe(1000);
   });
 
   it('should handle K/M multipliers from languageConfig', () => {
     const langConfig = { multipliers: { K: 1000, M: 1000000 } };
-    expect(parser.parseCurrency('1.2M', {}, langConfig)).toBe(1200000);
-    expect(parser.parseCurrency('850K', {}, langConfig)).toBe(850000);
+    expect(parseCurrency('1.2M', {}, langConfig)).toBe(1200000);
+    expect(parseCurrency('850K', {}, langConfig)).toBe(850000);
   });
 
   it('should remove currency symbols (€, $, £, ¥, zł)', () => {
-    expect(parser.parseCurrency('€1000')).toBe(1000);
-    expect(parser.parseCurrency('$500')).toBe(500);
-    expect(parser.parseCurrency('£250')).toBe(250);
+    expect(parseCurrency('€1000')).toBe(1000);
+    expect(parseCurrency('$500')).toBe(500);
+    expect(parseCurrency('£250')).toBe(250);
   });
 
   it('should handle negative via parentheses', () => {
-    expect(parser.parseCurrency('(€500)')).toBe(-500);
+    expect(parseCurrency('(€500)')).toBe(-500);
   });
 
   it('should handle negative via leading minus', () => {
-    expect(parser.parseCurrency('-€500')).toBe(-500);
+    expect(parseCurrency('-€500')).toBe(-500);
   });
 
   it('should handle negative via trailing minus', () => {
-    expect(parser.parseCurrency('€500-')).toBe(-500);
+    expect(parseCurrency('€500-')).toBe(-500);
   });
 
   it('should handle negative via minus after symbol', () => {
-    expect(parser.parseCurrency('€-500')).toBe(-500);
+    expect(parseCurrency('€-500')).toBe(-500);
   });
 
   it('should handle comma decimal separator (Polish style)', () => {
     const fmt = { decimalSeparator: ',' };
-    expect(parser.parseCurrency('1,2', fmt, { multipliers: { M: 1000000 } })).toBe(1.2);
+    expect(parseCurrency('1,2', fmt, { multipliers: { M: 1000000 } })).toBe(1.2);
   });
 
   it('should return null for empty / null / dash / N/A', () => {
-    expect(parser.parseCurrency('')).toBeNull();
-    expect(parser.parseCurrency(null)).toBeNull();
-    expect(parser.parseCurrency('-')).toBeNull();
-    expect(parser.parseCurrency('N/A')).toBeNull();
+    expect(parseCurrency('')).toBeNull();
+    expect(parseCurrency(null)).toBeNull();
+    expect(parseCurrency('-')).toBeNull();
+    expect(parseCurrency('N/A')).toBeNull();
   });
 
   it('should remove NBSP (non-breaking space)', () => {
-    expect(parser.parseCurrency('1\u00A0000')).toBe(1000);
+    expect(parseCurrency('1\u00A0000')).toBe(1000);
   });
 
   it('keeps the multiplier when the zloty sign follows the amount', () => {
     const fmt = { decimalSeparator: ',' };
     const lang = { multipliers: { K: 1000, M: 1000000 } };
-    const currencyParser = new CurrencyParser();
-    expect(currencyParser.parseCurrency('1,5M z\u0142', fmt, lang)).toBe(1500000);
-    expect(currencyParser.parseCurrency('250K z\u0142', fmt, lang)).toBe(250000);
+    expect(parseCurrency('1,5M z\u0142', fmt, lang)).toBe(1500000);
+    expect(parseCurrency('250K z\u0142', fmt, lang)).toBe(250000);
   });
 
   it('keeps the decimal comma when the dot groups thousands', () => {
     const fmt = { decimalSeparator: ',', thousandSeparator: '.' };
     const lang = { multipliers: { M: 1000000 } };
-    const currencyParser = new CurrencyParser();
-    expect(currencyParser.parseCurrency('1,5M \u20AC', fmt, lang)).toBe(1500000);
-    expect(currencyParser.parseCurrency('1.234,5 \u20AC', fmt, lang)).toBe(1234.5);
+    expect(parseCurrency('1,5M \u20AC', fmt, lang)).toBe(1500000);
+    expect(parseCurrency('1.234,5 \u20AC', fmt, lang)).toBe(1234.5);
   });
 });
 
@@ -152,17 +141,18 @@ const LANGUAGES_DIR = path.join(
   'languages'
 );
 const EXPORT_FORMAT = { decimalSeparator: '.', thousandSeparator: ',' };
-const languageConfig = (id: string): Record<string, unknown> =>
-  JSON.parse(readFileSync(path.join(LANGUAGES_DIR, `${id}.json`), 'utf8')) as Record<
-    string,
-    unknown
-  >;
+const languageConfig = (id: string): LanguageConfig => {
+  const file = readFileSync(path.join(LANGUAGES_DIR, `${id}.json`), 'utf8');
+  const result = validateLanguageConfig(JSON.parse(file));
+  if (!result.success) throw new Error(`${id}: invalid language config`);
+  return result.data;
+};
 const parse = (id: string, cell: string): unknown =>
-  new CurrencyParser().parseCurrency(cell, EXPORT_FORMAT, languageConfig(id));
+  parseCurrency(cell, EXPORT_FORMAT, languageConfig(id));
 const bounds = (id: string, cell: string): unknown =>
-  new CurrencyParser().parseRangeBounds(cell, EXPORT_FORMAT, languageConfig(id));
+  parseCurrencyRange(cell, EXPORT_FORMAT, languageConfig(id));
 const wage = (id: string, cell: string): unknown =>
-  new WageParser().parse(cell, EXPORT_FORMAT, null, languageConfig(id));
+  parseWage(cell, EXPORT_FORMAT, null, languageConfig(id));
 
 describe('CurrencyParser with the language configs', () => {
   it.each([
@@ -172,7 +162,7 @@ describe('CurrencyParser with the language configs', () => {
     ['1,5Mkr', 1_500_000]
   ])('does not take the currency of %s for a thousand unit', (raw, expected) => {
     const context = { decimalSeparator: ',', thousandSeparator: '.' };
-    expect(new CurrencyParser().parseCurrency(raw, context, languageConfig('da'))).toBe(expected);
+    expect(parseCurrency(raw, context, languageConfig('da'))).toBe(expected);
   });
 
   it.each([
@@ -257,55 +247,49 @@ describe('CurrencyParser with the language configs', () => {
 // ============================================================================
 
 describe('StatisticParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new StatisticParser();
-  });
-
   it('removes dot thousands before reading the decimal comma', () => {
     const context = { decimalSeparator: ',', thousandSeparator: '.' };
-    const typed = new StatisticParser();
-    expect(typed.parse('1.234,5', context)).toBe(1234.5);
-    expect(typed.parse('-1.234,5', context)).toBe(-1234.5);
+    expect(parseStatistic('1.234,5', context)).toBe(1234.5);
+    expect(parseStatistic('-1.234,5', context)).toBe(-1234.5);
   });
 
   it('should parse integer', () => {
-    expect(parser.parse('42')).toBe(42);
+    expect(parseStatistic('42')).toBe(42);
   });
 
   it('should parse float', () => {
-    expect(parser.parse('7.18')).toBe(7.18);
+    expect(parseStatistic('7.18')).toBe(7.18);
   });
 
   it('should handle comma decimal (Polish)', () => {
-    expect(parser.parse('7,18', { decimalSeparator: ',' })).toBe(7.18);
+    expect(parseStatistic('7,18', { decimalSeparator: ',' })).toBe(7.18);
   });
 
   it('should handle negative with leading minus', () => {
-    expect(parser.parse('-3.5')).toBe(-3.5);
+    expect(parseStatistic('-3.5')).toBe(-3.5);
   });
 
   it('should handle negative with parentheses', () => {
-    expect(parser.parse('(5)')).toBe(-5);
+    expect(parseStatistic('(5)')).toBe(-5);
   });
 
   it('should remove thousand separators', () => {
-    expect(parser.parse('2,580', { thousandSeparator: ',' })).toBe(2580);
+    expect(parseStatistic('2,580', { thousandSeparator: ',' })).toBe(2580);
   });
 
   it('should remove a dot thousand separator literally', () => {
-    expect(new StatisticParser().parse('1.234.567', { thousandSeparator: '.' })).toBe(1234567);
+    expect(parseStatistic('1.234.567', { thousandSeparator: '.' })).toBe(1234567);
   });
 
   it('should remove NBSP', () => {
-    expect(parser.parse('2\u00A0580')).toBe(2580);
+    expect(parseStatistic('2\u00A0580')).toBe(2580);
   });
 
   it('should return null for empty / null / dash / N/A', () => {
-    expect(parser.parse('')).toBeNull();
-    expect(parser.parse(null)).toBeNull();
-    expect(parser.parse('-')).toBeNull();
-    expect(parser.parse('N/A')).toBeNull();
+    expect(parseStatistic('')).toBeNull();
+    expect(parseStatistic(null)).toBeNull();
+    expect(parseStatistic('-')).toBeNull();
+    expect(parseStatistic('N/A')).toBeNull();
   });
 });
 
@@ -314,82 +298,76 @@ describe('StatisticParser', () => {
 // ============================================================================
 
 describe('DateParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new DateParser();
-  });
-
   it('should parse DD.MM.YYYY format to an ISO string', () => {
-    const result = parser.parse('12.3.1997', { dateFormat: { format: 'DD/MM', separator: '.' } });
+    const result = parseDate('12.3.1997', { dateFormat: { format: 'DD/MM', separator: '.' } });
     expect(result).toBe('1997-03-12');
   });
 
   it('should parse MM/DD/YYYY format', () => {
-    const result = parser.parse('3/12/1997', { dateFormat: { format: 'MM/DD', separator: '/' } });
+    const result = parseDate('3/12/1997', { dateFormat: { format: 'MM/DD', separator: '/' } });
     expect(result).toBe('1997-03-12');
   });
 
   it('should parse YYYY-MM-DD format', () => {
-    const result = parser.parse('1997-03-12', {
+    const result = parseDate('1997-03-12', {
       dateFormat: { format: 'YYYY-MM-DD', separator: '-' }
     });
     expect(result).toBe('1997-03-12');
   });
 
   it.each(['DD/MM', 'MM/DD', 'AMBIGUOUS'])('reads a year first date under %s', (format) => {
-    const typed = new DateParser();
     const context = { dateFormat: { format, separator: '-' } };
-    expect(typed.parse('2000-06-25', context)).toBe('2000-06-25');
+    expect(parseDate('2000-06-25', context)).toBe('2000-06-25');
   });
 
   it('should accept any of the separators . / - regardless of the detected one', () => {
     const ctx = { dateFormat: { format: 'DD/MM', separator: '/' } };
-    expect(parser.parse('30.6.2025', ctx)).toBe('2025-06-30');
-    expect(parser.parse('30-6-2025', ctx)).toBe('2025-06-30');
-    expect(parser.parse('30/6/2025', ctx)).toBe('2025-06-30');
+    expect(parseDate('30.6.2025', ctx)).toBe('2025-06-30');
+    expect(parseDate('30-6-2025', ctx)).toBe('2025-06-30');
+    expect(parseDate('30/6/2025', ctx)).toBe('2025-06-30');
   });
 
   it('should strip a trailing parenthesised age suffix', () => {
     const ctx = { dateFormat: { format: 'DD/MM', separator: '.' } };
-    expect(parser.parse('16.9.1992 (31 years old)', ctx)).toBe('1992-09-16');
-    expect(parser.parse('25.1.2006 (18 l.)', ctx)).toBe('2006-01-25');
+    expect(parseDate('16.9.1992 (31 years old)', ctx)).toBe('1992-09-16');
+    expect(parseDate('25.1.2006 (18 l.)', ctx)).toBe('2006-01-25');
   });
 
   it('should handle 2-digit years (< 50 -> 2000s, >= 50 -> 1900s)', () => {
-    const result1 = parser.parse('1.1.25', { dateFormat: { format: 'DD/MM', separator: '.' } });
+    const result1 = parseDate('1.1.25', { dateFormat: { format: 'DD/MM', separator: '.' } });
     expect(result1).toBe('2025-01-01');
 
-    const result2 = parser.parse('1.1.97', { dateFormat: { format: 'DD/MM', separator: '.' } });
+    const result2 = parseDate('1.1.97', { dateFormat: { format: 'DD/MM', separator: '.' } });
     expect(result2).toBe('1997-01-01');
   });
 
   it('should default to DD/MM when no format context is given', () => {
-    expect(parser.parse('25/3/1997')).toBe('1997-03-25');
+    expect(parseDate('25/3/1997')).toBe('1997-03-25');
   });
 
   it('should auto-detect when format is ambiguous', () => {
     const ctx = { dateFormat: { format: 'AMBIGUOUS', separator: '/' } };
     // 25 > 12 in the first slot: DD/MM; in the second slot: MM/DD
-    expect(parser.parse('25/3/1997', ctx)).toBe('1997-03-25');
-    expect(parser.parse('3/25/1997', ctx)).toBe('1997-03-25');
-    expect(parser.parse('16.9.1992 (31 years old)', ctx)).toBe('1992-09-16');
-    expect(parser.parse('31/2/2000', ctx)).toBeNull();
+    expect(parseDate('25/3/1997', ctx)).toBe('1997-03-25');
+    expect(parseDate('3/25/1997', ctx)).toBe('1997-03-25');
+    expect(parseDate('16.9.1992 (31 years old)', ctx)).toBe('1992-09-16');
+    expect(parseDate('31/2/2000', ctx)).toBeNull();
   });
 
   it('should return null for empty / null / dash / N/A', () => {
-    expect(parser.parse('')).toBeNull();
-    expect(parser.parse(null)).toBeNull();
-    expect(parser.parse('-')).toBeNull();
-    expect(parser.parse('N/A')).toBeNull();
+    expect(parseDate('')).toBeNull();
+    expect(parseDate(null)).toBeNull();
+    expect(parseDate('-')).toBeNull();
+    expect(parseDate('N/A')).toBeNull();
   });
 
   it('should return null for invalid date (Feb 30)', () => {
-    const result = parser.parse('30.2.2000', { dateFormat: { format: 'DD/MM', separator: '.' } });
+    const result = parseDate('30.2.2000', { dateFormat: { format: 'DD/MM', separator: '.' } });
     expect(result).toBeNull();
   });
 
   it('should return null for too few parts', () => {
-    const result = parser.parse('12.3', { dateFormat: { format: 'DD/MM', separator: '.' } });
+    const result = parseDate('12.3', { dateFormat: { format: 'DD/MM', separator: '.' } });
     expect(result).toBeNull();
   });
 });
@@ -399,72 +377,44 @@ describe('DateParser', () => {
 // ============================================================================
 
 describe('WageParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new WageParser();
-  });
+  const YEARLY = { targetWageFrequency: 'yearly' } as const;
 
   it('should parse wage as currency value', () => {
-    expect(parser.parse('18000')).toBe(18000);
+    expect(parseWage('18000')).toBe(18000);
   });
 
   it('keeps the multiplier when a frequency follows the amount', () => {
-    const wageParser = new WageParser();
     const lang = { multipliers: { K: 1000 } };
-    expect(wageParser.parse('250K zł p/tyg', { decimalSeparator: ',' }, null, lang)).toBe(250000);
-    expect(wageParser.parse('1.5K € p/w', {}, null, lang)).toBe(1500);
+    expect(parseWage('250K zł p/tyg', { decimalSeparator: ',' }, null, lang)).toBe(250000);
+    expect(parseWage('1.5K € p/w', {}, null, lang)).toBe(1500);
   });
 
   it('reads a dotted frequency abbreviation at the end of the value', () => {
-    const wageParser = new WageParser();
     const lang = { multipliers: { K: 1000 } };
-    const weekly = { getWageMultiplier: (freq: string) => (freq === 'weekly' ? 52 : 1) };
-    expect(wageParser.parse('250K zł tyg.', { decimalSeparator: ',' }, weekly, lang)).toBe(
-      13000000
-    );
+    expect(parseWage('250K zł tyg.', { decimalSeparator: ',' }, YEARLY, lang)).toBe(13000000);
   });
 
   it('should detect weekly frequency (p/w, p/tyg)', () => {
-    const normConfig = {
-      getWageMultiplier: (freq: string) => {
-        if (freq === 'weekly') return 52;
-        if (freq === 'monthly') return 12;
-        return 1;
-      }
-    };
-    const result = parser.parse('1000 p/w', {}, normConfig);
-    expect(result).toBe(52000); // 1000 * 52
+    expect(parseWage('1000 p/w', {}, YEARLY)).toBe(52000); // 1000 * 52
   });
 
   it('should detect monthly frequency (p/m, p/mies)', () => {
-    const normConfig = {
-      getWageMultiplier: (freq: string) => (freq === 'monthly' ? 12 : 1)
-    };
     // Polish format from fixture: "18 000 € p/m"
-    expect(parser.parse('18000 p/m', {}, normConfig)).toBe(216000);
+    expect(parseWage('18000 p/m', {}, YEARLY)).toBe(216000);
   });
 
   it('should detect Polish weekly format (p/tyg)', () => {
-    const normConfig = {
-      getWageMultiplier: (freq: string) => (freq === 'weekly' ? 52 : 1)
-    };
-    expect(parser.parse('50000 p/tyg', {}, normConfig)).toBe(2600000);
+    expect(parseWage('50000 p/tyg', {}, YEARLY)).toBe(2600000);
   });
 
   it('should default to yearly when no frequency indicator', () => {
-    const normConfig = {
-      getWageMultiplier: (freq: string) => {
-        if (freq === 'yearly') return 1;
-        return 12;
-      }
-    };
-    expect(parser.parse('100000', {}, normConfig)).toBe(100000);
+    expect(parseWage('100000', {}, YEARLY)).toBe(100000);
   });
 
   it('should return null for empty input', () => {
-    expect(parser.parse('')).toBeNull();
-    expect(parser.parse(null)).toBeNull();
-    expect(parser.parse('-')).toBeNull();
+    expect(parseWage('')).toBeNull();
+    expect(parseWage(null)).toBeNull();
+    expect(parseWage('-')).toBeNull();
   });
 });
 
@@ -473,56 +423,57 @@ describe('WageParser', () => {
 // ============================================================================
 
 describe('UniversalParser', () => {
-  let parser: any;
-  beforeAll(() => {
-    parser = new UniversalParser();
-  });
-
   it('should route attribute type to AttributeParser', () => {
-    expect(parser.parse('14', { type: 'attribute' })).toBe(14);
-    expect(parser.parse('7-14', { type: 'attribute' })).toBe(11);
+    expect(universalParser.parse('14', { type: 'attribute' })).toBe(14);
+    expect(universalParser.parse('7-14', { type: 'attribute' })).toBe(11);
   });
 
   it('should route statistic type to StatisticParser', () => {
-    expect(parser.parse('7.18', { type: 'statistic' })).toBe(7.18);
+    expect(universalParser.parse('7.18', { type: 'statistic' })).toBe(7.18);
   });
 
   it('should route currency type to CurrencyParser', () => {
-    expect(parser.parse('1000', { type: 'currency' })).toBe(1000);
+    expect(universalParser.parse('1000', { type: 'currency' })).toBe(1000);
   });
 
   it('should route currency with supportsFrequency to WageParser', () => {
-    const result = parser.parse('1000', { supportsFrequency: true, type: 'currency' });
+    const result = universalParser.parse('1000', { supportsFrequency: true, type: 'currency' });
     expect(result).toBe(1000);
   });
 
   it('should route date type to DateParser', () => {
-    const result = parser.parse(
+    const result = universalParser.parse(
       '12.3.1997',
       { type: 'date' },
-      { dateFormat: { format: 'DD/MM', separator: '.' } }
+      { formatContext: { dateFormat: { format: 'DD/MM', separator: '.' } } }
     );
     expect(result).toBe('1997-03-12');
   });
 
   it('should pass through string type', () => {
-    expect(parser.parse('hello', { type: 'string' })).toBe('hello');
-    expect(parser.parse('world', { type: 'string_pass_through' })).toBe('world');
+    expect(universalParser.parse('hello', { type: 'string' })).toBe('hello');
+    expect(universalParser.parse('world', { type: 'string_pass_through' })).toBe('world');
   });
 
   it('should pass through when no schema', () => {
-    expect(parser.parse('raw', null)).toBe('raw');
-    expect(parser.parse('raw')).toBe('raw');
+    expect(universalParser.parse('raw', null)).toBe('raw');
+    expect(universalParser.parse('raw')).toBe('raw');
   });
 
   it('should parse integer type', () => {
-    expect(parser.parse('42', { type: 'integer' })).toBe(42);
-    expect(parser.parse('', { type: 'integer' })).toBeNull();
-    expect(parser.parse('-', { type: 'integer' })).toBeNull();
+    expect(universalParser.parse('42', { type: 'integer' })).toBe(42);
+    expect(universalParser.parse('', { type: 'integer' })).toBeNull();
+    expect(universalParser.parse('-', { type: 'integer' })).toBeNull();
   });
 
   it('should parse integer with thousand separators', () => {
-    expect(parser.parse('2,580', { type: 'integer' }, { thousandSeparator: ',' })).toBe(2580);
+    expect(
+      universalParser.parse(
+        '2,580',
+        { type: 'integer' },
+        { formatContext: { thousandSeparator: ',' } }
+      )
+    ).toBe(2580);
   });
 
   it('should parse enum with translation', () => {
@@ -532,17 +483,25 @@ describe('UniversalParser', () => {
       }
     };
     expect(
-      parser.parse('Bardzo mocna', { id: 'basic_left_foot', type: 'enum' }, {}, null, langConfig)
+      universalParser.parse(
+        'Bardzo mocna',
+        { id: 'basic_left_foot', type: 'enum' },
+        { languageConfig: langConfig }
+      )
     ).toBe('Very Strong');
   });
 
   it('should return enum value unchanged if no translation found', () => {
-    expect(parser.parse('Unknown', { id: 'basic_left_foot', type: 'enum' }, {}, null, {})).toBe(
-      'Unknown'
-    );
+    expect(
+      universalParser.parse(
+        'Unknown',
+        { id: 'basic_left_foot', type: 'enum' },
+        { languageConfig: {} }
+      )
+    ).toBe('Unknown');
   });
 
   it('should handle unknown type (pass through)', () => {
-    expect(parser.parse('test', { type: 'unknown_type' })).toBe('test');
+    expect(universalParser.parse('test', { type: 'unknown_type' })).toBe('test');
   });
 });

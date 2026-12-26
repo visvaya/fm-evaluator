@@ -402,8 +402,7 @@
             "Tiri CP",
             "Tiri fuori area/90",
             "xA"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "statistic_penalties_scored": {
           "target": "statistic_penalties_scored",
@@ -418,8 +417,7 @@
             "Tiri",
             "Tiri CP",
             "Tiri fuori area/90"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -434,8 +432,7 @@
             "Rsp",
             "SP",
             "Vel"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -454,8 +451,7 @@
             "Sub",
             "Tir blc",
             "xGI"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         },
         "attribute_handling": {
           "target": "attribute_handling",
@@ -470,8 +466,7 @@
             "Rin",
             "TLn",
             "Tst"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -490,8 +485,7 @@
             "Salvataggi",
             "Sub",
             "xGI"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         },
         "attribute_tendency_to_punch": {
           "target": "attribute_tendency_to_punch",
@@ -506,8 +500,7 @@
             "Rif",
             "Rig",
             "Vel"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -526,8 +519,7 @@
             "Rig parati",
             "Tec",
             "Vis"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_long_throws": {
           "target": "attribute_long_throws",
@@ -542,8 +534,7 @@
             "TLn",
             "Tst",
             "Vel"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         }
       }
     }

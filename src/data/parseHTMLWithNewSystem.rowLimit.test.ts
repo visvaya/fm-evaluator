@@ -81,7 +81,7 @@ function parseRows(html: string): Promise<unknown> {
     html,
     languageConfigLoader: {},
     schemaRegistry: {
-      get: () => undefined,
+      get: () => null,
       getAllIds: () => [],
       getLegacyHeaderName: () => null
     },

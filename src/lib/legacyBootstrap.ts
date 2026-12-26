@@ -1,8 +1,5 @@
 import '../config/languageConfigLoader.js';
-import '../schema/schemaRegistry.js';
-import '../mapping/contextResolver.js';
-import '../mapping/smartHeaderMapper.js';
-import '../parsing/formatInspector.js';
+import '../lib/legacyParsingGlobals';
 import '../parsing/workerParser';
 import '../storage/db';
 import '../storage/state';

@@ -402,8 +402,7 @@
             "Pens M",
             "Ps C",
             "Sprints/90"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -418,8 +417,7 @@
             "Imp",
             "Liv",
             "Pri"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "Pont",
             "Pri",
             "Rem Lo"
-          ],
-          "excludesCategory": "mental"
+          ]
         },
         "attribute_flair": {
           "target": "attribute_flair",
@@ -454,8 +451,7 @@
             "Liv",
             "Pont",
             "Pri"
-          ],
-          "excludesCategory": "physical"
+          ]
         }
       }
     }

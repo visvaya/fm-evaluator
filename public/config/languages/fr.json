@@ -402,8 +402,7 @@
             "Tirs hors surface/90",
             "Tirs sur CF",
             "xG"
-          ],
-          "excludesCategory": "mental"
+          ]
         },
         "attribute_decisions": {
           "target": "attribute_decisions",
@@ -418,8 +417,7 @@
             "Exc",
             "Fin",
             "Sgf"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "Tirs",
             "Tirs hors surface/90",
             "Tirs sur CF"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -454,8 +451,7 @@
             "Réf",
             "TSP",
             "Vit"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -474,8 +470,7 @@
             "Ps R",
             "Ps T",
             "Sprints/90"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -490,8 +485,7 @@
             "Exc",
             "Fin",
             "Ins"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -510,8 +504,7 @@
             "T Lg",
             "Tir",
             "Têt"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         },
         "attribute_determination": {
           "target": "attribute_determination",
@@ -526,8 +519,7 @@
             "Fin",
             "Ins",
             "Sgf"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         },
         "attribute_aerial_reach": {
           "target": "attribute_aerial_reach",
@@ -537,8 +529,7 @@
             "Ant",
             "Crg",
             "Équ"
-          ],
-          "excludesCategory": "mental"
+          ]
         }
       }
     }

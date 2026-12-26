@@ -1,10 +1,12 @@
 // What "apply to all files" carries from one file of a batch to the others: only what the user
 // changed in the format dialog. Everything else is detected in each file on its own.
 
+import type { WageFrequency } from '../parsing/parserTypes';
+
 export interface FormatSettings {
   dateFormat?: { format?: string };
   decimalSeparator?: string;
-  targetWageFrequency?: string;
+  targetWageFrequency?: WageFrequency;
   thousandSeparator?: null | string;
 }
 

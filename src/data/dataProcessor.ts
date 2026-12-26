@@ -1,6 +1,6 @@
 ﻿import { t } from '../lib/i18nBridge';
 // Phase 5E: DataProcessor migrated from app/main.js
-import { UniversalParser } from '../parsing/universalParser.js';
+import { universalParser } from '../parsing/universalParser';
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { calculateMarketEfficiency } from './calculateMarketEfficiency';
@@ -9,12 +9,12 @@ import { calculateScoresData } from './calculateScores';
 import { calculateScoresForAllRolesData } from './calculateScoresForAllRoles';
 import { createCleanValue, type CleanValueFn } from './cleanValue';
 import { deriveProcessorStats } from './deriveStats';
-import { detectFileType } from './detectFileType';
+import { detectFileType, type TypeRegistry } from './detectFileType';
 import { getNumericValue } from './getNumericValue';
 import { mergeProcessorData } from './mergeData';
 import { normalizeHeader } from './normalizeHeader';
 import { parseFeet } from './parseFeet';
-import { parseHTMLWithNewSystemData, type ParseSchemaRegistry } from './parseHTMLWithNewSystem';
+import { parseHTMLWithNewSystemData } from './parseHTMLWithNewSystem';
 import { parsePositions } from './parsePositions';
 import {
   normalizeClubName,
@@ -25,7 +25,7 @@ import {
   updatePossessionMapFromText
 } from './possessionUtils';
 
-import type { ColumnSchema } from './mergeStatRows';
+import type { SchemaRegistry } from '../schema/schemaRegistry';
 
 const getSettings = () => useSettingsStore.getState().settings;
 
@@ -43,7 +43,7 @@ export class DataProcessor {
   languageConfigLoader: any;
 
   mergedData: any[];
-  schemaRegistry!: ColumnSchema & ParseSchemaRegistry;
+  schemaRegistry!: SchemaRegistry;
   smartHeaderMapper: any;
   statDistributionCache: Map<any, any>;
   stats: any[];
@@ -85,7 +85,7 @@ export class DataProcessor {
     return calculateMissingColumns(fileType, columnMap, schemaRegistry, headers, languageConfig);
   }
 
-  _detectFileType(columnMap, schemaRegistry) {
+  _detectFileType(columnMap: Record<string, string>, schemaRegistry: TypeRegistry) {
     return detectFileType(columnMap, schemaRegistry);
   }
 
@@ -96,9 +96,9 @@ export class DataProcessor {
     // Check if new system modules are available
     const missing = [];
     if ((window as any).LanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
-    if ((window as any).SchemaRegistry === undefined) missing.push('SchemaRegistry');
-    if ((window as any).SmartHeaderMapper === undefined) missing.push('SmartHeaderMapper');
-    if ((window as any).FormatInspector === undefined) missing.push('FormatInspector');
+    if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
+    if (window.smartHeaderMapper === undefined) missing.push('smartHeaderMapper');
+    if (window.formatInspector === undefined) missing.push('formatInspector');
 
     if (missing.length > 0) {
       // Only warn once to avoid console noise, but don't set useNewSystem=false permanently
@@ -117,10 +117,10 @@ export class DataProcessor {
     console.log('[DataProcessor] Initializing new mapping system modules...');
     this.useNewSystem = true;
     this.languageConfigLoader = new (window as any).LanguageConfigLoader();
-    this.schemaRegistry = new (window as any).SchemaRegistry();
-    this.smartHeaderMapper = new (window as any).SmartHeaderMapper();
-    this.formatInspector = new (window as any).FormatInspector();
-    this.universalParser = new UniversalParser();
+    this.schemaRegistry = window.schemaRegistry;
+    this.smartHeaderMapper = window.smartHeaderMapper;
+    this.formatInspector = window.formatInspector;
+    this.universalParser = universalParser;
 
     // Per-file format contexts
     if (!this.formatContexts) this.formatContexts = new Map();

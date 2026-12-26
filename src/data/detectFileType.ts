@@ -5,14 +5,20 @@ export interface FileTypeResult {
   type: 'attr' | 'both' | 'complete' | 'stats';
 }
 
+/** What the file type is read from: the fields a column map names and their data types. */
+export interface TypeRegistry {
+  get: (schemaId: string) => null | undefined | { type: string };
+  getAllIds: () => readonly string[];
+}
+
 export function detectFileType(
-  columnMap: Record<string, any>,
-  schemaRegistry: any
+  columnMap: null | Readonly<Record<string, null | string | undefined>> | undefined,
+  schemaRegistry: TypeRegistry
 ): FileTypeResult {
   let attributeCount = 0;
   let statisticCount = 0;
   let totalCount = 0;
-  const mappedSchemaIds = new Set();
+  const mappedSchemaIds = new Set<string>();
 
   for (const schemaId of Object.values(columnMap ?? {})) {
     if (!schemaId) continue;
@@ -37,7 +43,7 @@ export function detectFileType(
   }
 
   const allSchemaIds = schemaRegistry.getAllIds();
-  const allMapped = allSchemaIds.every((schemaId: string) => mappedSchemaIds.has(schemaId));
+  const allMapped = allSchemaIds.every((schemaId) => mappedSchemaIds.has(schemaId));
   if (allMapped && allSchemaIds.length > 0) {
     return { attributeCount, statisticCount, totalCount, type: 'complete' };
   }

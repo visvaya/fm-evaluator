@@ -4,7 +4,7 @@
 export interface BatchParseRequest {
   formatContext: Partial<FormatContext>;
   languageConfig?: LanguageConfig;
-  normalizationConfig?: NormalizationConfig;
+  normalizationConfig?: NormalizationConfig | null;
   schemaInfo: SchemaInfo;
   values: string[];
 }
@@ -25,16 +25,25 @@ export interface FormatContext {
 }
 
 export interface LanguageConfig {
-  multipliers?: Record<string, number>;
-  valueTranslations?: Record<string, Record<string, string>>;
+  multipliers?: Record<string, number> | undefined;
+  valueTranslations?: Record<string, Record<string, string>> | undefined;
 }
 
-/**
- * Plain-data shape of `NormalizationConfig` (src/parsing/normalizationConfig.js)
- * as it crosses postMessage: structured cloning drops the class methods.
- */
+/** How wages are normalised; plain data, so it crosses postMessage as it is. */
 export interface NormalizationConfig {
-  targetWageFrequency?: 'monthly' | 'weekly' | 'yearly';
+  targetWageFrequency?: WageFrequency;
+}
+
+export type WageFrequency = 'monthly' | 'weekly' | 'yearly';
+
+/** A cell as it reaches a value parser. */
+export type RawValue = null | string | undefined;
+
+/** The parts of a file's format that the value parsers read. */
+export interface ParseFormat {
+  dateFormat?: { confidence?: number; format?: string; separator?: string };
+  decimalSeparator?: null | string;
+  thousandSeparator?: null | string;
 }
 
 export interface ParseResult {

@@ -402,8 +402,7 @@
             "유효슛",
             "퇴장",
             "페널티 득점"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -418,8 +417,7 @@
             "타고난 체력",
             "패스",
             "펀칭 빈도"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -506,8 +504,7 @@
             "태클",
             "팀워크",
             "활동"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_long_throws": {
           "target": "attribute_long_throws",
@@ -522,8 +519,7 @@
             "주력",
             "타고난 체력",
             "헤더"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         }
       }
     }

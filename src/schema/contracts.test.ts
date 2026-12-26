@@ -368,8 +368,8 @@ describe('contracts', () => {
   describe('formatValidationErrors', () => {
     it('should format zod errors into readable strings', () => {
       const result = validatePlayerRecord({ name: '', uid: '' });
-      if (!result.success) {
-        const formatted = formatValidationErrors((result as any).errors);
+      if ('errors' in result) {
+        const formatted = formatValidationErrors(result.errors);
         expect(formatted.length).toBeGreaterThan(0);
         expect(formatted[0]).toContain(':');
       }
