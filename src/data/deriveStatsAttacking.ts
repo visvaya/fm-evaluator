@@ -122,7 +122,7 @@ export function applyAttackingDerivations({
   // Gls In Box % ((Gls - Goals Outside Box) / Gls) * 100
   if (!hasValue('Gls In Box %')) {
     const goalsTotal = getV('Gls');
-    let goalsOutside = getV('Gls Out');
+    let goalsOutside = getV('Goals Outside Box');
 
     // If Gls Out is missing, check for Goals Outside Box/90
     if (goalsOutside === null) {
@@ -158,7 +158,7 @@ export function applyAttackingDerivations({
   if (!hasValue('In Box Conv %')) {
     // 1. Compute the number of goals inside the box
     const goalsTotal = getV('Gls');
-    let goalsOutside = getV('Gls Out');
+    let goalsOutside = goalsTotal === 0 ? 0 : getV('Goals Outside Box');
 
     // If Gls Out is missing, check for Goals Outside Box/90
     if (goalsOutside === null) {
@@ -333,7 +333,7 @@ export function applyAttackingDerivations({
 
   // Pas % (Pass Completion %)
   if (!hasValue('Pas %')) {
-    const pasC = getV('Pas C');
+    const pasC = getV('Ps C');
     let pasA = getV('Pas A');
     if (pasA === null) pasA = getV('Ps A');
     // Logical guard: Pas C <= Pas A

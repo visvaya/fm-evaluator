@@ -281,7 +281,7 @@
     "network_restored": "Connection restored",
     "next_page": "Next page",
     "no_data": "No data",
-    "no_data_filters": "No data for current filters.",
+    "no_data_filters": "No players match the filters.",
     "no_data_loaded": "No valid data loaded. Make sure the file contains attribute columns (Acc, Wor, Vis) or statistics columns (xG/90, xG-OP, xA/90).",
     "no_player_data_after_import": "No player data was produced from the imported files.",
     "no_role_requirements": "No role requirements available.",

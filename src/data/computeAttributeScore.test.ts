@@ -34,12 +34,12 @@ describe('computeAttributeScore', () => {
     expect(rangeAttrCount).toBe(0);
   });
 
-  it('counts missing attributes and treats them as 0 in score', () => {
+  it('counts missing attributes and leaves them out of the score', () => {
     const player = { Pac: null, Acc: 10, Str: 20 };
     const { aScore, missingAttrCount } = computeAttributeScore(player, COEFFS, cleanValue);
-    // aSum = 0*1 + 10*1 + 20*0.5 = 20; aW = 2.5; aScore = 8
+    // aSum = 10*1 + 20*0.5 = 20; aW = 1+0.5 = 1.5
     expect(missingAttrCount).toBe(1);
-    expect(aScore).toBe(8);
+    expect(aScore).toBeCloseTo(13.333);
   });
 
   it('counts dash as missing', () => {

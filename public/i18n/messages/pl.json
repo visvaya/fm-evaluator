@@ -281,7 +281,7 @@
     "network_restored": "Połączenie przywrócone",
     "next_page": "Następna strona",
     "no_data": "Brak danych",
-    "no_data_filters": "Brak danych dla bieżących filtrów.",
+    "no_data_filters": "Żaden zawodnik nie pasuje do filtrów.",
     "no_data_loaded": "Nie wczytano poprawnych danych. Upewnij się, że plik zawiera kolumny atrybutowe (Acc, Wor, Vis) lub statystyczne (Gls, xG, xA).",
     "no_player_data_after_import": "Importowane pliki nie wygenerowały żadnych danych zawodników.",
     "no_role_requirements": "Brak wymogów roli do wyświetlenia.",

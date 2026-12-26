@@ -1,5 +1,5 @@
 {
-  "total": 609,
+  "total": 607,
   "byCode": {
     "TS18046": 1,
     "TS18047": 41,
@@ -18,7 +18,7 @@
     "TS2564": 8,
     "TS2722": 1,
     "TS2769": 2,
-    "TS4111": 163,
+    "TS4111": 161,
     "TS4114": 2,
     "TS7006": 33,
     "TS7017": 9,
@@ -56,7 +56,6 @@
     "src/data/deriveStats.test.ts": 1,
     "src/data/deriveStats.ts": 7,
     "src/data/deriveStatsPAdj.ts": 3,
-    "src/data/deriveStatsTail.ts": 1,
     "src/data/detectFileType.test.ts": 3,
     "src/data/handleFiles.ts": 5,
     "src/data/importPipeline.golden.test.ts": 3,
@@ -148,7 +147,7 @@
     "src/ui/possessionOCRDisplay.ts": 3,
     "src/ui/possessionOCRPipeline.test.ts": 3,
     "src/ui/possessionOCRPipeline.ts": 3,
-    "src/ui/statPercentiles.ts": 3,
+    "src/ui/statPercentiles.ts": 2,
     "src/ui/table.test.ts": 3,
     "src/ui/table.ts": 8,
     "src/ui/tableOrchestrator.test.ts": 3,
