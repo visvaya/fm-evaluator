@@ -1,17 +1,16 @@
 import { useCallback } from 'react';
 
-import { handleFiles } from '../data/handleFiles';
 import { runAnalysis as runImportedAnalysis } from '../lib/analysisService';
 import { t as i18nT, getCurrentLanguage } from '../lib/i18nBridge';
+import { importOnceStarted } from '../lib/importOnceStarted';
+import { initializeLegacyBootstrap } from '../lib/legacyBootstrap';
+import { zeroRowsStatus } from '../lib/zeroRowsStatus';
 import { useTableStore } from '../store/useTableStore';
 
 const UI_MESSAGE_FALLBACKS = {
-  analysis_zero_rows_fallback:
-    'Imported {count} player rows. Analysis for {position} returned 0 rows, so the imported table is shown.',
   analysis_failed: 'Analysis failed.',
   analysis_in_progress: 'Analyzing {position} with {engine}...',
   analysis_rendered_rows: 'Rendered {count} player rows.',
-  file_processing_failed: 'File processing failed.',
   processing_files: 'Processing {count} file{plural}...'
 } as const;
 
@@ -67,13 +66,7 @@ export const useDataBoundary = () => {
           details: [],
           ...(length > 0
             ? { kind: 'success', message: t('analysis_rendered_rows', { count: length }) }
-            : {
-                kind: 'info',
-                message: t('analysis_zero_rows_fallback', {
-                  count: useTableStore.getState().data.length,
-                  position
-                })
-              })
+            : zeroRowsStatus(useTableStore.getState().data.length, position))
         });
       } catch (error) {
         console.error('[DataBoundary] Analysis failed:', error);
@@ -92,33 +85,21 @@ export const useDataBoundary = () => {
 
   const processFiles = useCallback(
     async (files: File[] | FileList) => {
-      if (!bootstrap.ready) {
-        return;
-      }
-
+      // Copied first: a drop event and a file input both empty their list while the import waits.
+      const selected = [...files];
       setImportStatus({
         canRetry: false,
         details: [],
         kind: 'processing',
         message: t('processing_files', {
-          count: files.length,
-          plural: files.length === 1 ? '' : processingPlural
+          count: selected.length,
+          plural: selected.length === 1 ? '' : processingPlural
         })
       });
 
-      try {
-        await handleFiles(files);
-      } catch (error) {
-        console.error('[DataBoundary] handleFiles failed:', error);
-        setImportStatus({
-          canRetry: false,
-          details: [error instanceof Error ? error.message : String(error)],
-          kind: 'error',
-          message: t('file_processing_failed')
-        });
-      }
+      await importOnceStarted(initializeLegacyBootstrap, selected);
     },
-    [bootstrap.ready, processingPlural, setImportStatus]
+    [processingPlural, setImportStatus]
   );
 
   return {

@@ -318,9 +318,7 @@ test.describe('Focus Trap A11y', () => {
     expect(hasFocusTrap).toBe(true);
   });
 
-  // Known app bug: the settings focus trap never activates (no aria-modal, Escape
-  // does not close); re-enable the test once the modal gets a working focus trap.
-  test.fixme('should trap focus within settings modal', async ({ page }) => {
+  test('should trap focus within settings modal', async ({ page }) => {
     // #settings-btn is inside #app-controls which is hidden until a file is uploaded
     await uploadAndWaitForTable(page, 'sample-attributes-pl.html');
 

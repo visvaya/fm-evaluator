@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { getFeatureFlags, profileOf, readRuntimeSignals } from '@/config/featureFlags';
 import { getLocale, t } from '@/i18n';
 import {
   getDbHealth,
@@ -24,6 +25,7 @@ export interface ProfileReport {
   hasIndexedDb: boolean;
   lowHardware: boolean;
   profile: ProfileName;
+  /** Message keys of why the profile is not full. */
   reasons: string[];
   saveData: boolean;
 }
@@ -72,7 +74,7 @@ let dbHealthRefreshTimeout: null | number = null;
 let webVitalsSamplerStop: (() => void) | null = null;
 
 function formatLogLine(message: string) {
-  const timestamp = new Date().toLocaleTimeString('pl-PL', { hour12: false });
+  const timestamp = new Date().toLocaleTimeString(getLocale(), { hour12: false });
   return `[${timestamp}] ${message}`;
 }
 
@@ -206,7 +208,7 @@ export async function copyDiagnosticsSnapshot(snapshot = buildDiagnosticsSnapsho
   const ok = document.execCommand('copy');
   textarea.remove();
   if (!ok) {
-    throw new Error('Document.execCommand("copy") zwrócił false');
+    throw new Error('Document.execCommand("copy") returned false');
   }
 }
 
@@ -223,16 +225,15 @@ export function exportDiagnosticsSnapshot(snapshot = buildDiagnosticsSnapshot())
 }
 
 export function formatRelativeTimestamp(timestamp: number) {
-  const diff = Date.now() - timestamp;
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'przed chwilą';
-  if (minutes < 60) return `${minutes} min temu`;
+  const relative = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
+  const minutes = Math.floor((Date.now() - timestamp) / 60000);
+  if (minutes < 1) return relative.format(0, 'second');
+  if (minutes < 60) return relative.format(-minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h temu`;
+  if (hours < 24) return relative.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'wczoraj';
-  if (days < 7) return `${days} dni temu`;
-  return new Date(timestamp).toLocaleString('pl-PL');
+  if (days < 7) return relative.format(-days, 'day');
+  return new Date(timestamp).toLocaleString(getLocale());
 }
 
 export function formatVitalValue(sample: VitalSample) {
@@ -245,31 +246,24 @@ export function formatVitalValue(sample: VitalSample) {
   return sample.value.toString();
 }
 
+const VITAL_RATING_KEYS: Record<string, string> = {
+  good: 'vital_rating_good',
+  'needs-improvement': 'vital_rating_needs_improvement',
+  poor: 'vital_rating_poor'
+};
+
 export function ratingLabel(rating: VitalSample['rating']) {
-  switch (rating) {
-    case 'good': {
-      return 'Dobra';
-    }
-    case 'needs-improvement': {
-      return 'Do poprawy';
-    }
-    case 'poor': {
-      return 'Słaba';
-    }
-    default: {
-      return 'Nieznana';
-    }
-  }
+  return t(VITAL_RATING_KEYS[rating] ?? 'vital_rating_unknown');
 }
 
-const VITALS_MODE_LABELS: Record<WebVitalsMode, string> = {
-  'force-off': 'manual off',
-  'force-on': 'manual on',
-  none: 'auto'
+const VITALS_MODE_KEYS: Record<WebVitalsMode, string> = {
+  'force-off': 'vitals_mode_off',
+  'force-on': 'vitals_mode_on',
+  none: 'vitals_mode_auto'
 };
 
 export function modeLabelForVitals(mode = useDiagnosticsStore.getState().webVitalsManualOverride) {
-  return VITALS_MODE_LABELS[mode];
+  return t(VITALS_MODE_KEYS[mode]);
 }
 
 export function getLatestVitalSample() {
@@ -283,13 +277,21 @@ export function getLatestVitalSample() {
   return latest;
 }
 
+const PROFILE_HEADLINE_KEYS: Record<ProfileName, string> = {
+  full: 'profile_headline_full',
+  lite: 'profile_headline_lite',
+  'ts-only': 'profile_headline_simple'
+};
+
 export function getProfileHeadline(profile: ProfileName) {
-  const headlineCopy: Record<ProfileName, string> = {
-    full: 'Profil FULL – wszystkie funkcje aktywne',
-    lite: 'Profil LITE – optymalizacja zasobów',
-    'ts-only': 'Profil TS-ONLY – fallback bez Pyodide/OCR'
-  };
-  return headlineCopy[profile];
+  return t(PROFILE_HEADLINE_KEYS[profile]);
+}
+
+/** The message that says what a reduced profile limits; null with the full profile. */
+export function getProfileNoticeKey({ hasIndexedDb, profile }: ProfileReport): null | string {
+  if (profile === 'full') return null;
+  if (profile === 'lite') return 'profile_notice_lite';
+  return hasIndexedDb ? 'profile_notice_no_isolation' : 'profile_notice_no_storage';
 }
 
 export function getProfileDetails(
@@ -297,18 +299,20 @@ export function getProfileDetails(
   swHealth: null | SwHealthPayload,
   tabRole: TabRole
 ) {
-  const detailCopy: Record<ProfileName, string> = {
-    full: 'Pyodide/OCR, Dexie i workers działają w pełnej prędkości.',
-    lite: 'Ciężkie wizualizacje i preloady są ograniczone, aby chronić zasoby.',
-    'ts-only': 'Parser pracuje w głównym wątku, Dexie/Pyodide/OCR są wyłączone.'
-  };
-  const reasonsText = report.reasons.length > 0 ? ` Powód: ${report.reasons.join(' ')}` : '';
-  const swText = swHealth
-    ? ` SW v${swHealth.swVersion} (${swHealth.cachedEntries} plików cache, backup ${
-        swHealth.backupAvailable ? 'TAK' : 'NIE'
-      }) – karta ${tabRole.toUpperCase()}.`
-    : '';
-  return `${detailCopy[report.profile]}${reasonsText} ${swText}`.trim();
+  const reasons = report.reasons.map((key) => t(key)).join(' ');
+  return [
+    t(getProfileNoticeKey(report) ?? 'profile_details_full'),
+    reasons && t('profile_reasons', 'ui', { reasons }),
+    swHealth &&
+      t('profile_sw_summary', 'ui', {
+        answer: t(swHealth.backupAvailable ? 'answer_yes' : 'answer_no'),
+        count: swHealth.cachedEntries,
+        role: t(tabRole === 'primary' ? 'tab_role_primary' : 'tab_role_secondary'),
+        version: swHealth.swVersion
+      })
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function getCurrentProfileReport() {
@@ -360,60 +364,22 @@ function setVitalSample(sample: VitalSample) {
 }
 
 function detectProfile(): ProfileReport {
-  const structuralReasons: string[] = [];
-  const perfReasons: string[] = [];
-  const crossOrigin = (window as any).crossOriginIsolated === true;
-  const hasIndexedDb = typeof indexedDB !== 'undefined';
-  const connection = (navigator as any).connection as
-    | undefined
-    | {
-        addEventListener?: (type: string, callback: () => void) => void;
-        effectiveType?: string;
-        saveData?: boolean;
-      };
-  const saveData = connection?.saveData === true;
-  const effectiveType = connection?.effectiveType;
-  const slowConnection = effectiveType ? ['2g', 'slow-2g'].includes(effectiveType) : false;
-  const lowHardware =
-    typeof navigator.hardwareConcurrency === 'number' &&
-    navigator.hardwareConcurrency > 0 &&
-    navigator.hardwareConcurrency <= 2;
-
-  if (!crossOrigin) {
-    structuralReasons.push('Brak COOP/COEP – SharedArrayBuffer oraz Pyodide/OCR wyłączone.');
-  }
-  if (!hasIndexedDb) {
-    structuralReasons.push('IndexedDB niedostępne – Dexie, cache i Hard Reset są ograniczone.');
-  }
-  if (saveData) {
-    perfReasons.push('Tryb oszczędzania danych – ograniczam preload i wizualizacje.');
-  }
-  if (slowConnection) {
-    perfReasons.push('Wolne łącze – pomijam ciężkie pobrania.');
-  }
-  if (lowHardware) {
-    perfReasons.push('Niskie zasoby CPU – zmniejszam pule workerów.');
-  }
-
-  let profile: ProfileName;
-  let reasons: string[] = [];
-
-  if (!crossOrigin || !hasIndexedDb) {
-    profile = 'ts-only';
-    reasons = structuralReasons.concat(perfReasons);
-  } else if (perfReasons.length > 0) {
-    profile = 'lite';
-    reasons = perfReasons;
-  } else {
-    profile = 'full';
-  }
+  const signals = readRuntimeSignals();
+  const { effectiveType, lowHardware, saveData } = signals;
+  const reasons = [
+    !signals.crossOriginIsolated && 'profile_reason_no_isolation',
+    !signals.hasIndexedDb && 'profile_reason_no_storage',
+    saveData && 'profile_reason_save_data',
+    signals.slowConnection && 'profile_reason_slow_connection',
+    lowHardware && 'profile_reason_low_hardware'
+  ].filter((key) => typeof key === 'string');
 
   return {
-    crossOriginIsolated: crossOrigin,
+    crossOriginIsolated: signals.crossOriginIsolated,
     effectiveType,
-    hasIndexedDb,
+    hasIndexedDb: signals.hasIndexedDb,
     lowHardware,
-    profile,
+    profile: profileOf(signals),
     reasons,
     saveData
   };
@@ -447,7 +413,7 @@ export async function refreshBackupList() {
     const backups = await listDbBackups();
     setBackups(backups, null);
   } catch (error) {
-    setBackups([], `Nie udało się wczytać backupów: ${error}`);
+    setBackups([], t('backup_list_failed', 'ui', { error: String(error) }));
   }
 }
 
@@ -458,23 +424,23 @@ export async function restoreBackup(record: BackupRecord) {
   try {
     // The restore overwrites the current data, so it is saved first.
     await createStateBackup(t('backup_before_restore'));
-    appendDiagnosticsLog(`Przywracam backup #${record.id}…`);
+    appendDiagnosticsLog(t('backup_log_restoring', 'ui', { id: String(record.id) }));
     await restoreState(record);
     // The state in memory is older than the restored rows and the next save would write it back.
     window.location.reload();
   } catch (error) {
-    appendDiagnosticsLog(`Przywrócenie backupu nie powiodło się: ${error}`);
+    appendDiagnosticsLog(t('backup_log_restore_failed', 'ui', { error: String(error) }));
     window.alert(t('restore_backup_failed', 'ui', { error: String(error) }));
   }
 }
 
 export async function createBackup() {
   try {
-    appendDiagnosticsLog('Ładuję backup Dexie…');
+    appendDiagnosticsLog(t('backup_log_saving'));
     const record = await createStateBackup();
-    appendDiagnosticsLog(`Backup #${record.id} zapisany.`);
+    appendDiagnosticsLog(t('backup_log_saved', 'ui', { id: String(record.id) }));
   } catch (error) {
-    appendDiagnosticsLog(`Backup nie powiódł się: ${error}`);
+    appendDiagnosticsLog(t('backup_log_failed', 'ui', { error: String(error) }));
   }
 }
 
@@ -579,7 +545,7 @@ function startWebVitalsSamplerUi() {
     );
   });
   setWebVitalsActive(true);
-  appendWebVitalsLog('Sampler uruchomiony.');
+  appendWebVitalsLog(t('vitals_started'));
   return true;
 }
 
@@ -589,7 +555,7 @@ function stopWebVitalsSampler() {
     webVitalsSamplerStop = null;
   }
   setWebVitalsActive(false);
-  appendWebVitalsLog('Sampler zatrzymany.');
+  appendWebVitalsLog(t('vitals_stopped'));
 }
 
 function syncWebVitalsState() {
@@ -615,23 +581,9 @@ export function cycleWebVitalsMode() {
     currentMode === 'none' ? 'force-on' : currentMode === 'force-on' ? 'force-off' : 'none';
   setWebVitalsMode(nextMode);
 
-  switch (nextMode) {
-    case 'force-off': {
-      appendDiagnosticsLog('Web Vitals – tryb MANUAL OFF.');
-      appendWebVitalsLog('Tryb zmieniony na MANUAL OFF (zatrzymanie).');
-      break;
-    }
-    case 'force-on': {
-      appendDiagnosticsLog('Web Vitals – tryb MANUAL ON.');
-      appendWebVitalsLog('Tryb zmieniony na MANUAL ON (wymuszone uruchomienie).');
-      break;
-    }
-    case 'none': {
-      appendDiagnosticsLog('Web Vitals – tryb AUTO.');
-      appendWebVitalsLog('Tryb zmieniony na AUTO.');
-      break;
-    }
-  }
+  const message = t('vitals_mode_changed', 'ui', { mode: modeLabelForVitals(nextMode) });
+  appendDiagnosticsLog(message);
+  appendWebVitalsLog(message);
 
   syncWebVitalsState();
 }
@@ -648,7 +600,11 @@ function updateTabRole() {
     stopWebVitalsSampler();
   }
   syncWebVitalsState();
-  appendDiagnosticsLog(`Karta ustawiła rolę: ${nextRole.toUpperCase()}.`);
+  appendDiagnosticsLog(
+    t('tab_role_changed', 'ui', {
+      role: t(nextRole === 'primary' ? 'tab_role_primary' : 'tab_role_secondary')
+    })
+  );
 }
 
 function setupTabRoleListeners() {
@@ -672,9 +628,10 @@ function setupServiceWorkerMessaging() {
         setRollbackInFlight(false);
         if (data.ok) {
           requestSwHealth();
-          appendDiagnosticsLog('Przywrócono poprzedni cache.');
+          appendDiagnosticsLog(t('cache_log_restored'));
         } else {
-          appendDiagnosticsLog(data.message || 'Nie udało się przywrócić cache.');
+          // The only refusal the worker sends is that it kept no previous cache.
+          appendDiagnosticsLog(t('cache_log_no_previous'));
         }
         break;
       }
@@ -743,16 +700,14 @@ export async function applyServiceWorkerUpdate(): Promise<boolean> {
     registration,
     reload: () => window.location.reload()
   }).applyUpdate();
-  appendDiagnosticsLog(
-    applied ? 'Aktywuję nową wersję aplikacji…' : 'Brak oczekującej aktualizacji.'
-  );
+  appendDiagnosticsLog(t(applied ? 'sw_update_activating' : 'sw_update_none'));
   return applied;
 }
 
 export async function triggerRollback() {
   if (useDiagnosticsStore.getState().rollbackInFlight) return;
   setRollbackInFlight(true);
-  appendDiagnosticsLog('Przywracam poprzedni cache…');
+  appendDiagnosticsLog(t('cache_log_restoring'));
   postToServiceWorker({ type: 'REQUEST_SW_ROLLBACK' });
 }
 
@@ -812,6 +767,7 @@ export function initializeDiagnosticsRuntime(options?: {
   onProfileChange?: (report: ProfileReport) => void;
 }) {
   const applyProfile = () => {
+    getFeatureFlags().refresh();
     const report = detectProfile();
     setProfileReport(report);
     postProfileReport(report);
