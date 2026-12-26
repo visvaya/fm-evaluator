@@ -14,6 +14,8 @@
 
 import type { ParseFormat, RawValue } from '../parserTypes';
 
+/** A date with the day or the month first; its year has four digits or two. */
+export const DAY_MONTH_DATE = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4}|\d{2})$/;
 const DATE_SEPARATORS = /[/\-.]/;
 const DAY_FIRST = new Set(['DD-MM', 'DD.MM', 'DD/MM']);
 const MONTH_FIRST = new Set(['MM-DD', 'MM.DD', 'MM/DD']);
@@ -80,7 +82,7 @@ function formatFor(firstPart: number, format: ParseFormat): string {
 
 // DD/MM/YYYY is also the reading of an ambiguous date; MM/DD only where the second part is no month.
 function detectAndParse(text: string): null | string {
-  const match = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/.exec(text);
+  const match = DAY_MONTH_DATE.exec(text);
   if (!match) return null;
 
   const [, first = NaN, second = NaN, year = NaN] = match.map(Number);

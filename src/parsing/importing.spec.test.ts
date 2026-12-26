@@ -85,8 +85,13 @@ describe('dates', () => {
     expect(parseDate('03/25/2001', file)).toBe('2001-03-25');
   });
 
-  it('takes no order from two digit years', () => {
-    expect(parseDate('12/25/99', detected('date', ['12/25/99']))).toBeNull();
+  it.each([
+    { file: ['12/25/99'], cell: '12/25/99', read: '1999-12-25' },
+    { file: ['01/02/99', '03/25/99'], cell: '01/02/99', read: '1999-01-02' },
+    { file: ['01/02/99'], cell: '01/02/99', read: '1999-02-01' },
+    { file: ['01/02/2000', '1/2/99'], cell: '1/2/99', read: '1999-02-01' }
+  ])('reads $cell in a file of two digit years $file as $read', ({ file, cell, read }) => {
+    expect(parseDate(cell, detected('date', file))).toBe(read);
   });
 
   it.each([

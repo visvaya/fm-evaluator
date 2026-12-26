@@ -10,7 +10,7 @@
  * first appear far down the file. Only confidence and the currency symbol use a small sample.
  */
 import { unitAt } from './moneyUnits';
-import { stripTrailingParenthetical } from './parsers/dateParser';
+import { DAY_MONTH_DATE, stripTrailingParenthetical } from './parsers/dateParser';
 import { splitFrequency } from './parsers/wageParser';
 
 import type { FormatContext, WageFrequency } from './parserTypes';
@@ -47,7 +47,6 @@ interface SeparatorCounts {
 
 const SAMPLE_SIZE = 10;
 const CURRENCY_SYMBOL = /[€$£¥zł]/;
-const DAY_MONTH_DATE = /^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4}$/;
 
 const YEAR_FIRST_DATE = /^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}/;
 const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
