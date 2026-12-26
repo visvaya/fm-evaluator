@@ -92,15 +92,6 @@ describe('scores', () => {
     expect(resolve(headers, rules)?.score ?? null).toBe(score);
   });
 
-  it('adds 4 where the excluded category is not among the neighbours', () => {
-    const config = {
-      ambiguous: { H: { context: { a: { excludesCategory: 'b', target: 'a_0' } } } },
-      headers: { a_0: ['H'], b_0: ['B'] }
-    };
-    expect(resolve(['H'], config)).toMatchObject({ score: 5 });
-    expect(resolve(['H', 'B'], config)).toMatchObject({ score: 1 });
-  });
-
   it('counts a column of the category among the neighbours three times', () => {
     const config = { headers: { a_0: ['H'], a_1: ['N'], b_0: ['H'] } };
     // a: 2 columns in the file and 2 neighbours twice; b: 1 and 1 twice.

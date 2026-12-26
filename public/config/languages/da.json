@@ -402,8 +402,7 @@
             "Position",
             "UID",
             "Venstreben"
-          ],
-          "excludesCategory": "physical"
+          ]
         },
         "attribute_natural_fitness": {
           "target": "attribute_natural_fitness",
@@ -418,8 +417,7 @@
             "Mrk",
             "Spk",
             "Stf"
-          ],
-          "excludesCategory": "basic"
+          ]
         }
       }
     }

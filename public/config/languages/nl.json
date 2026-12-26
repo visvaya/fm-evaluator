@@ -402,8 +402,7 @@
             "Naam",
             "Positie",
             "UID"
-          ],
-          "excludesCategory": "physical"
+          ]
         },
         "attribute_natural_fitness": {
           "target": "attribute_natural_fitness",
@@ -418,8 +417,7 @@
             "Str",
             "UT",
             "ZB"
-          ],
-          "excludesCategory": "basic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "Sprints/90",
             "Strf",
             "Strf B"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -454,8 +451,7 @@
             "VT",
             "Vbh",
             "Vzt"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -474,8 +470,7 @@
             "OS-BP",
             "Sprints/90",
             "Strf B"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_passing": {
           "target": "attribute_passing",
@@ -490,8 +485,7 @@
             "Stp",
             "Str",
             "ZB"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -510,8 +504,7 @@
             "Pog. Druk",
             "Sch Gebl",
             "Tck vol"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_tackling": {
           "target": "attribute_tackling",
@@ -525,8 +518,7 @@
             "Tec",
             "UW",
             "Uit"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },

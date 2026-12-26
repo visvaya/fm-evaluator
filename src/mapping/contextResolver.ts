@@ -10,7 +10,6 @@ export type Confidence = 'high' | 'low' | 'medium';
 
 /** The column an ambiguous header stands for when its context fits. */
 export interface ContextRule {
-  excludesCategory?: string | undefined;
   neighbors?: readonly string[] | undefined;
   target: string;
 }
@@ -85,43 +84,28 @@ function countCategory(
     .filter((id) => variantsOf(config, id).some((variant) => headers.has(variant))).length;
 }
 
-/**
- * A rule's score: 2 per listed neighbour, 1 per column of the target's category in the file and
- * 4 when the excluded category is not among the neighbours.
- */
+/** A rule's score: 2 per listed neighbour and 1 per column of the target's category in the file. */
 function scoreRule(rule: ContextRule, surroundings: Surroundings): Score {
-  const { file, neighborList, neighbors, schemaRegistry } = surroundings;
+  const { file, neighborList, schemaRegistry } = surroundings;
   const schemaId = rule.target;
   const listed = neighborList.filter((neighbor) => rule.neighbors?.includes(neighbor)).length * 2;
   const category = schemaRegistry.get(schemaId)?.category;
-  if (!category) return { schemaId, score: listed };
-
-  const excluded = rule.excludesCategory;
-  const bonus = excluded && countCategory(excluded, neighbors, surroundings) === 0 ? 4 : 0;
-  return { schemaId, score: listed + countCategory(category, file, surroundings) + bonus };
+  const present = category ? countCategory(category, file, surroundings) : 0;
+  return { schemaId, score: listed + present };
 }
 
 /**
- * The score of a candidate without a rule: 1 per column of its category in the file, 2 more for
- * each of them among the neighbours and 3 per other candidate whose category the file lacks.
+ * The score of a candidate without a rule: 1 per column of its category in the file and 2 more for
+ * each of them among the neighbours.
  */
-function scoreCandidate(
-  schemaId: string,
-  candidates: readonly string[],
-  surroundings: Surroundings
-): Score[] {
+function scoreCandidate(schemaId: string, surroundings: Surroundings): Score[] {
   const { file, neighbors, schemaRegistry } = surroundings;
   const category = schemaRegistry.get(schemaId)?.category;
   if (!category) return [];
 
-  const absentRivals = candidates.filter((other) => {
-    const rival = other === schemaId ? undefined : schemaRegistry.get(other)?.category;
-    return rival ? countCategory(rival, file, surroundings) === 0 : false;
-  }).length;
   const score =
     countCategory(category, file, surroundings) +
-    countCategory(category, neighbors, surroundings) * 2 +
-    absentRivals * 3;
+    countCategory(category, neighbors, surroundings) * 2;
   return [{ schemaId, score }];
 }
 
@@ -209,6 +193,6 @@ export function resolveAmbiguous(request: AmbiguousHeaderRequest): HeaderResolut
   if (only !== undefined && candidates.length === 1) {
     return { alternatives: [], confidence: 'high', schemaId: only, score: ONLY_CANDIDATE_SCORE };
   }
-  const scores = candidates.flatMap((id) => scoreCandidate(id, candidates, surroundings));
+  const scores = candidates.flatMap((id) => scoreCandidate(id, surroundings));
   return chooseColumn(scores, columnMap);
 }

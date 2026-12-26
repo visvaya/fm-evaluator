@@ -402,8 +402,7 @@
             "ドリ数",
             "枠内",
             "距離"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -418,8 +417,7 @@
             "体力",
             "反射",
             "飛出"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }
