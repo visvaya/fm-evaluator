@@ -251,11 +251,8 @@
     "no-underscore-dangle": {
       "count": 2
     },
-    "playwright/no-conditional-expect": {
-      "count": 3
-    },
     "playwright/no-conditional-in-test": {
-      "count": 2
+      "count": 1
     },
     "playwright/no-networkidle": {
       "count": 3
