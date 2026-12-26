@@ -47,7 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$EVENT_NAME" != "pull_request" ]; then
-            printf 'docs_only=false\ne2e=true\nsecurity=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n' | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
           # One line per file: its path, a tab, and the previous path of a rename (or nothing).
@@ -55,7 +55,7 @@ jobs:
           # The files API lists at most 3000 files: a longer pull request runs everything.
           # Compared as text, so a missing count also selects the full run.
           if [ "$(grep -c . <<< "$listed")" != "$CHANGED_FILES" ]; then
-            printf 'docs_only=false\ne2e=true\nsecurity=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n' | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
           tr '\t' '\n' <<< "$listed" | grep . | bash .github/scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
@@ -72,6 +72,17 @@ jobs:
       - name: Install dependencies
         id: install
         run: pnpm install --frozen-lockfile
+
+      # The squash merge turns the title into the commit on main. Read it live so a corrected
+      # title is checked on re-run, and pipe it (never interpolate it): it is untrusted input.
+      - name: Pull request title (commitlint)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title \
+            | pnpm exec commitlint
 
       - name: Format check
         run: pnpm run format:check
@@ -271,6 +282,7 @@ jobs:
 
       # Security scans: on pull requests only when workflows, docker/, Dockerfiles,
       # .hadolint.yaml, dependencies or lockfiles change (.github/scripts/ci-scope.sh);
+      # Semgrep also runs when source under src/, public/, scripts/ or index.html changes;
       # always on main, weekly and on manual runs. The secret
       # scan of the repository (gitleaks) runs in secrets.yml on pushes to main, pull requests,
       # weekly and on manual runs.
@@ -324,7 +336,7 @@ jobs:
       # Semgrep CE with public registry rulesets; no account or token needed.
       # Fails only on ERROR severity; baseline in docs/quality-and-guardrails.md.
       - name: SAST (Semgrep)
-        if: ${{ !cancelled() && steps.scope.outputs.security == 'true' }}
+        if: ${{ !cancelled() && steps.scope.outputs.sast == 'true' }}
         run: |
           # The image is pinned in a Dockerfile that Dependabot keeps current.
           image=$(sed -n 's/^FROM //p' docker/semgrep/Dockerfile)
