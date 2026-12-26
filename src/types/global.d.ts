@@ -1,5 +1,4 @@
 // Global augmentations for legacy scripts that attach to window.
-import type { createLanguageConfigLoader } from '../config/languageConfigLoader';
 import type { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import type { formatInspector } from '../parsing/formatInspector';
 import type { parseBatch } from '../parsing/workerParser';
@@ -14,7 +13,6 @@ declare global {
       level?: 'error' | 'info' | 'warn'
     ) => void;
     computeStructureHash: (headers: string[]) => string;
-    createLanguageConfigLoader: typeof createLanguageConfigLoader;
     fileMetaHelper?: FileMetaHelper;
     formatInspector: typeof formatInspector;
     FormatVerificationModal: any;

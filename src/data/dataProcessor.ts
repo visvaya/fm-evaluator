@@ -1,5 +1,6 @@
-﻿import { t } from '../lib/i18nBridge';
-// Phase 5E: DataProcessor migrated from app/main.js
+﻿// Phase 5E: DataProcessor migrated from app/main.js
+import { createLanguageConfigLoader } from '../config/languageConfigLoader';
+import { t } from '../lib/i18nBridge';
 import { universalParser } from '../parsing/universalParser';
 import { useSettingsStore } from '../store/useSettingsStore';
 
@@ -104,7 +105,6 @@ export class DataProcessor {
   _initNewSystem() {
     // Check if new system modules are available
     const missing = [];
-    if (window.createLanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
     if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
     if (window.smartHeaderMapper === undefined) missing.push('smartHeaderMapper');
     if (window.formatInspector === undefined) missing.push('formatInspector');
@@ -125,7 +125,7 @@ export class DataProcessor {
 
     console.log('[DataProcessor] Initializing new mapping system modules...');
     this.useNewSystem = true;
-    this.languageConfigLoader = window.createLanguageConfigLoader();
+    this.languageConfigLoader = createLanguageConfigLoader();
     this.schemaRegistry = window.schemaRegistry;
     this.smartHeaderMapper = window.smartHeaderMapper;
     this.formatInspector = window.formatInspector;

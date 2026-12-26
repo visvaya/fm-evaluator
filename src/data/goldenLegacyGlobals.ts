@@ -2,5 +2,4 @@
 // parsing and mapping classes in the same order as src/lib/legacyBootstrap.ts,
 // without the storage, worker and runtime-bridge side effects. Imported
 // dynamically after vi.resetModules() so every golden case starts clean.
-import '../config/languageConfigLoader';
 import '../lib/legacyParsingGlobals';

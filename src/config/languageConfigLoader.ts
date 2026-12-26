@@ -88,5 +88,3 @@ export function createLanguageConfigLoader() {
 }
 
 export type LanguageConfigLoader = ReturnType<typeof createLanguageConfigLoader>;
-
-window.createLanguageConfigLoader = createLanguageConfigLoader;
