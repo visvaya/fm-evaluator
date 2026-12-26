@@ -26,8 +26,8 @@ export interface PersistedLdcSettingsPayload {
   leagues: LeagueData[];
   mappings?: LegacyLeagueMappings;
   model: LDCModel;
-  sortColumn?: LdcSortColumn;
-  sortDirection?: 'asc' | 'desc';
+  sortColumn?: LdcSortColumn | undefined;
+  sortDirection?: 'asc' | 'desc' | undefined;
 }
 
 const UNREADABLE_LDC_STORAGE_KEY = 'fm-evaluator-ldc-unreadable';
@@ -49,13 +49,11 @@ function formatPersistenceError(error: unknown) {
 }
 
 function auditPersistenceError(type: 'load' | 'save', error: unknown) {
-  if ((window as any).addAudit) {
-    (window as any).addAudit(
-      `ldc_${type}_error`,
-      { error: formatPersistenceError(error), target: 'localStorage' },
-      'warn'
-    );
-  }
+  window.addAudit?.(
+    `ldc_${type}_error`,
+    { error: formatPersistenceError(error), target: 'localStorage' },
+    'warn'
+  );
 }
 
 // The next save overwrites what could not be read, so a copy stays behind.

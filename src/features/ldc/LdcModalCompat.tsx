@@ -125,7 +125,7 @@ export function LdcModalCompat() {
     }
 
     const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
+      const target = event.target instanceof Node ? event.target : null;
       if (
         !importMenuButtonRef.current?.contains(target) &&
         !importMenuDropdownRef.current?.contains(target)

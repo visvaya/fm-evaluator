@@ -1,5 +1,7 @@
 /* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, no-restricted-globals -- Legacy LDC import/loading paths were extracted structurally from the old monolith and remain intentionally imperative. */
 
+import { isRecord } from '@/utils/isRecord';
+
 import { canonicalizeNation } from './ldcNations';
 
 import type { LeagueData } from '../config/ldcConfig';
@@ -15,37 +17,43 @@ function parseStars(rawValue: string): null | number {
     : null;
 }
 
+interface EmbeddedLeague {
+  name: string;
+  nation?: unknown;
+  stars?: unknown;
+}
+
+function isEmbeddedLeague(league: unknown): league is EmbeddedLeague {
+  if (!isRecord(league)) return false;
+  const { name } = league;
+  return typeof name === 'string';
+}
+
+function readEmbeddedLeagues(data: unknown): LeagueData[] {
+  if (!Array.isArray(data)) return [];
+  return data.filter(isEmbeddedLeague).map((league, index) => ({
+    inputScore: 0,
+    ldcRaw: 0,
+    multiplier: 1,
+    name: league.name,
+    nation: canonicalizeNation(typeof league.nation === 'string' ? league.nation : ''),
+    rank: index + 1,
+    // Stars are preserved regardless of the active model so that switching
+    // to the basket model later can use the real curated values.
+    stars: typeof league.stars === 'number' && league.stars ? league.stars : null
+  }));
+}
+
 // Kept Promise-returning so callers stay unchanged; the data is read synchronously.
 export function loadDefaultLDCData(): Promise<LeagueData[]> {
-  const embeddedData =
-    window.DEFAULT_LEAGUE_DATA ||
-    ((window as any).DEFAULT_LEAGUE_DATA === undefined
-      ? null
-      : (window as any).DEFAULT_LEAGUE_DATA);
-
-  if (embeddedData && Array.isArray(embeddedData) && embeddedData.length > 0) {
-    return Promise.resolve(
-      embeddedData.map((league: any, index: number) => ({
-        inputScore: 0,
-        ldcRaw: 0,
-        multiplier: 1,
-        name: league.name,
-        nation: canonicalizeNation(league.nation),
-        rank: index + 1,
-        // Stars are preserved regardless of the active model so that switching
-        // to the basket model later can use the real curated values.
-        stars: league.stars || null
-      }))
-    );
-  }
+  const embeddedLeagues = readEmbeddedLeagues(window.DEFAULT_LEAGUE_DATA);
+  if (embeddedLeagues.length > 0) return Promise.resolve(embeddedLeagues);
 
   // No league file is fetched: embedded-data.js is the only source of the
   // default list. UI messaging is the caller's responsibility; this layer only reports.
   console.error('Embedded league data (DEFAULT_LEAGUE_DATA) is not available.');
-  if (window.addAudit) {
-    window.addAudit('ldc_load_default_error', { error: 'no-embedded-data' }, 'error');
-  }
-  return Promise.resolve([]);
+  window.addAudit?.('ldc_load_default_error', { error: 'no-embedded-data' }, 'error');
+  return Promise.resolve<LeagueData[]>([]);
 }
 
 export function parseLDCCSV(text: string): LeagueData[] {

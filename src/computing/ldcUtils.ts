@@ -23,12 +23,6 @@ import type {
 
 export { normalizeLeagueNameForGrouping } from './ldcNameNormalization';
 
-declare global {
-  interface Window {
-    processor: any;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Normalization
 // ---------------------------------------------------------------------------

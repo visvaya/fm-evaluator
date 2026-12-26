@@ -102,7 +102,7 @@ describe('LdcModalCompat', () => {
       isLdcOpen: true,
       isSettingsOpen: false,
       lastFocusedElement: null
-    } as any);
+    });
     useLdcStore.setState({
       basketProblems: [],
       historyIndex: 0,

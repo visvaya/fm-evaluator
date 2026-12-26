@@ -87,7 +87,10 @@ describe('LdcMissingPanel', () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     scrollIntoView = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
     Element.prototype.scrollIntoView = scrollIntoView;
-    window.matchMedia = vi.fn((query: string) => ({ matches: false, media: query })) as never;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: false, media: query }))
+    );
     useLdcMissingStore.setState({
       groups: sampleState.groups,
       hasCheckedMissingLeagues: false,
@@ -343,10 +346,13 @@ describe('LdcMissingPanel', () => {
   });
 
   it('scrolls without animation when the user prefers reduced motion', () => {
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: query === '(prefers-reduced-motion: reduce)',
-      media: query
-    })) as never;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query
+      }))
+    );
     vi.mocked(detectMissingLeagues)
       .mockReturnValueOnce(sampleState.missingLeagues)
       .mockReturnValueOnce([]);

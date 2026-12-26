@@ -122,7 +122,8 @@ export function LdcMappingColumnFilterPopover({
     };
 
     const handlePointerDown = (event: MouseEvent) => {
-      if (!popoverRef.current?.contains(event.target as Node)) {
+      const target = event.target instanceof Node ? event.target : null;
+      if (!popoverRef.current?.contains(target)) {
         onClose();
       }
     };

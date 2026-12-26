@@ -47,7 +47,7 @@ export interface LDCSettings {
 }
 
 export interface LeagueData {
-  id?: string;
+  id?: string | undefined;
   inputScore: number;
   ldcRaw: number;
   multiplier: number;

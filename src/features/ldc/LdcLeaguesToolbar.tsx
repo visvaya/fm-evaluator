@@ -18,6 +18,13 @@ interface LdcLeaguesToolbarProps {
 }
 
 const GROUP_BY_OPTIONS = ['nation', 'stars'] as const satisfies readonly LdcGroupBy[];
+const LEAGUE_FILTERS = [
+  'all',
+  'with-mappings',
+  'without-mappings',
+  'without-stars',
+  'with-problems'
+] as const satisfies readonly LdcLeagueFilter[];
 
 export function LdcLeaguesToolbar({
   groupBy,
@@ -73,7 +80,8 @@ export function LdcLeaguesToolbar({
             id="ldc-league-filter"
             value={leagueFilter}
             onChange={(event) => {
-              onLeagueFilterChange(event.target.value as LdcLeagueFilter);
+              const selected = LEAGUE_FILTERS.find((filter) => filter === event.target.value);
+              if (selected) onLeagueFilterChange(selected);
             }}
             className="bg-transparent py-0.5 pr-1 text-xs text-text-primary focus:outline-none"
           >

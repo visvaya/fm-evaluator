@@ -218,7 +218,9 @@ describe('ldcModalImportExport actions', () => {
       .spyOn(document, 'createElement')
       .mockImplementation((tagName: string) => {
         if (tagName === 'a') {
-          return { click, download: '', href: '' } as unknown as HTMLElement;
+          const anchor = originalCreateElement('a');
+          vi.spyOn(anchor, 'click').mockImplementation(click);
+          return anchor;
         }
         return originalCreateElement(tagName);
       });
