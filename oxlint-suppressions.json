@@ -1123,14 +1123,6 @@
       "count": 1
     }
   },
-  "src/data/bestRoleSelection.ts": {
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    },
-    "typescript/no-unsafe-return": {
-      "count": 3
-    }
-  },
   "src/data/calculateMarketEfficiency.test.ts": {
     "typescript/no-explicit-any": {
       "count": 1
@@ -1183,11 +1175,6 @@
   },
   "src/data/computeAttributeScore.ts": {
     "typescript/no-base-to-string": {
-      "count": 1
-    }
-  },
-  "src/data/computeStatScore.test.ts": {
-    "typescript/no-explicit-any": {
       "count": 1
     }
   },
@@ -1260,11 +1247,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 8
-    }
-  },
-  "src/data/deriveStats.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
     }
   },
   "src/data/deriveStats.ts": {
@@ -1564,22 +1546,6 @@
   "src/data/possessionUtils.ts": {
     "typescript/no-base-to-string": {
       "count": 3
-    }
-  },
-  "src/data/roleDistributions.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    }
-  },
-  "src/data/scorePostProcessing.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
     }
   },
   "src/data/scorePostProcessing.ts": {

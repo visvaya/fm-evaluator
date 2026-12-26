@@ -92,9 +92,9 @@ function collectScoreBounds({
     total: { max: -Infinity, min: Infinity }
   };
   const selectors: BoundSelector[] = [
-    normalizeTotal ? { key: 'total', select: (score) => score.totalScore } : null,
-    normalizeStat ? { key: 'stat', select: (score) => score.statScore } : null,
-    normalizeAttr ? { key: 'attr', select: (score) => score.attrScore } : null
+    normalizeTotal ? { key: 'total', select: (score: GlobalScoreEntry) => score.totalScore } : null,
+    normalizeStat ? { key: 'stat', select: (score: GlobalScoreEntry) => score.statScore } : null,
+    normalizeAttr ? { key: 'attr', select: (score: GlobalScoreEntry) => score.attrScore } : null
   ].filter((selector): selector is BoundSelector => selector !== null);
 
   for (const score of allScoresArray) {

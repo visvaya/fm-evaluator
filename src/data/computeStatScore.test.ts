@@ -25,7 +25,7 @@ const DIST_FLAT: Record<string, StatDistribution> = {
   'xGP/90': { iqr: 1, median: 1, p50: 1, range: 2 }
 };
 
-const BASE_PLAYER: Record<string, any> = {
+const BASE_PLAYER: Record<string, unknown> = {
   Mins: 2000,
   Gls: 10,
   'Gls/90': 0.45,

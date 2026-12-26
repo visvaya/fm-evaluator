@@ -61,8 +61,8 @@ describe('ensureRoleDistributions', () => {
 
     expect(result.statDist['NP-xG/90']).toEqual(
       expect.objectContaining({
-        iqr: expect.any(Number),
-        median: expect.any(Number)
+        iqr: expect.any(Number) as unknown,
+        median: expect.any(Number) as unknown
       })
     );
     expect(result.filterDist?.['Shot/90']).toEqual({

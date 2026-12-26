@@ -21,7 +21,7 @@ function derive(player: PlayerRow) {
 
 describe('deriveProcessorStats', () => {
   it('derives footedness and passing stats from raw values', () => {
-    const player: Record<string, any> = {
+    const player: PlayerRow = {
       Mins: '180',
       basic_left_foot: '4',
       basic_right_foot: '2',
@@ -43,7 +43,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('calculates non-penalty xG derivatives from xG and penalties', () => {
-    const player: Record<string, any> = {
+    const player: PlayerRow = {
       Mins: '90',
       xG: '1.50',
       Pens: '1',
@@ -63,7 +63,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('uses team possession to derive PAdj stats and helper display fields', () => {
-    const player: Record<string, any> = {
+    const player: PlayerRow = {
       Mins: '90',
       Club: 'Legia',
       'Tck A/90': '3.00',

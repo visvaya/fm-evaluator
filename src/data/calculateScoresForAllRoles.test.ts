@@ -110,9 +110,9 @@ describe('calculateScoresForAllRolesData', () => {
     expect(result.get('st-1')?.some((score) => score.role === 'STC')).toBe(true);
     expect(result.get('st-1')?.[0]).toEqual(
       expect.objectContaining({
-        attrScore: expect.any(Number),
-        statScore: expect.any(Number),
-        totalScore: expect.any(Number)
+        attrScore: expect.any(Number) as unknown,
+        statScore: expect.any(Number) as unknown,
+        totalScore: expect.any(Number) as unknown
       })
     );
     expect(statDistributionCache.size).toBeGreaterThan(0);
