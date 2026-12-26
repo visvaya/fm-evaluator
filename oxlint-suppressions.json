@@ -2978,35 +2978,6 @@
       "count": 14
     }
   },
-  "src/processing/utils.ts": {
-    "regexp/no-dupe-disjunctions": {
-      "count": 6
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 7
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 12
-    },
-    "typescript/no-unsafe-call": {
-      "count": 23
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 28
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
-    },
-    "unicorn/prefer-ternary": {
-      "count": 2
-    }
-  },
   "src/runtime.ts": {
     "import/no-named-as-default-member": {
       "count": 2

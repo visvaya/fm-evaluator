@@ -67,7 +67,7 @@ export function parseNumber(str: unknown): null | number {
  * scan the rest of the run each time (quadratic time); a match from inside a run reaches the
  * same text as one from its start, so the result does not change.
  */
-export function stripUnitWords(text: string): string {
+function stripUnitWords(text: string): string {
   const withoutDistance = text
     .replaceAll(/(?:(?<!\s)\s+)?km\s*/gi, '')
     .replaceAll(/(?:(?<!\s)\s+)?cm\s*/gi, '')
