@@ -166,7 +166,8 @@ export function applyLDCToStats(player: LdcPlayerRow): void {
 
   LDC_VOLUME_STATS.forEach((stat) => {
     if (player[stat] !== undefined && player[stat] !== null && player[stat] !== '') {
-      let originalValue = player[`${stat}_original`] as number | undefined;
+      const backup = player[`${stat}_original`];
+      let originalValue = typeof backup === 'number' ? backup : undefined;
       if (originalValue === undefined) {
         const parsedValue = parseFloat(statText(player[stat]));
         // Never back up unparsable values (e.g. "-") as NaN; a NaN backup

@@ -20,7 +20,7 @@ import { showAlertModal, showChoiceModal, showConfirmModal } from './ldcModalHel
 import { mergeMappingsImpl, validateMappingsJSONImpl } from './ldcModalMappings';
 import { saveLDCSettings, updateLDCUI } from './ldcSettings';
 
-import type { LDCSettings, LegacyLeagueMappings } from '../config/ldcConfig';
+import type { LDCSettings, LeagueData, LegacyLeagueMappings } from '../config/ldcConfig';
 
 interface BindImportExportListenersOptions {
   calculateLDC: () => void;
@@ -97,14 +97,14 @@ export async function importLdcMappingsFileAction(
 ) {
   try {
     const text = await file.text();
-    const data = JSON.parse(text);
+    const data: unknown = JSON.parse(text);
 
     if (!validateMappingsJSONImpl(data)) {
       showAlertModal(t('ldc_import_error_title'), t('ldc_import_mappings_format_msg'));
       return;
     }
 
-    const newMappings = normalizeLeagueMappings(data.mappings || {});
+    const newMappings = normalizeLeagueMappings(data.mappings);
     const result = mergeMappingsImpl(newMappings, true);
 
     if (result.updated > 0) {
@@ -126,7 +126,7 @@ export async function importLdcMappingsFileAction(
 }
 
 function applyImportedLeagues(
-  leagues: any[],
+  leagues: LeagueData[],
   settings: Partial<LDCSettings>,
   mappings: LegacyLeagueMappings | null,
   options: BindImportExportListenersOptions
@@ -154,7 +154,7 @@ export async function importLdcSettingsFileAction(
   const isHTML = fileName.endsWith('.html');
   const isJSON = fileName.endsWith('.json');
 
-  let leagues: any[] = [];
+  let leagues: LeagueData[] = [];
   let settings: Partial<LDCSettings> = {};
   let mappings: LegacyLeagueMappings | null = null;
 
@@ -175,7 +175,8 @@ export async function importLdcSettingsFileAction(
       // and country comparisons stay consistent with the rest of LDC.
       leagues = data.leagues.map((league) => ({
         ...league,
-        nation: canonicalizeNation(league.nation)
+        nation: canonicalizeNation(league.nation),
+        stars: league.stars ?? null
       }));
       mappings = data.mappings ?? null;
       const { alphaBasket, alphaSimple, baseLeague, baseLeagueNation, enabled, model } = data;

@@ -120,7 +120,7 @@ test.describe('LDC Flow', () => {
 
     await expect(page.locator('#ldc-leagues-scroll')).toBeVisible({ timeout: 3000 });
     await expect(page.locator('#ldc-leagues-tbody input[data-field="name"]').last()).toHaveValue(
-      'Nowa liga'
+      'New league'
     );
   });
 });
@@ -159,7 +159,7 @@ test.describe('LDC missing-league mapping', () => {
     const countryCheckbox = missingPanel.locator('.ldc-country-checkbox').first();
     await countryCheckbox.check();
 
-    await expect(page.locator('#ldc-selected-count')).toContainText('1 zaznaczona');
+    await expect(page.locator('#ldc-selected-count')).toContainText('1 selected');
     await expect(page.locator('#ldc-add-selected-btn')).toBeVisible();
     await expect(page.locator('#ldc-match-selected-btn')).toBeVisible();
 
@@ -183,18 +183,18 @@ test.describe('LDC missing-league mapping', () => {
 
     const matchDialog = page
       .locator('div.fixed.inset-0')
-      .filter({ has: page.getByPlaceholder('Wyszukaj ligę...') })
+      .filter({ has: page.getByPlaceholder('Find a league...') })
       .last();
     await expect(matchDialog).toBeVisible();
-    await matchDialog.getByPlaceholder('Wyszukaj ligę...').fill('Premier League');
+    await matchDialog.getByPlaceholder('Find a league...').fill('Premier League');
     await matchDialog
       .getByText(/Premier League.*Anglia/)
       .first()
       .click();
-    await matchDialog.getByRole('button', { name: 'Wybierz', exact: true }).click();
+    await matchDialog.getByRole('button', { name: 'Choose', exact: true }).click();
 
     // Mappings created inside the modal are transactional: storage is written
-    // on "Zastosuj" (covered by unit tests), so assert the in-memory state shown here.
+    // on "Apply" (covered by unit tests), so assert the in-memory state shown here.
     await page.locator('#ldc-manage-mappings-btn').click();
     const mappingsModal = page.locator('#ldc-mappings-modal');
     await expect(mappingsModal).toBeVisible();
@@ -216,14 +216,14 @@ test.describe('LDC missing-league mapping', () => {
     await page.locator('#ldc-match-selected-btn').click();
     const matchDialog = page
       .locator('div.fixed.inset-0')
-      .filter({ has: page.getByPlaceholder('Wyszukaj ligę...') })
+      .filter({ has: page.getByPlaceholder('Find a league...') })
       .last();
-    await matchDialog.getByPlaceholder('Wyszukaj ligę...').fill('Premier League');
+    await matchDialog.getByPlaceholder('Find a league...').fill('Premier League');
     await matchDialog
       .getByText(/Premier League.*Anglia/)
       .first()
       .click();
-    await matchDialog.getByRole('button', { name: 'Wybierz', exact: true }).click();
+    await matchDialog.getByRole('button', { name: 'Choose', exact: true }).click();
 
     await page.locator('#ldc-manage-mappings-btn').click();
     const mappingsModal = page.locator('#ldc-mappings-modal');

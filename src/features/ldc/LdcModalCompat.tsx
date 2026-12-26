@@ -125,7 +125,7 @@ export function LdcModalCompat() {
     }
 
     const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
+      const target = event.target instanceof Node ? event.target : null;
       if (
         !importMenuButtonRef.current?.contains(target) &&
         !importMenuDropdownRef.current?.contains(target)
@@ -267,24 +267,20 @@ export function LdcModalCompat() {
     settings.model === 'basket'
       ? {
           alphaId: 'ldc-alpha-basket',
-          alphaLabel: 'Alpha (Koszykowy)',
+          alphaLabel: t('ldc_alpha_basket'),
           alphaRange: LDC_ALPHA_RANGE.basket,
-          alphaTitle:
-            'Model koszykowy używa gwiazdek jako tierów, a rankingu do porządkowania lig wewnątrz danego koszyka. Wyższa alpha mocniej rozciąga różnice między ligami.',
+          alphaTitle: t('ldc_alpha_basket_hint'),
           alphaValue: settings.alphaBasket,
-          description:
-            'Model koszykowy grupuje ligi według gwiazdek, a następnie rozkłada siłę wewnątrz każdego koszyka na podstawie rankingu.',
+          description: t('ldc_basket_description'),
           onCommit: setAlphaBasket
         }
       : {
           alphaId: 'ldc-alpha-simple',
-          alphaLabel: 'Alpha (Prosty)',
+          alphaLabel: t('ldc_alpha_simple'),
           alphaRange: LDC_ALPHA_RANGE.simple,
-          alphaTitle:
-            'Model prosty ignoruje gwiazdki i liczy siłę ligi wyłącznie z pozycji w rankingu. Wyższa alpha mocniej rozciąga różnice między ligami.',
+          alphaTitle: t('ldc_alpha_simple_hint'),
           alphaValue: settings.alphaSimple,
-          description:
-            'Model prosty opiera się tylko na kolejności rankingu. Gwiazdki nie biorą udziału w obliczeniach.',
+          description: t('ldc_simple_description'),
           onCommit: setAlphaSimple
         };
 
@@ -402,9 +398,7 @@ export function LdcModalCompat() {
       <div className="relative flex max-h-[90vh] w-full max-w-6xl flex-col rounded-2xl border border-border bg-background shadow-2xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-          <h2 className="text-lg font-semibold text-text-primary">
-            LDC {'–'} League Difficulty Coefficient
-          </h2>
+          <h2 className="text-lg font-semibold text-text-primary">{t('ldc_heading')}</h2>
           <button
             id="ldc-close"
             type="button"
@@ -412,7 +406,7 @@ export function LdcModalCompat() {
               handleCancel();
             }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary transition hover:bg-surface hover:text-text-primary"
-            aria-label="Zamknij"
+            aria-label={t('close')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -441,34 +435,28 @@ export function LdcModalCompat() {
                 }}
                 className="h-4 w-4 accent-accent"
               />
-              <span className="text-sm font-semibold text-text-primary">Włącz LDC</span>
+              <span className="text-sm font-semibold text-text-primary">{t('ldc_enable')}</span>
             </label>
-            <p className="ml-[26px] mt-1 text-xs text-text-muted">
-              LDC (League Difficulty Coefficient) koryguje siłę ligi, aby statystyki zawodników były
-              łatwiej porównywalne między rozgrywkami o różnym poziomie.
-            </p>
-            <p className="ml-[26px] mt-1 text-xs text-text-muted">
-              LDC będzie stosowane tylko do statystyk objętościowych (Volume Stats), nie do
-              statystyk efektywności.
-            </p>
+            <p className="ml-[26px] mt-1 text-xs text-text-muted">{t('ldc_intro')}</p>
+            <p className="ml-[26px] mt-1 text-xs text-text-muted">{t('ldc_volume_only')}</p>
           </div>
 
           {/* Calculation model + Alpha parameters (merged) */}
           <div className="rounded-xl border border-border bg-surface/35 p-2.5">
             <div className="mb-2 flex items-center gap-2">
-              <label className="block text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Model i parametry
-              </label>
+              <span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">
+                {t('ldc_model_and_parameters')}
+              </span>
               <span
                 className="inline-flex cursor-help items-center text-text-muted"
-                title="Koszykowy: używa gwiazdek do tworzenia tierów, a rankingu do porządku w obrębie tieru. Prosty: ignoruje gwiazdki i liczy siłę lig wyłącznie z rankingu. Alpha określa, jak mocno różnice w wejściowym score przekładają się na końcowy multiplier."
+                title={t('ldc_models_hint')}
               >
                 <Info className="h-3.5 w-3.5" />
               </span>
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <p className="mb-1.5 text-xs text-text-muted">Model obliczeń</p>
+                <p className="mb-1.5 text-xs text-text-muted">{t('ldc_calculation_model')}</p>
                 <div className="flex gap-5">
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
@@ -480,9 +468,9 @@ export function LdcModalCompat() {
                         handleModelChange('basket');
                       }}
                       className="accent-accent"
-                      title="Koszykowy: oparty na gwiazdkach i koszykach"
+                      title={t('ldc_basket_radio_hint')}
                     />
-                    <span className="text-sm text-text-primary">Koszykowy (Tiered/Bucket)</span>
+                    <span className="text-sm text-text-primary">{t('ldc_basket_model')}</span>
                   </label>
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
@@ -494,9 +482,9 @@ export function LdcModalCompat() {
                         handleModelChange('simple');
                       }}
                       className="accent-accent"
-                      title="Prosty: oparty tylko na rankingu"
+                      title={t('ldc_simple_radio_hint')}
                     />
-                    <span className="text-sm text-text-primary">Prosty (Rank Based)</span>
+                    <span className="text-sm text-text-primary">{t('ldc_simple_model')}</span>
                   </label>
                 </div>
               </div>
@@ -528,15 +516,13 @@ export function LdcModalCompat() {
             className="rounded-xl border border-border bg-surface/35 p-2.5"
           >
             <label
+              htmlFor="ldc-base-league"
               className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
-              title="Liga odniesienia z multiplierem 1.000. Wszystkie inne ligi są przeliczane względem niej"
+              title={t('ldc_base_league_hint')}
             >
-              Liga bazowa (normalizacja)
+              {t('ldc_base_league')}
             </label>
-            <p className="mb-2 text-xs text-text-muted">
-              Ta liga będzie miała mnożnik 1.000x. Wszystkie inne ligi będą przeliczane względem
-              niej.
-            </p>
+            <p className="mb-2 text-xs text-text-muted">{t('ldc_base_league_note')}</p>
             <input
               ref={baseLeagueInputRef}
               type="text"
@@ -557,17 +543,17 @@ export function LdcModalCompat() {
                   closeBaseLeagueDropdown();
                 }
               }}
-              placeholder="Wyszukaj ligę..."
+              placeholder={t('ldc_find_league')}
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent"
-              title="Liga odniesienia z multiplierem 1.000. Wszystkie inne ligi są przeliczane względem niej"
+              title={t('ldc_base_league_hint')}
             />
           </div>
 
           {/* LDC Tools */}
           <div className="rounded-xl border border-border bg-surface/35 p-2.5">
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Narzędzia LDC
-            </label>
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+              {t('ldc_tools')}
+            </span>
             <div className="flex flex-wrap gap-2">
               <input
                 type="file"
@@ -609,9 +595,9 @@ export function LdcModalCompat() {
                   className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
                   aria-expanded={isImportMenuOpen}
                   aria-haspopup="menu"
-                  title="Importuj lub eksportuj pełne ustawienia LDC oraz osobne mapowania lig."
+                  title={t('ldc_transfer_hint')}
                 >
-                  <span>Importuj/eksportuj ustawienia</span>
+                  <span>{t('ldc_transfer')}</span>
                   <ChevronDown
                     className={cn(
                       'h-3.5 w-3.5 text-text-muted transition-transform',
@@ -629,7 +615,7 @@ export function LdcModalCompat() {
                 }}
                 className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
               >
-                Zarządzaj mapowaniami
+                {t('ldc_manage_mappings')}
               </button>
               <button
                 id="ldc-load-default-btn"
@@ -643,9 +629,9 @@ export function LdcModalCompat() {
                   });
                 }}
                 className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface"
-                title="Ładuje wbudowaną, domyślną listę lig dla bieżącego modelu LDC. Nie resetuje modelu, wartości alpha ani ligi bazowej."
+                title={t('ldc_load_default_hint')}
               >
-                Załaduj domyślny spis lig
+                {t('ldc_load_default')}
               </button>
             </div>
           </div>
@@ -673,9 +659,9 @@ export function LdcModalCompat() {
               disabled={!canUndo}
               onClick={undo}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
-              title="Cofnij ostatnią zmianę (Ctrl+Z)"
+              title={t('ldc_undo_hint')}
             >
-              <Undo2 className="mr-1 h-3.5 w-3.5" /> Cofnij
+              <Undo2 className="mr-1 h-3.5 w-3.5" /> {t('ldc_undo')}
             </button>
             <button
               id="ldc-redo"
@@ -683,9 +669,9 @@ export function LdcModalCompat() {
               disabled={!canRedo}
               onClick={redo}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
-              title="Przywróć cofniętą zmianę (Ctrl+Y)"
+              title={t('ldc_restore_hint')}
             >
-              <Redo2 className="mr-1 h-3.5 w-3.5" /> Przywróć
+              <Redo2 className="mr-1 h-3.5 w-3.5" /> {t('ldc_restore')}
             </button>
             <button
               id="ldc-reset"
@@ -694,9 +680,9 @@ export function LdcModalCompat() {
                 void resetLdcSettingsAction();
               }}
               className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-negative transition hover:bg-negative/10"
-              title="Przywraca pełny domyślny stan LDC: wyłącza LDC, ustawia model koszykowy, resetuje alpha i ligę bazową oraz odtwarza domyślną listę lig. Może też usunąć mapowania."
+              title={t('ldc_reset_hint')}
             >
-              Reset
+              {t('ldc_reset')}
             </button>
             <button
               id="ldc-close-bottom"
@@ -706,7 +692,7 @@ export function LdcModalCompat() {
               }}
               className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
             >
-              Anuluj
+              {t('ldc_dialog_cancel')}
             </button>
             <button
               id="ldc-apply"
@@ -717,7 +703,7 @@ export function LdcModalCompat() {
               }}
               className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"
             >
-              Zastosuj
+              {t('ldc_apply')}
             </button>
           </div>
         </div>
@@ -745,7 +731,7 @@ export function LdcModalCompat() {
                 >
                   <span className="block">{league.name}</span>
                   <span className="block text-xs text-text-muted">
-                    {league.nation || 'Brak kraju'}
+                    {league.nation || t('ldc_country_missing')}
                   </span>
                 </button>
               ))}
@@ -772,10 +758,10 @@ export function LdcModalCompat() {
                 role="menuitem"
               >
                 <span className="block text-sm font-semibold text-text-primary">
-                  Importuj ustawienia LDC
+                  {t('ldc_import_settings')}
                 </span>
                 <span className="mt-0.5 block text-xs text-text-muted">
-                  Importuje listę lig, model, parametry alpha i opcjonalnie mapowania z pliku LDC.
+                  {t('ldc_import_settings_hint')}
                 </span>
               </button>
               <button
@@ -789,10 +775,10 @@ export function LdcModalCompat() {
                 role="menuitem"
               >
                 <span className="block text-sm font-semibold text-text-primary">
-                  Eksportuj ustawienia LDC
+                  {t('ldc_export_settings')}
                 </span>
                 <span className="mt-0.5 block text-xs text-text-muted">
-                  Eksportuje pełny stan LDC: ligi, model, parametry, ligę bazową i mapowania.
+                  {t('ldc_export_settings_hint')}
                 </span>
               </button>
               <button
@@ -806,10 +792,10 @@ export function LdcModalCompat() {
                 role="menuitem"
               >
                 <span className="block text-sm font-semibold text-text-primary">
-                  Importuj mapowania lig
+                  {t('ldc_import_mappings')}
                 </span>
                 <span className="mt-0.5 block text-xs text-text-muted">
-                  Importuje tylko reguły dopasowań lig i scala je z obecnymi mapowaniami.
+                  {t('ldc_import_mappings_hint')}
                 </span>
               </button>
               <button
@@ -823,10 +809,10 @@ export function LdcModalCompat() {
                 role="menuitem"
               >
                 <span className="block text-sm font-semibold text-text-primary">
-                  Eksportuj mapowania lig
+                  {t('ldc_export_mappings')}
                 </span>
                 <span className="mt-0.5 block text-xs text-text-muted">
-                  Eksportuje wyłącznie zapisane reguły dopasowań lig do osobnego pliku JSON.
+                  {t('ldc_export_mappings_hint')}
                 </span>
               </button>
             </div>,

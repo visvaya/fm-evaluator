@@ -4,6 +4,7 @@ import {
   loadLeagueMappings,
   normalizeLeagueMappings
 } from '../computing/ldcMappings';
+import { isRecord } from '../utils/isRecord';
 
 import type { LegacyLeagueMappings, LeagueMappings } from '../config/ldcConfig';
 
@@ -54,31 +55,17 @@ export function mergeMappingsImpl(
   return result;
 }
 
-export function validateMappingsJSONImpl(data: any): boolean {
-  if (!data || typeof data !== 'object') return false;
-  if (!data.mappings || typeof data.mappings !== 'object') return false;
+function isMappingEntry(entry: unknown): boolean {
+  if (typeof entry === 'string') return entry.trim() !== '';
+  if (!isRecord(entry)) return false;
+  const { name, nation } = entry;
+  return typeof name === 'string' && name.trim() !== '' && typeof nation === 'string';
+}
 
-  for (const [key, value] of Object.entries(data.mappings)) {
-    if (typeof key !== 'string') {
-      return false;
-    }
-
-    if (typeof value === 'string' && value.trim() !== '') {
-      continue;
-    }
-
-    if (
-      typeof value !== 'object' ||
-      value === null ||
-      !('name' in value) ||
-      typeof value.name !== 'string' ||
-      value.name.trim() === '' ||
-      !('nation' in value) ||
-      typeof value.nation !== 'string'
-    ) {
-      return false;
-    }
-  }
-
-  return true;
+export function validateMappingsJSONImpl(
+  data: unknown
+): data is { mappings: LegacyLeagueMappings } {
+  if (!isRecord(data)) return false;
+  const { mappings } = data;
+  return isRecord(mappings) && Object.values(mappings).every(isMappingEntry);
 }

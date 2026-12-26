@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { pluralPl } from '@/utils/pluralPl';
+import { useUiText } from '@/hooks/useUiText';
+import { translateCount } from '@/utils/translateCount';
 
 import type { LdcIssue, LdcIssueGroup } from './ldcIssues';
 
@@ -14,29 +15,25 @@ interface LdcProblemsPanelProps {
   onRepairTieringConflicts: () => void;
 }
 
-function formatProblemsCount(totalIssues: number) {
-  return `${totalIssues} ${pluralPl(totalIssues, 'problem', 'problemy', 'problemów')}`;
-}
-
-function getIssueActionLabel(issue: LdcIssue) {
+function getIssueActionLabel(t: ReturnType<typeof useUiText>, issue: LdcIssue) {
   switch (issue.kind) {
     case 'configuration': {
       return '';
     }
     case 'consistency-conflict': {
-      return 'Napraw spójność';
+      return t('ldc_fix_consistency');
     }
     case 'duplicate-ldc': {
-      return 'Rozbij konflikt';
+      return t('ldc_fix_duplicate');
     }
     case 'order-conflict': {
-      return 'Napraw kolejność';
+      return t('ldc_fix_order');
     }
     case 'tiering-conflict': {
-      return 'Napraw tiering';
+      return t('ldc_fix_tiering');
     }
     default: {
-      return 'Napraw';
+      return t('ldc_fix');
     }
   }
 }
@@ -49,8 +46,10 @@ export function LdcProblemsPanel({
   onFocusIssue,
   onRepairTieringConflicts
 }: Readonly<LdcProblemsPanelProps>) {
+  const t = useUiText();
   const [isExpanded, setIsExpanded] = useState(false);
   const totalIssues = issueGroups.reduce((sum, group) => sum + group.issues.length, 0);
+  const problemsFound = translateCount(t, 'ldc_problems_found', totalIssues);
   const hasComputationalIssues = issueGroups.some((group) => group.id !== 'configuration');
 
   useEffect(() => {
@@ -70,12 +69,9 @@ export function LdcProblemsPanel({
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-yellow-900">
             <AlertTriangle className="h-4 w-4" />
-            <span>Wykryto {formatProblemsCount(totalIssues)} LDC</span>
+            <span>{problemsFound}</span>
           </div>
-          <p className="text-xs text-yellow-800">
-            Problemy konfiguracji, LDC_raw oraz niespójności rankingu i tieringu są zebrane w jednym
-            miejscu.
-          </p>
+          <p className="text-xs text-yellow-800">{t('ldc_problems_intro')}</p>
           <div className="flex flex-wrap gap-1.5">
             {issueGroups.map((group) => (
               <span
@@ -95,7 +91,7 @@ export function LdcProblemsPanel({
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-yellow-300 bg-background/70 px-2.5 py-1 text-xs font-medium text-yellow-900 transition hover:bg-background"
         >
-          {isExpanded ? 'Ukryj szczegóły' : 'Pokaż szczegóły'}
+          {isExpanded ? t('ldc_hide_details') : t('ldc_show_details')}
           {isExpanded ? (
             <ChevronUp className="h-3.5 w-3.5" />
           ) : (
@@ -112,7 +108,7 @@ export function LdcProblemsPanel({
             onClick={onAlignStarsToRank}
             className="rounded-lg border border-border/40 bg-background px-2.5 py-1 text-xs font-medium text-text-primary transition hover:bg-surface"
           >
-            Wyrównaj gwiazdki do rankingu
+            {t('ldc_align_stars')}
           </button>
           <button
             id="ldc-align-rank-to-stars"
@@ -120,7 +116,7 @@ export function LdcProblemsPanel({
             onClick={onAlignRankToStars}
             className="rounded-lg border border-border/40 bg-background px-2.5 py-1 text-xs font-medium text-text-primary transition hover:bg-surface"
           >
-            Wyrównaj ranking do gwiazdek
+            {t('ldc_align_rank')}
           </button>
           <button
             id="ldc-repair-tiering"
@@ -128,7 +124,7 @@ export function LdcProblemsPanel({
             onClick={onRepairTieringConflicts}
             className="rounded-lg border border-border/40 bg-background px-2.5 py-1 text-xs font-medium text-text-primary transition hover:bg-surface"
           >
-            Napraw niespójny tiering
+            {t('ldc_repair_tiering')}
           </button>
         </div>
       ) : null}
@@ -163,7 +159,7 @@ export function LdcProblemsPanel({
                             }}
                             className="rounded-lg border border-border/40 bg-background px-2.5 py-1 text-xs font-medium text-text-primary transition hover:bg-surface"
                           >
-                            Pokaż w tabeli
+                            {t('ldc_show_in_table')}
                           </button>
                         ) : null}
                         {issue.kind === 'configuration' ? null : (
@@ -174,7 +170,7 @@ export function LdcProblemsPanel({
                             }}
                             className="rounded-lg border border-yellow-300 bg-yellow-100 px-2.5 py-1 text-xs font-semibold text-yellow-900 transition hover:bg-yellow-200"
                           >
-                            {getIssueActionLabel(issue)}
+                            {getIssueActionLabel(t, issue)}
                           </button>
                         )}
                       </div>

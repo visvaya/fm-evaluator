@@ -17,7 +17,7 @@ import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { showConfirmModal } from '@/ui/ldcModalHelpers';
 import { isBackdropClick, trackBackdropPress } from '@/utils/backdrop';
 import { normalizeDiacritics } from '@/utils/helpers';
-import { pluralPl } from '@/utils/pluralPl';
+import { translateCount } from '@/utils/translateCount';
 
 import { LdcMappingColumnFilterPopover, LdcMappingFilterTrigger } from './LdcMappingFilters';
 import {
@@ -36,11 +36,6 @@ import { useLdcStore } from './useLdcStore';
 
 import type { MappingFilterPopoverState } from './LdcMappingFilters';
 import type { MappingColumn, MappingColumnFilters, MappingRecord } from './ldcMappingsModel';
-
-const formatSelected = (count: number) =>
-  `${count} ${pluralPl(count, 'zaznaczone', 'zaznaczone', 'zaznaczonych')}`;
-const formatMappings = (count: number) =>
-  `${count} ${pluralPl(count, 'mapowanie', 'mapowania', 'mapowań')}`;
 
 interface LdcMappingsModalProps {
   isOpen: boolean;
@@ -185,13 +180,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
       return;
     }
 
-    showConfirmModal(
-      'Odrzucić niezapisane zmiany?',
-      'Zmiany w mapowaniach nie zostały jeszcze zastosowane i zostaną utracone.',
-      () => {
-        onRequestClose();
-      }
-    );
+    showConfirmModal(t('ldc_discard_title'), t('ldc_discard_msg'), () => {
+      onRequestClose();
+    });
   };
 
   const toggleSelectAllVisible = () => {
@@ -249,6 +240,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
     return null;
   }
 
+  const mappingsCountLabel = translateCount(t, 'ldc_count_mappings', draftMappings.length);
+  const selectedCountLabel = translateCount(t, 'ldc_selected_mappings', selectedSources.length);
+
   return (
     <div
       id="ldc-mappings-modal"
@@ -268,18 +262,16 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
         <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h3 className="text-base font-semibold text-text-primary" id="ldc-mappings-title">
-              Zarządzanie mapowaniami lig
+              {t('ldc_mappings_heading')}
             </h3>
-            <p className="mt-1 text-xs text-text-muted">
-              Mapowania pozwalają automatycznie dopasowywać ligi z danych zawodników do lig w LDC.
-            </p>
+            <p className="mt-1 text-xs text-text-muted">{t('ldc_mappings_intro')}</p>
           </div>
           <button
             id="ldc-mappings-close"
             type="button"
             onClick={requestClose}
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary transition hover:bg-surface hover:text-text-primary"
-            aria-label="Anuluj"
+            aria-label={t('ldc_dialog_cancel')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -297,13 +289,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
           />
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface/20 px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-3 text-xs text-text-muted">
-              <span className="font-medium text-text-secondary">
-                {formatMappings(draftMappings.length)}
-              </span>
+              <span className="font-medium text-text-secondary">{mappingsCountLabel}</span>
               {selectedSources.length > 0 ? (
-                <span className="text-text-secondary">
-                  {formatSelected(selectedSources.length)}
-                </span>
+                <span className="text-text-secondary">{selectedCountLabel}</span>
               ) : null}
             </div>
             {selectedSources.length > 0 ? (
@@ -320,7 +308,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                   }}
                   className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
                 >
-                  Zmień ligę LDC dla zaznaczonych
+                  {t('ldc_retarget_selected')}
                 </button>
                 <button
                   id="ldc-mappings-bulk-delete-btn"
@@ -332,7 +320,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                   }}
                   className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-negative transition hover:bg-negative/10"
                 >
-                  Usuń zaznaczone
+                  {t('ldc_delete_selected')}
                 </button>
               </div>
             ) : null}
@@ -357,7 +345,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                   <th className="px-4 py-2 text-left">
                     <LdcMappingFilterTrigger
                       active={isMappingFilterActive(filters, 'source')}
-                      label="Liga źródłowa"
+                      label={t('ldc_column_source')}
                       onOpenFilter={(event) => {
                         setFilterPopoverState({
                           anchorRect: event.currentTarget.getBoundingClientRect(),
@@ -374,7 +362,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                   <th className="px-4 py-2 text-left">
                     <LdcMappingFilterTrigger
                       active={isMappingFilterActive(filters, 'targetName')}
-                      label="Liga LDC"
+                      label={t('ldc_column_target')}
                       onOpenFilter={(event) => {
                         setFilterPopoverState({
                           anchorRect: event.currentTarget.getBoundingClientRect(),
@@ -391,7 +379,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                   <th className="px-4 py-2 text-left">
                     <LdcMappingFilterTrigger
                       active={isMappingFilterActive(filters, 'targetNation')}
-                      label="Kraj LDC"
+                      label={t('ldc_column_target_country')}
                       onOpenFilter={(event) => {
                         setFilterPopoverState({
                           anchorRect: event.currentTarget.getBoundingClientRect(),
@@ -405,7 +393,9 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                       sortDirection={sortDirection}
                     />
                   </th>
-                  <th className="w-[14rem] px-4 py-2 text-left text-text-muted">Akcje</th>
+                  <th className="w-[14rem] px-4 py-2 text-left text-text-muted">
+                    {t('ldc_column_actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -415,19 +405,18 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                       {draftMappings.length === 0 ? (
                         <>
                           <p className="text-sm font-medium text-text-secondary">
-                            Brak zapisanych mapowań
+                            {t('ldc_no_mappings')}
                           </p>
                           <p className="mt-1 text-xs text-text-muted">
-                            Mapowania powstają głównie przez Brakujące ligi albo import ustawień
-                            LDC.
+                            {t('ldc_no_mappings_hint')}
                           </p>
                         </>
                       ) : (
                         <>
-                          <p className="text-sm font-medium text-text-secondary">Brak wyników</p>
-                          <p className="mt-1 text-xs text-text-muted">
-                            Zmień aktywne filtry kolumnowe, aby zobaczyć ukryte mapowania.
+                          <p className="text-sm font-medium text-text-secondary">
+                            {t('ldc_no_results')}
                           </p>
+                          <p className="mt-1 text-xs text-text-muted">{t('ldc_no_results_hint')}</p>
                         </>
                       )}
                     </td>
@@ -473,7 +462,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                         </td>
                         <td className="px-4 py-2 text-sm text-text-primary">{record.targetName}</td>
                         <td className="px-4 py-2 text-sm text-text-secondary">
-                          {record.targetNation || 'Bez kraju'}
+                          {record.targetNation || t('ldc_no_country')}
                         </td>
                         <td className="px-4 py-2">
                           <div className="flex flex-wrap gap-2">
@@ -492,7 +481,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                                 });
                               }}
                             >
-                              Zmień ligę LDC
+                              {t('ldc_retarget')}
                             </button>
                             <button
                               type="button"
@@ -504,7 +493,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                                 );
                               }}
                             >
-                              Usuń
+                              {t('ldc_delete')}
                             </button>
                           </div>
                         </td>
@@ -538,7 +527,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
               }}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Undo2 className="mr-1 h-3.5 w-3.5" /> Cofnij
+              <Undo2 className="mr-1 h-3.5 w-3.5" /> {t('ldc_undo')}
             </button>
             <button
               id="ldc-mappings-redo"
@@ -559,7 +548,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
               }}
               className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Redo2 className="mr-1 h-3.5 w-3.5" /> Ponów
+              <Redo2 className="mr-1 h-3.5 w-3.5" /> {t('ldc_redo')}
             </button>
           </div>
           <div className="flex gap-2">
@@ -569,7 +558,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
               onClick={requestClose}
               className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
             >
-              Anuluj
+              {t('ldc_dialog_cancel')}
             </button>
             <button
               id="ldc-mappings-apply"
@@ -580,7 +569,7 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
               }}
               className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Zastosuj
+              {t('ldc_apply')}
             </button>
           </div>
         </div>

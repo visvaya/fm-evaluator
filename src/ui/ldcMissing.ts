@@ -18,6 +18,12 @@ import { useLdcStore } from '../features/ldc/useLdcStore';
 
 import { calculateLDC } from './ldcModal';
 
+declare global {
+  interface Window {
+    missingLeaguesGroups?: MissingLeagueCountryGroup[];
+  }
+}
+
 interface NewLeague {
   name: string;
   nation: string;
@@ -78,7 +84,7 @@ export function checkMissingLeagues(): void {
     missingLeagues
   });
 
-  (window as any).missingLeaguesGroups = groups;
+  window.missingLeaguesGroups = groups;
 }
 
 export { detectMissingLeagues };

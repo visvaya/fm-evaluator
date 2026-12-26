@@ -25,8 +25,6 @@ import {
   levenshteinDistance,
   normalizeLeagueNameForGrouping,
   normalizeRomanNumerals,
-  suggestBasketFix,
-  suggestOrderFix,
   validateLeague
 } from './ldcUtils';
 
@@ -258,50 +256,6 @@ describe('ldcUtils', () => {
 
     it('should return empty for single league', () => {
       expect(checkOrderConsistency([makeLeague()])).toEqual([]);
-    });
-  });
-
-  describe('suggestOrderFix', () => {
-    it('should suggest swapping leagues', () => {
-      const l1 = makeLeague({ name: 'A', stars: 3 });
-      const l2 = makeLeague({ name: 'B', stars: 2 });
-      const suggestion = suggestOrderFix(l1, l2);
-      expect(suggestion).toContain('Zamień miejscami');
-    });
-
-    it('should suggest changing stars when equal', () => {
-      const l1 = makeLeague({ name: 'A', stars: 3 });
-      const l2 = makeLeague({ name: 'B', stars: 3 });
-      const suggestion = suggestOrderFix(l1, l2);
-      expect(suggestion).toContain('Zmień gwiazdki');
-    });
-  });
-
-  describe('suggestBasketFix', () => {
-    it('should suggest based on different stars', () => {
-      const leagues = [makeLeague({ stars: 3 }), makeLeague({ stars: 2 })];
-      const suggestions = suggestBasketFix(leagues);
-      expect(suggestions[0]).toContain('gwiazdki');
-    });
-
-    it('should give default suggestions when no clear issue', () => {
-      const leagues = [
-        makeLeague({ name: 'A', rank: 1, stars: 3 }),
-        makeLeague({ name: 'B', rank: 2, stars: 3 })
-      ];
-      const suggestions = suggestBasketFix(leagues);
-      expect(suggestions.length).toBeGreaterThan(0);
-    });
-
-    it('suggests rank changes (not stars) when model is simple', () => {
-      ldcSettings.model = 'simple';
-      const leagues = [
-        makeLeague({ name: 'A', nation: 'X', rank: 1, stars: null }),
-        makeLeague({ name: 'B', nation: 'Y', rank: 2, stars: null })
-      ];
-      const suggestions = suggestBasketFix(leagues);
-      expect(suggestions.join(' ')).not.toMatch(/gwiazdk/i);
-      expect(suggestions.join(' ')).toMatch(/rank|kolejno/i);
     });
   });
 

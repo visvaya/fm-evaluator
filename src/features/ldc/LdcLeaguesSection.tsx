@@ -4,9 +4,10 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { DEFAULT_LDC_SETTINGS, ldcSettings } from '@/config/ldcConfig';
+import { useUiText } from '@/hooks/useUiText';
 import { calculateLDC } from '@/ui/ldcModal';
 import { showAlertModal, showConfirmModal } from '@/ui/ldcModalHelpers';
-import { pluralPl } from '@/utils/pluralPl';
+import { translateCount } from '@/utils/translateCount';
 
 import { buildLdcIssueGroups } from './ldcIssues';
 import { createLeagueId } from './ldcLeagueIds';
@@ -44,10 +45,10 @@ function getLastLeagueStarsValue() {
   return 0.5;
 }
 
-function getCountryWarning(leagueId: string, rawValue: string) {
+function isNewCountry(leagueId: string, rawValue: string) {
   const nextCountry = rawValue.trim().toLowerCase();
   if (nextCountry.length === 0) {
-    return null;
+    return false;
   }
 
   const existingCountries = new Set(
@@ -57,9 +58,7 @@ function getCountryWarning(leagueId: string, rawValue: string) {
       .filter((nation) => nation.length > 0)
   );
 
-  return existingCountries.has(nextCountry)
-    ? null
-    : 'Ten kraj nie występował dotychczas na liście lig LDC';
+  return !existingCountries.has(nextCountry);
 }
 
 function normalizeRanks() {
@@ -222,6 +221,7 @@ function moveSelectedLeagues(direction: 'down' | 'up', selectedLeagueIds: string
 }
 
 export function LdcLeaguesSection() {
+  const t = useUiText();
   const {
     basketProblems,
     clearSelectedLeagueIds,
@@ -239,7 +239,7 @@ export function LdcLeaguesSection() {
     settings,
     toggleSelectedLeagueId
   } = useLdcStore();
-  const [countryWarnings, setCountryWarnings] = useState<Record<string, string>>({});
+  const [countryWarnings, setCountryWarnings] = useState<Record<string, true>>({});
   const [highlightedLeagueIds, setHighlightedLeagueIds] = useState<string[]>([]);
   const [pendingFocusLeagueId, setPendingFocusLeagueId] = useState<null | string>(null);
   const deferredSearchTerm = useDeferredValue(searchTerm);
@@ -329,8 +329,7 @@ export function LdcLeaguesSection() {
   ) => {
     if (field === 'nation') {
       setCountryWarnings((current) => {
-        const warning = getCountryWarning(leagueId, rawValue);
-        if (warning === null) {
+        if (!isNewCountry(leagueId, rawValue)) {
           if (!(leagueId in current)) {
             return current;
           }
@@ -342,7 +341,7 @@ export function LdcLeaguesSection() {
 
         return {
           ...current,
-          [leagueId]: warning
+          [leagueId]: true
         };
       });
     }
@@ -352,8 +351,7 @@ export function LdcLeaguesSection() {
 
   const handleCountryInputChange = (leagueId: string, rawValue: string) => {
     setCountryWarnings((current) => {
-      const warning = getCountryWarning(leagueId, rawValue);
-      if (warning === null) {
+      if (!isNewCountry(leagueId, rawValue)) {
         if (!(leagueId in current)) {
           return current;
         }
@@ -365,7 +363,7 @@ export function LdcLeaguesSection() {
 
       return {
         ...current,
-        [leagueId]: warning
+        [leagueId]: true
       };
     });
   };
@@ -388,8 +386,8 @@ export function LdcLeaguesSection() {
     };
 
     showConfirmModal(
-      `Usuń ligę "${leagueName}"`,
-      'Ta operacja usunie ligę z konfiguracji LDC.',
+      t('ldc_delete_league_title', 'ui', { name: leagueName }),
+      t('ldc_delete_league_msg'),
       () => {
         commitLeagueMutation(removeLeague);
         clearLeagueCountryWarning();
@@ -400,7 +398,7 @@ export function LdcLeaguesSection() {
 
   const addLeague = () => {
     const existingNames = new Set(ldcSettings.leagues.map((league) => league.name));
-    const baseName = 'Nowa liga';
+    const baseName = t('ldc_new_league_name');
     const name = existingNames.has(baseName)
       ? (Array.from(
           { length: existingNames.size + 1 },
@@ -445,7 +443,7 @@ export function LdcLeaguesSection() {
 
   const bulkDelete = () => {
     if (selectedLeagueIds.length === 0) {
-      showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
+      showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
       return;
     }
 
@@ -455,8 +453,8 @@ export function LdcLeaguesSection() {
     };
 
     showConfirmModal(
-      `Usuń ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligę', 'ligi', 'lig')}`,
-      'Ta operacja usunie wszystkie zaznaczone ligi z konfiguracji LDC.',
+      translateCount(t, 'ldc_delete_leagues', selectedLeagueIds.length),
+      t('ldc_delete_leagues_msg'),
       () => {
         commitLeagueMutation(deleteSelectedLeagues);
         clearSelectedLeagueIds();
@@ -466,12 +464,12 @@ export function LdcLeaguesSection() {
 
   const bulkChangeStars = () => {
     if (selectedLeagueIds.length === 0) {
-      showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
+      showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
       return;
     }
 
     const response = window.prompt(
-      `Podaj nową wartość gwiazdek dla ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligi', 'lig', 'lig')}:`,
+      translateCount(t, 'ldc_stars_prompt', selectedLeagueIds.length),
       ''
     );
     if (response === null) {
@@ -480,7 +478,7 @@ export function LdcLeaguesSection() {
 
     const starsValue = Number.parseFloat(response);
     if (Number.isNaN(starsValue) || starsValue < 0.5 || starsValue > 5) {
-      showAlertModal('Nieprawidłowa wartość', 'Nieprawidłowa wartość gwiazdek (0.5-5).');
+      showAlertModal(t('ldc_invalid_value'), t('ldc_invalid_stars'));
       return;
     }
 
@@ -499,12 +497,12 @@ export function LdcLeaguesSection() {
 
   const bulkChangeRank = () => {
     if (selectedLeagueIds.length === 0) {
-      showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
+      showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
       return;
     }
 
     const response = window.prompt(
-      `Podaj nowy rank dla ${selectedLeagueIds.length} ${pluralPl(selectedLeagueIds.length, 'ligi', 'lig', 'lig')}:`,
+      translateCount(t, 'ldc_rank_prompt', selectedLeagueIds.length),
       ''
     );
     if (response === null) {
@@ -513,7 +511,7 @@ export function LdcLeaguesSection() {
 
     const rankValue = parseRank(response);
     if (rankValue === null) {
-      showAlertModal('Nieprawidłowa wartość', 'Nieprawidłowa wartość ranku (minimum 1).');
+      showAlertModal(t('ldc_invalid_value'), t('ldc_invalid_rank'));
       return;
     }
 
@@ -524,7 +522,7 @@ export function LdcLeaguesSection() {
 
   const bulkMove = (direction: 'down' | 'up') => {
     if (selectedLeagueIds.length === 0) {
-      showAlertModal('Brak zaznaczenia', 'Nie zaznaczono żadnych lig.');
+      showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
       return;
     }
 
