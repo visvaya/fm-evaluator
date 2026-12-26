@@ -4,6 +4,7 @@
  */
 
 import { getFeatureFlags } from '../config/featureFlags';
+import { t } from '../i18n';
 
 export interface HealthCheckConfig {
   autoDismissDelay?: number;
@@ -15,9 +16,8 @@ export interface HealthCheckConfig {
 
 export interface HealthCheckItem {
   critical?: boolean;
-  description: string;
   id: string;
-  message?: string;
+  message: string;
   name: string;
   status: HealthCheckStatus;
 }
@@ -54,7 +54,7 @@ export function renderHealthCheckReport(report: HealthCheckReport, container: HT
 
   const title = document.createElement('span');
   title.className = 'health-check-title';
-  title.textContent = `Health Check (${report.profile.toUpperCase()})`;
+  title.textContent = t('health_title', 'ui', { profile: report.profile.toUpperCase() });
 
   header.append(statusIcon);
   header.append(title);
@@ -80,7 +80,7 @@ export function renderHealthCheckReport(report: HealthCheckReport, container: HT
 
     const message = document.createElement('span');
     message.className = 'health-item-message';
-    message.textContent = item.message || item.description;
+    message.textContent = item.message;
 
     content.append(name);
     content.append(message);
@@ -94,7 +94,7 @@ export function renderHealthCheckReport(report: HealthCheckReport, container: HT
 
   const footer = document.createElement('div');
   footer.className = 'health-check-footer';
-  footer.textContent = `Sprawdzono w ${Math.round(report.duration)}ms`;
+  footer.textContent = t('health_checked_in', 'ui', { ms: Math.round(report.duration) });
   container.append(footer);
 }
 
@@ -138,26 +138,18 @@ export async function runHealthCheck(): Promise<HealthCheckReport> {
 async function checkCrossOriginIsolated(): Promise<HealthCheckItem> {
   const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
   return {
-    critical: false,
-    description: 'Cross-Origin Isolation dla SharedArrayBuffer',
     id: 'coop-coep',
-    message: isolated ? 'SharedArrayBuffer dostępny' : 'Brak izolacji – Pyodide/OCR niedostępne',
+    message: t(isolated ? 'health_isolation_ok' : 'health_isolation_missing'),
     name: 'COOP/COEP',
     status: isolated ? 'ok' : 'unavailable'
   };
 }
 
 async function checkIndexedDb(): Promise<HealthCheckItem> {
-  const hasIdb = typeof indexedDB !== 'undefined';
-  if (!hasIdb) {
-    return {
-      critical: true,
-      description: 'Lokalna baza danych',
-      id: 'indexeddb',
-      message: 'IndexedDB niedostępne – dane nie będą zapisywane',
-      name: 'IndexedDB',
-      status: 'unavailable'
-    };
+  const item = { id: 'indexeddb', name: 'IndexedDB' };
+  if (typeof indexedDB === 'undefined') {
+    const message = t('health_indexeddb_missing');
+    return { ...item, critical: true, message, status: 'unavailable' };
   }
 
   try {
@@ -170,225 +162,99 @@ async function checkIndexedDb(): Promise<HealthCheckItem> {
         resolve();
       };
     });
-    return {
-      description: 'Lokalna baza danych',
-      id: 'indexeddb',
-      message: 'Dexie gotowe do użycia',
-      name: 'IndexedDB',
-      status: 'ok'
-    };
+    return { ...item, message: t('health_indexeddb_ok'), status: 'ok' };
   } catch (error) {
-    return {
-      critical: true,
-      description: 'Lokalna baza danych',
-      id: 'indexeddb',
-      message: `Ograniczona funkcjonalność: ${error}`,
-      name: 'IndexedDB',
-      status: 'degraded'
-    };
+    const message = t('health_indexeddb_failed', 'ui', { error: String(error) });
+    return { ...item, critical: true, message, status: 'degraded' };
   }
 }
 
 async function checkNetwork(): Promise<HealthCheckItem> {
-  const online = navigator.onLine;
-  const connection = (navigator as any).connection;
-  const saveData = connection?.saveData === true;
-  const effectiveType = connection?.effectiveType;
-
-  if (!online) {
-    return {
-      description: 'Połączenie internetowe',
-      id: 'network',
-      message: 'Tryb offline',
-      name: 'Sieć',
-      status: 'unavailable'
-    };
-  }
-
-  if (saveData) {
-    return {
-      description: 'Połączenie internetowe',
-      id: 'network',
-      message: 'Tryb oszczędzania danych – ograniczone funkcje',
-      name: 'Sieć',
-      status: 'degraded'
-    };
-  }
-
-  if (effectiveType && ['2g', 'slow-2g'].includes(effectiveType)) {
-    return {
-      description: 'Połączenie internetowe',
-      id: 'network',
-      message: `Wolne połączenie (${effectiveType})`,
-      name: 'Sieć',
-      status: 'degraded'
-    };
-  }
-
-  return {
-    description: 'Połączenie internetowe',
-    id: 'network',
-    message: effectiveType ? `Online (${effectiveType})` : 'Online',
-    name: 'Sieć',
-    status: 'ok'
+  const item = { id: 'network', name: t('health_network') };
+  const { connection } = navigator as Navigator & {
+    connection?: { effectiveType?: string; saveData?: boolean };
   };
+  const type = connection?.effectiveType;
+
+  if (!navigator.onLine) {
+    return { ...item, message: t('health_network_offline'), status: 'unavailable' };
+  }
+  if (connection?.saveData === true) {
+    return { ...item, message: t('health_network_save_data'), status: 'degraded' };
+  }
+  if (type && ['2g', 'slow-2g'].includes(type)) {
+    const message = t('health_network_slow', 'ui', { type });
+    return { ...item, message, status: 'degraded' };
+  }
+
+  const message = type
+    ? t('health_network_online_type', 'ui', { type })
+    : t('health_network_online');
+  return { ...item, message, status: 'ok' };
 }
 
 async function checkOcrModels(): Promise<HealthCheckItem> {
-  const flags = getFeatureFlags();
-  if (!flags.isEnabled('ocr')) {
-    return {
-      description: 'Rozpoznawanie tekstu z obrazów',
-      id: 'ocr',
-      message: 'OCR wyłączone (brak COOP/COEP lub kill-switch)',
-      name: 'OCR (Tesseract)',
-      status: 'unavailable'
-    };
-  }
+  const item = { id: 'ocr', name: 'OCR (Tesseract)' };
 
   try {
     const response = await fetch('/vendor/tesseract/tesseract-core.wasm', { method: 'HEAD' });
-    if (response.ok) {
-      return {
-        description: 'Rozpoznawanie tekstu z obrazów',
-        id: 'ocr',
-        message: 'Modele Tesseract dostępne',
-        name: 'OCR (Tesseract)',
-        status: 'ok'
-      };
-    }
-    return {
-      description: 'Rozpoznawanie tekstu z obrazów',
-      id: 'ocr',
-      message: 'Brak pliku WASM – OCR może nie działać',
-      name: 'OCR (Tesseract)',
-      status: 'degraded'
-    };
+    if (response.ok) return { ...item, message: t('health_ocr_ok'), status: 'ok' };
+    return { ...item, message: t('health_ocr_missing'), status: 'degraded' };
   } catch {
-    return {
-      description: 'Rozpoznawanie tekstu z obrazów',
-      id: 'ocr',
-      message: 'Nie udało się sprawdzić modeli OCR',
-      name: 'OCR (Tesseract)',
-      status: 'degraded'
-    };
+    return { ...item, message: t('health_ocr_failed'), status: 'degraded' };
   }
 }
 
 async function checkServiceWorker(): Promise<HealthCheckItem> {
+  const item = { id: 'service-worker', name: 'Service Worker' };
   if (!('serviceWorker' in navigator)) {
-    return {
-      description: 'Cache offline i PWA',
-      id: 'service-worker',
-      message: 'Service Worker niedostępny',
-      name: 'Service Worker',
-      status: 'unavailable'
-    };
+    return { ...item, message: t('health_sw_unsupported'), status: 'unavailable' };
   }
 
   try {
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (reg?.active) {
-      return {
-        description: 'Cache offline i PWA',
-        id: 'service-worker',
-        message: 'SW aktywny, cache dostępny',
-        name: 'Service Worker',
-        status: 'ok'
-      };
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) {
+      return { ...item, message: t('health_sw_none'), status: 'degraded' };
     }
-    return {
-      description: 'Cache offline i PWA',
-      id: 'service-worker',
-      message: 'SW zarejestrowany, ale nieaktywny',
-      name: 'Service Worker',
-      status: 'degraded'
-    };
+    if (!registration.active) {
+      return { ...item, message: t('health_sw_inactive'), status: 'degraded' };
+    }
+    return { ...item, message: t('health_sw_active'), status: 'ok' };
   } catch {
-    return {
-      description: 'Cache offline i PWA',
-      id: 'service-worker',
-      message: 'Nie udało się sprawdzić SW',
-      name: 'Service Worker',
-      status: 'degraded'
-    };
+    return { ...item, message: t('health_sw_failed'), status: 'degraded' };
   }
 }
 
 async function checkStorage(): Promise<HealthCheckItem> {
+  const item = { id: 'storage', name: t('health_storage') };
   if (!navigator.storage?.estimate) {
-    return {
-      description: 'Dostępna przestrzeń dyskowa',
-      id: 'storage',
-      message: 'Nie można sprawdzić limitu storage',
-      name: 'Storage',
-      status: 'degraded'
-    };
+    return { ...item, message: t('health_storage_unknown'), status: 'degraded' };
   }
 
   try {
     const estimate = await navigator.storage.estimate();
-    const usedMB = Math.round((estimate.usage || 0) / 1024 / 1024);
-    const quotaMB = Math.round((estimate.quota || 0) / 1024 / 1024);
-    const percentUsed = quotaMB > 0 ? Math.round((usedMB / quotaMB) * 100) : 0;
-
-    if (percentUsed > 90) {
-      return {
-        critical: true,
-        description: 'Dostępna przestrzeń dyskowa',
-        id: 'storage',
-        message: `Mało miejsca: ${usedMB}MB / ${quotaMB}MB (${percentUsed}%)`,
-        name: 'Storage',
-        status: 'degraded'
-      };
-    }
-
-    return {
-      description: 'Dostępna przestrzeń dyskowa',
-      id: 'storage',
-      message: `${usedMB}MB / ${quotaMB}MB (${percentUsed}%)`,
-      name: 'Storage',
-      status: 'ok'
-    };
+    const used = Math.round((estimate.usage || 0) / 1024 / 1024);
+    const quota = Math.round((estimate.quota || 0) / 1024 / 1024);
+    const percent = quota > 0 ? Math.round((used / quota) * 100) : 0;
+    const low = percent > 90;
+    const message = t(low ? 'health_storage_low' : 'health_storage_used', 'ui', {
+      percent,
+      quota,
+      used
+    });
+    return { ...item, message, status: low ? 'degraded' : 'ok' };
   } catch {
-    return {
-      description: 'Dostępna przestrzeń dyskowa',
-      id: 'storage',
-      message: 'Błąd sprawdzania storage',
-      name: 'Storage',
-      status: 'degraded'
-    };
+    return { ...item, message: t('health_storage_failed'), status: 'degraded' };
   }
 }
 
 async function checkWebWorkers(): Promise<HealthCheckItem> {
-  if (typeof Worker === 'undefined') {
-    return {
-      description: 'Przetwarzanie w tle',
-      id: 'workers',
-      message: 'Web Workers niedostępne',
-      name: 'Web Workers',
-      status: 'unavailable'
-    };
-  }
-
-  const flags = getFeatureFlags();
-  if (!flags.isEnabled('workerParser')) {
-    return {
-      description: 'Przetwarzanie w tle',
-      id: 'workers',
-      message: 'Parser działa w głównym wątku (brak COOP/COEP)',
-      name: 'Web Workers',
-      status: 'degraded'
-    };
-  }
-
+  const available = typeof Worker !== 'undefined';
   return {
-    description: 'Przetwarzanie w tle',
     id: 'workers',
-    message: 'Parser Worker aktywny',
+    message: t(available ? 'health_workers_ok' : 'health_workers_missing'),
     name: 'Web Workers',
-    status: 'ok'
+    status: available ? 'ok' : 'unavailable'
   };
 }
 
@@ -434,7 +300,7 @@ export function showHealthCheckModal(report: HealthCheckReport): void {
 
   const closeBtn = document.createElement('button');
   closeBtn.className = 'health-check-close btn-paper';
-  closeBtn.textContent = 'Kontynuuj';
+  closeBtn.textContent = t('continue');
   closeBtn.addEventListener('click', () => {
     overlay.remove();
   });

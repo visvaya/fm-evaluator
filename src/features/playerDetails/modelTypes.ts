@@ -4,7 +4,6 @@ export interface PlayerMetricBreakdownRow {
   isMissing?: boolean;
   isRange?: boolean;
   label: string;
-  percentile: null | number;
   rawValue: string;
   score: null | number;
   sourceKey: string;

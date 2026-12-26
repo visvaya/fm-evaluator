@@ -1,6 +1,11 @@
 import { POSITION_FILTERS } from '@/config/scoreConfig';
 import { processor } from '@/data/dataProcessor';
 import { useSettingsStore } from '@/store/useSettingsStore';
+import { calculatePercentile } from '@/ui/statPercentiles';
+
+import { getComparisonRefusal, getPeerValues } from './peerValues';
+
+import type { PlayerMetricBreakdownRow } from './modelTypes';
 
 export type ComparisonKind = 'attribute' | 'filter' | 'stat';
 
@@ -92,6 +97,42 @@ export function getComparisonContextData({
     const mins = Number(runtime.cleanValue(candidate.Mins) || 0);
     return mins >= runtime.minMins;
   });
+}
+
+/**
+ * The player's value as the comparison group holds its own. A row value is rounded to two
+ * decimals, so a small adjusted value would otherwise read as zero.
+ */
+export function getComparisonPlayerValue(
+  { chartValue, sourceKey }: { chartValue: null | number; sourceKey: string },
+  player: object,
+  cleanValue: ComparisonCleanValue
+): null | number {
+  if (chartValue === null) return null;
+
+  const exact = cleanValue(Reflect.get(player, sourceKey));
+  return typeof exact === 'number' ? exact : chartValue;
+}
+
+interface ComparisonPercentileOptions {
+  cleanValue: ComparisonCleanValue;
+  contextData: Record<string, unknown>[];
+  player: object;
+}
+
+/** Null where the comparison chart of the row is unavailable. */
+export function getComparisonPercentile(
+  row: PlayerMetricBreakdownRow,
+  { cleanValue, contextData, player }: ComparisonPercentileOptions
+): null | number {
+  const value = getComparisonPlayerValue(row, player, cleanValue);
+  if (row.isLow || row.isMissing || value === null) return null;
+
+  const peers = getPeerValues(row.sourceKey, contextData, cleanValue);
+  if (getComparisonRefusal(value, peers)) return null;
+
+  const percentile = calculatePercentile(value, peers);
+  return percentile === null ? null : Number(percentile.toFixed(1));
 }
 
 export function getFilterDistribution(
