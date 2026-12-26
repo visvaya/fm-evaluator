@@ -191,19 +191,6 @@ function fillDerivedStats({
     }
   }
 
-  // Save % (Goalies)
-  if (!hasValue('Sv %')) {
-    const conc = getN('statistic_goals_conceded');
-    const svh = getN('statistic_saves_held');
-    const svp = getN('statistic_saves_parried');
-    const svt = getN('statistic_saves_tipped');
-    const totalSaves = svh + svp + svt;
-    const totalShotsFaced = totalSaves + conc;
-    if (totalShotsFaced > 0) {
-      player['Sv %'] = ((totalSaves / totalShotsFaced) * 100).toFixed(2);
-    }
-  }
-
   // Tackling fallback & Tck R (Tackle Ratio/Rate)
   if (!hasValue('Tck W %') && player['Tck %']) {
     player['Tck W %'] = player['Tck %'];

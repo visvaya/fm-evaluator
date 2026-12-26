@@ -1,5 +1,7 @@
-/* eslint-disable id-match, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function */
+/* eslint-disable id-match, sonarjs/cognitive-complexity */
 import { useSettingsStore } from '../store/useSettingsStore';
+
+import { readSaves } from './deriveStatsGoalkeeping';
 
 import type { Derivation, ReadStat } from './playerRow';
 
@@ -164,105 +166,22 @@ export function applyTailDerivations({
 
   // --- GOALKEEPER STATISTICS ---
 
-  // Saves Held Ratio
-  if (!hasValue('Saves Held Ratio')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const totalSaves = svh + svt + svp;
-    if (totalSaves > 0) {
-      const ratio = (svh / totalSaves) * 100;
-      if (ratio >= 0 && ratio <= 100) {
-        player['Saves Held Ratio'] = ratio.toFixed(2);
-      }
+  // A share of the saves, and of the shots on target faced, which adds the goals conceded.
+  const saves = readSaves(player, getN);
+  if (saves) {
+    const { svh, svp, svt, total } = saves;
+    const conc = count('Conc');
+    const faced = conc === null ? null : total + conc;
+    for (const [label, part] of [
+      ['Held', svh],
+      ['Tipped', svt],
+      ['Parried', svp]
+    ] as const) {
+      setShare(`Saves ${label} Ratio`, part, total);
+      setShare(`Saves ${label}/Shots Faced Ratio`, part, faced);
     }
-  }
-
-  // Saves Held/Shots Faced Ratio
-  if (!hasValue('Saves Held/Shots Faced Ratio')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const conc = getN('Conc');
-    const shotsOnTargetAgainst = svh + svt + svp + conc;
-    if (shotsOnTargetAgainst > 0) {
-      const ratio = (svh / shotsOnTargetAgainst) * 100;
-      if (ratio >= 0 && ratio <= 100) {
-        player['Saves Held/Shots Faced Ratio'] = ratio.toFixed(2);
-      }
-    }
-  }
-
-  // Saves Tipped Ratio
-  if (!hasValue('Saves Tipped Ratio')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const totalSaves = svh + svt + svp;
-    if (totalSaves > 0) {
-      const ratio = (svt / totalSaves) * 100;
-      if (ratio >= 0 && ratio <= 100) {
-        player['Saves Tipped Ratio'] = ratio.toFixed(2);
-      }
-    }
-  }
-
-  // Saves Tipped/Shots Faced Ratio
-  if (!hasValue('Saves Tipped/Shots Faced Ratio')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const conc = getN('Conc');
-    const shotsOnTargetAgainst = svh + svt + svp + conc;
-    if (shotsOnTargetAgainst > 0) {
-      const ratio = (svt / shotsOnTargetAgainst) * 100;
-      if (ratio >= 0 && ratio <= 100) {
-        player['Saves Tipped/Shots Faced Ratio'] = ratio.toFixed(2);
-      }
-    }
-  }
-
-  // Saves Parried Ratio
-  if (!hasValue('Saves Parried Ratio')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const totalSaves = svh + svt + svp;
-    if (totalSaves > 0) {
-      const ratio = (svp / totalSaves) * 100;
-      if (ratio >= 0 && ratio <= 100) {
-        player['Saves Parried Ratio'] = ratio.toFixed(2);
-      }
-    }
-  }
-
-  // Saves Parried/Shots Faced Ratio
-  if (!hasValue('Saves Parried/Shots Faced Ratio')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const conc = getN('Conc');
-    const shotsOnTargetAgainst = svh + svt + svp + conc;
-    if (shotsOnTargetAgainst > 0) {
-      const ratio = (svp / shotsOnTargetAgainst) * 100;
-      if (ratio >= 0 && ratio <= 100) {
-        player['Saves Parried/Shots Faced Ratio'] = ratio.toFixed(2);
-      }
-    }
-  }
-
-  // Saves/Goal Conceded
-  if (!hasValue('Saves/Goal Conceded')) {
-    const svh = getN('Svh');
-    const svt = getN('Svt');
-    const svp = getN('Svp');
-    const totalSaves = svh + svt + svp;
-    const conc = getN('Conc');
-    if (conc > 0 && totalSaves >= 0) {
-      const ratio = totalSaves / conc;
-      if (ratio >= 0) {
-        player['Saves/Goal Conceded'] = ratio.toFixed(2);
-      }
+    if (!hasValue('Saves/Goal Conceded') && conc !== null && conc > 0) {
+      player['Saves/Goal Conceded'] = (total / conc).toFixed(2);
     }
   }
 

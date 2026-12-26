@@ -376,4 +376,49 @@ describe('deriveProcessorStats input names and totals', () => {
     expect(player['xSv %']).toBeUndefined();
     expect(player['xGP/90']).toBeUndefined();
   });
+
+  const SAVE_VALUES = [
+    'Saves/90',
+    'Sv %',
+    'Saves Held Ratio',
+    'Saves Held/Shots Faced Ratio',
+    'Saves Tipped Ratio',
+    'Saves Tipped/Shots Faced Ratio',
+    'Saves Parried Ratio',
+    'Saves Parried/Shots Faced Ratio',
+    'Saves/Goal Conceded'
+  ];
+
+  it.each([
+    ['no save column', { Conc: 5 }],
+    ['only one save column', { Conc: 5, Svh: 4 }]
+  ])('derives nothing from saves in an export with %s', (_, inputs) => {
+    const player: PlayerRow = { ...inputs, Mins: 900 };
+
+    derive(player);
+
+    expect(SAVE_VALUES.filter((name) => name in player)).toEqual([]);
+  });
+
+  it('keeps the imported saves and save share without the save columns', () => {
+    const player: PlayerRow = { Conc: 5, Mins: 900, 'Saves/90': '2.50', 'Sv %': '71' };
+
+    derive(player);
+
+    expect(player).toMatchObject({ 'Saves/90': '2.50', 'Sv %': '71' });
+  });
+
+  it('needs the goals conceded for a share of the shots faced', () => {
+    const player: PlayerRow = { Mins: 900, Svh: 2, Svp: 3, Svt: 5, 'Sv %': '71' };
+
+    derive(player);
+
+    expect(player).toMatchObject({
+      'Saves/90': '1.00',
+      'Saves Held Ratio': '20.00',
+      'Sv %': '71'
+    });
+    expect(player).not.toHaveProperty('Saves Held/Shots Faced Ratio');
+    expect(player).not.toHaveProperty('Saves/Goal Conceded');
+  });
 });
