@@ -7,6 +7,7 @@
  * 3. a match that ignores case, spaces and dots.
  */
 import {
+  looseMatch,
   resolveAmbiguous,
   stripZeroWidth,
   variantsOf,
@@ -49,9 +50,6 @@ interface Lookup {
   repeated: ReadonlySet<string>;
 }
 
-// Case, spaces and dots do not tell two headers apart.
-const foldHeader = (text: string): string => text.toLowerCase().replaceAll(/[\s.]/g, '');
-
 // The names that occur more than once.
 function repeatsOf(names: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -70,19 +68,6 @@ function lookupOf(config: MappingConfig, fileHeaders: readonly string[]): Lookup
       .map((entry) => [entry.variant, entry.schemaId])
   );
   return { config, exact, repeated: new Set([...listedRepeats, ...repeatsOf(fileHeaders)]) };
-}
-
-/**
- * A listed header that differs only in case, spaces and dots. Anything looser reads another
- * column: "Int/90" is one letter run away from "Sprints/90", "Cr C/90" from "Ch C/90". An
- * unmapped column is reported to the user, a wrong one is not.
- */
-function looseMatch(header: string, config: MappingConfig): null | string {
-  const wanted = foldHeader(header);
-  const [schemaId, other] = Object.keys(config.headers ?? {}).filter((id) =>
-    variantsOf(config, id).some((variant) => foldHeader(variant) === wanted)
-  );
-  return schemaId !== undefined && other === undefined ? schemaId : null;
 }
 
 /** The export language whose own headers the file shows most of; English where none does. */

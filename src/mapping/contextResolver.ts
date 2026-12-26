@@ -73,6 +73,32 @@ export function variantsOf(config: MappingConfig, schemaId: string): readonly st
   return typeof variants === 'string' ? [variants] : variants;
 }
 
+// Case, spaces and dots do not tell two headers apart.
+const foldHeader = (text: string): string => text.toLowerCase().replaceAll(/[\s.]/g, '');
+
+/**
+ * A listed header that differs only in case, spaces and dots. Anything looser reads another
+ * column: "Int/90" is one letter run away from "Sprints/90", "Cr C/90" from "Ch C/90". An
+ * unmapped column is reported to the user, a wrong one is not.
+ */
+export function looseMatch(header: string, config: MappingConfig): null | string {
+  const wanted = foldHeader(header);
+  const [schemaId, other] = Object.keys(config.headers ?? {}).filter((id) =>
+    variantsOf(config, id).some((variant) => foldHeader(variant) === wanted)
+  );
+  return schemaId !== undefined && other === undefined ? schemaId : null;
+}
+
+// The columns that list a header as written, or else the one a looser spelling tells.
+function candidatesOf(header: string, config: MappingConfig): readonly string[] {
+  const listed = Object.keys(config.headers ?? {}).filter((id) =>
+    variantsOf(config, id).includes(header)
+  );
+  if (listed.length > 0) return listed;
+  const loose = looseMatch(header, config);
+  return loose === null ? [] : [loose];
+}
+
 // How many columns of a category have one of their headers among `headers`.
 function countCategory(
   category: string,
@@ -186,9 +212,7 @@ export function resolveAmbiguous(request: AmbiguousHeaderRequest): HeaderResolut
     return chooseColumn(scores, columnMap);
   }
 
-  const candidates = Object.keys(config.headers ?? {}).filter((id) =>
-    variantsOf(config, id).includes(header)
-  );
+  const candidates = candidatesOf(header, config);
   const [only] = candidates;
   if (only !== undefined && candidates.length === 1) {
     return { alternatives: [], confidence: 'high', schemaId: only, score: ONLY_CANDIDATE_SCORE };

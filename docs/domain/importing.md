@@ -16,9 +16,9 @@ A language config lists the headers of each column. A header of the file matches
 2. An exact match of a listed header.
 3. A match that ignores case, spaces and dots, if only one column has it.
 
-Anything looser does not match. The column stays unmapped and the user is told.
+Rule 1 recognises the same spellings as rules 2 and 3. Anything looser does not match. The column stays unmapped and the user is told.
 
-Examples with the English config: `Name` and `n.a.m.e` are the name. `Nam` is unmapped.
+Examples with the English config: `Name` and `n.a.m.e` are the name. `Nam` is unmapped. In `name, name` the first column is the name and the user is asked about the second.
 
 ### A header that names two columns
 

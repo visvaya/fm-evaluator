@@ -35,6 +35,16 @@ describe('headers', () => {
     expect(mapped(['n.a.m.e']).columnMap).toEqual({ 0: 'basic_name' });
   });
 
+  it.each(['name', 'n.a.m.e'])(
+    'matches %s the same way when the file carries it twice',
+    (header) => {
+      const { ambiguousHeaders, columnMap, unmappedHeaders } = mapped([header, header]);
+      expect(columnMap).toEqual({ 0: 'basic_name' });
+      expect(unmappedHeaders).toEqual([]);
+      expect(ambiguousHeaders).toEqual([expect.objectContaining({ duplicateOf: 0, index: 1 })]);
+    }
+  );
+
   // The score of the other column shows when the winner is already taken.
   it.each([
     {
