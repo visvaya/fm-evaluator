@@ -64,7 +64,8 @@ export function computeAttributeScore(
 
   return {
     aD,
-    aScore: aW > 0 ? aSum / aW : 0,
+    // A negative weight must not push the score below the scale.
+    aScore: aW > 0 ? Math.max(0, aSum / aW) : 0,
     missingAttrCount,
     rangeAttrCount,
     totalAttrWeight: aW

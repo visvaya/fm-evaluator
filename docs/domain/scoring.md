@@ -67,9 +67,9 @@ Examples: two statistics scoring 12.5 and 7.5 weigh 1.5 and 1, so the score is 1
 
 ## 5. Attribute score
 
-The score is the weighted mean of the role's attributes that are present, with the weights of the chosen engine. A range such as `10-15` counts as its middle. A missing or ranged attribute marks the score approximate. Without any of the role's attributes there is no attribute score.
+The score is the weighted mean of the role's attributes that are present, with the weights of the chosen engine. A range such as `10-15` counts as its middle. A missing or ranged attribute marks the score approximate. Without any of the role's attributes there is no attribute score. The score is never below 0: an attribute with a weight below zero (`TRO` for goalkeepers) takes away from the others, down to 0.
 
-Examples: weights `Acc` 1, `Pac` 1, `Str` 0.5 with `Acc` 10, `Str` 20 and no `Pac` give `(10 + 10) / 1.5 = 13.33`. With none of them there is no score.
+Examples: weights `Acc` 1, `Pac` 1, `Str` 0.5 with `Acc` 10, `Str` 20 and no `Pac` give `(10 + 10) / 1.5 = 13.33`. With none of them there is no score. With `Han` 0.009 and `TRO` -0.004, a goalkeeper with only `TRO` 15 scores 0; with both at 13 the score is 5.
 
 ## 6. Total score
 

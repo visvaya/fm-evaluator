@@ -299,6 +299,16 @@ describe('attributes', () => {
 
     expect(result).toMatchObject({ aScore: 0, totalAttrWeight: 0 });
   });
+
+  it('never gives a score below 0', () => {
+    const goalkeeping = { Han: 0.009, TRO: -0.004 };
+
+    expect(computeAttributeScore({ TRO: 15 }, goalkeeping, cleanValue).aScore).toBe(0);
+    // (13 * 0.009 - 13 * 0.004) / 0.013
+    expect(computeAttributeScore({ Han: 13, TRO: 13 }, goalkeeping, cleanValue).aScore).toBeCloseTo(
+      5
+    );
+  });
 });
 
 const categoryOf = (missingAttrCount: number) =>
