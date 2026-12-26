@@ -276,32 +276,6 @@
       "count": 2
     }
   },
-  "e2e/ldc-and-offline.spec.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
-    "typescript/no-unsafe-call": {
-      "count": 11
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 16
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 8
-    }
-  },
   "e2e/modals-ux.spec.ts": {
     "id-match": {
       "count": 2

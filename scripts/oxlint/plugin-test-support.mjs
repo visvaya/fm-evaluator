@@ -28,35 +28,38 @@ export function configureRuleTester() {
  * lint. Returns the diagnostics of the given rule code.
  */
 export function lintWithProjectConfig(source, ruleCode) {
-  return lintInside(os.tmpdir(), source).filter((diagnostic) => diagnostic.code === ruleCode);
+  const [diagnostics] = lintInDirectories(source, [os.tmpdir()]);
+  return diagnostics.filter((diagnostic) => diagnostic.code === ruleCode);
 }
 
 /**
- * Lints `source` as a file inside `dir` (relative to the app), so the config's directory overrides
- * apply to it, and returns every diagnostic of the one oxlint run.
+ * Lints `source` as a file inside each of `parents` (relative to the app, or absolute), so the
+ * config's directory overrides apply to it. One oxlint run covers them all, because starting it
+ * costs far more than linting a file. Returns every diagnostic, per parent in the given order.
  */
-export function lintInDirectory(source, dir) {
-  return lintInside(path.join(appDir, dir), source);
-}
-
-function lintInside(parent, source) {
-  const dir = fs.mkdtempSync(path.join(parent, 'oxlint-wiring-'));
+export function lintInDirectories(source, parents) {
+  const dirs = parents.map((parent) =>
+    fs.mkdtempSync(path.join(path.resolve(appDir, parent), 'oxlint-wiring-'))
+  );
   try {
-    const fixture = path.join(dir, 'fixture.ts');
-    fs.writeFileSync(fixture, source);
-    return runOxlint(fixture).diagnostics;
+    const fixtures = dirs.map((dir) => path.join(dir, 'fixture.ts'));
+    fixtures.forEach((fixture) => fs.writeFileSync(fixture, source));
+    const { diagnostics } = runOxlint(fixtures);
+    return dirs.map((dir) =>
+      diagnostics.filter((diagnostic) => diagnostic.filename.includes(path.basename(dir)))
+    );
   } finally {
-    fs.rmSync(dir, { force: true, recursive: true });
+    dirs.forEach((dir) => fs.rmSync(dir, { force: true, recursive: true }));
   }
 }
 
-function runOxlint(file) {
+function runOxlint(files) {
   const bin = path.join(appDir, 'node_modules/oxlint/bin/oxlint');
   const config = path.join(appDir, '.oxlintrc.json');
   try {
     execFileSync(
       process.execPath,
-      [bin, '-c', config, '--disable-nested-config', '-f', 'json', file],
+      [bin, '-c', config, '--disable-nested-config', '-f', 'json', ...files],
       { cwd: appDir, encoding: 'utf-8' }
     );
     return { diagnostics: [] };
