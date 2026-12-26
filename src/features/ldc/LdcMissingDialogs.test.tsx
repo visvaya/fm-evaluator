@@ -63,6 +63,15 @@ describe('LdcMissingDialogs', () => {
     expect(nameInputValue(container)).toBe('Liga B');
   });
 
+  it('ties every label of the add dialog to its field', () => {
+    act(() => {
+      root.render(<LdcMissingDialogs />);
+      useLdcMissingStore.getState().openAddDialog(candidate('Liga A'));
+    });
+
+    expect([...container.querySelectorAll('label')].filter((label) => !label.control)).toEqual([]);
+  });
+
   it('starts the bulk dialog from the newly opened leagues', () => {
     act(() => {
       root.render(<LdcMissingDialogs />);

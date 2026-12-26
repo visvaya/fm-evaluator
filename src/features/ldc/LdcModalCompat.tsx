@@ -444,9 +444,9 @@ export function LdcModalCompat() {
           {/* Calculation model + Alpha parameters (merged) */}
           <div className="rounded-xl border border-border bg-surface/35 p-2.5">
             <div className="mb-2 flex items-center gap-2">
-              <label className="block text-xs font-semibold uppercase tracking-wide text-text-muted">
+              <span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">
                 {t('ldc_model_and_parameters')}
-              </label>
+              </span>
               <span
                 className="inline-flex cursor-help items-center text-text-muted"
                 title={t('ldc_models_hint')}
@@ -516,6 +516,7 @@ export function LdcModalCompat() {
             className="rounded-xl border border-border bg-surface/35 p-2.5"
           >
             <label
+              htmlFor="ldc-base-league"
               className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
               title={t('ldc_base_league_hint')}
             >
@@ -550,9 +551,9 @@ export function LdcModalCompat() {
 
           {/* LDC Tools */}
           <div className="rounded-xl border border-border bg-surface/35 p-2.5">
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted">
               {t('ldc_tools')}
-            </label>
+            </span>
             <div className="flex flex-wrap gap-2">
               <input
                 type="file"

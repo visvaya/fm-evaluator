@@ -220,6 +220,7 @@ describe('LdcModalCompat', () => {
     expect(container.querySelector('#ldc-leagues-toggle-btn')).not.toBeNull();
     expect(container.querySelector('#ldc-problems-section')).toBeNull();
     expect(container.querySelector('#ldc-apply')).not.toBeNull();
+    expect([...container.querySelectorAll('label')].filter((label) => !label.control)).toEqual([]);
   });
 
   it('opens the unified import/export menu with full LDC and mapping file actions', () => {

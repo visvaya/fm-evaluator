@@ -701,9 +701,9 @@ export function LdcMissingPanel() {
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-3">
         <div className="flex items-center gap-2">
-          <label className="block text-sm font-semibold text-text-primary">
+          <span className="block text-sm font-semibold text-text-primary">
             {t('ldc_missing_leagues')}
-          </label>
+          </span>
           <span
             className={cn('text-xs text-text-secondary', selectedCount > 0 ? '' : 'hidden')}
             id="ldc-selected-count"

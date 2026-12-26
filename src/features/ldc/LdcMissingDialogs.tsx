@@ -53,10 +53,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
         <p className="mb-4 text-sm text-text-muted">{t('ldc_add_league_intro')}</p>
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <label
+              htmlFor="ldc-new-league-name"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('ldc_league_name')}
             </label>
             <input
+              id="ldc-new-league-name"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               onChange={(event) => {
                 setName(event.target.value);
@@ -69,10 +73,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
             {nameError === null ? null : <p className="mt-1 text-xs text-negative">{nameError}</p>}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <label
+              htmlFor="ldc-new-league-country"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('ldc_country')}
             </label>
             <input
+              id="ldc-new-league-country"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               onChange={(event) => setNation(event.target.value)}
               value={nation}
@@ -80,10 +88,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
           </div>
           {ldcSettings.model === 'basket' ? (
             <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+              <label
+                htmlFor="ldc-new-league-stars"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+              >
                 {t('ldc_stars')}
               </label>
               <input
+                id="ldc-new-league-stars"
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 max="5"
                 min="0.5"
@@ -95,10 +107,14 @@ function AddLeagueDialog({ payload }: { payload: LdcMissingAddDialogPayload }) {
             </div>
           ) : null}
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <label
+              htmlFor="ldc-new-league-rank"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               {t('ldc_rank')}
             </label>
             <input
+              id="ldc-new-league-rank"
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               min="1"
               onChange={(event) => setRank(event.target.value)}
