@@ -993,9 +993,6 @@
     "complexity": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 7
-    },
     "typescript/no-explicit-any": {
       "count": 1
     }

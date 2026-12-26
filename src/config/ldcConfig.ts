@@ -89,7 +89,6 @@ export const ldcComputationCache: LDCCacheData = {
 export interface BasketProblem {
   ldcRaw: number;
   leagues: LeagueData[];
-  suggestions: string[];
 }
 
 export interface ClubLeague {
@@ -139,7 +138,6 @@ export interface OrderProblem {
   league2Index: number;
   league2Multiplier: number;
   league2Rank: number;
-  suggestion: string;
 }
 
 export const ldcMappingState: {

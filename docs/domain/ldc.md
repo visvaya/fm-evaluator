@@ -19,7 +19,7 @@ This contract applies to every change in `src/features/ldc/`, `src/computing/ldc
 - A merge import keeps the LDC on/off switch.
 - Invalid fields, leagues and mappings in saved settings are dropped or reset. The user gets a notice, and a copy of the stored data is kept. Saved settings without a mapping list keep the stored mappings.
 - Polish tier names group: a region note does not make a separate level, and "Polska 4. Liga" is the same level as "Polska IV Liga".
-- Tier stars: `0.5-5.0`. A missing value is diagnosed and counted as level `0.5`, never `0`; the simple model ignores stars without removing them. Stars are parsed and kept on import regardless of the active model. Detection of duplicate `ldcRaw` values works in both models, with suggestions that depend on the model.
+- Tier stars: `0.5-5.0`. A missing value is diagnosed and counted as level `0.5`, never `0`; the simple model ignores stars without removing them. Stars are parsed and kept on import regardless of the active model. Detection of duplicate `ldcRaw` values works in both models.
 - A league added from the missing leagues takes the rank it was given, and the leagues from that rank move down. Several added at once are placed in rank order, a shared rank taking the next places; a rank beyond the list puts the league last.
 - Changing the model keeps leagues, IDs, countries, ranks and existing stars. Switching to the tier model fills in only missing stars, from the rank.
 - The main LDC modal is an editing session: `Anuluj` (Cancel), the backdrop and closing restore the state from when it opened; `Zastosuj` (Apply) saves and applies the draft. League mappings are transactional within the session (kept in memory until applied).

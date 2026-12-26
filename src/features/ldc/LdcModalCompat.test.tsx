@@ -391,8 +391,7 @@ describe('LdcModalCompat', () => {
       basketProblems: [
         {
           ldcRaw: 0.5,
-          leagues: [ldcSettings.leagues[0], ldcSettings.leagues[1]],
-          suggestions: ['Rozważ zmianę gwiazdek']
+          leagues: [ldcSettings.leagues[0], ldcSettings.leagues[1]]
         }
       ],
       orderProblems: [
@@ -404,8 +403,7 @@ describe('LdcModalCompat', () => {
           league2: 'Serie A',
           league2Index: 1,
           league2Multiplier: 1,
-          league2Rank: 2,
-          suggestion: 'Zamień miejscami ligi'
+          league2Rank: 2
         }
       ]
     });

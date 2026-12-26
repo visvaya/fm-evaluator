@@ -189,8 +189,7 @@ export function checkOrderConsistency(leagues: LeagueData[]): OrderProblem[] {
         league2: league2.name,
         league2Index: indexByLeague.get(league2) ?? i + 1,
         league2Multiplier: league2.multiplier,
-        league2Rank: league2.rank,
-        suggestion: suggestOrderFix(league1, league2)
+        league2Rank: league2.rank
       });
     }
   }
@@ -243,8 +242,7 @@ export function findLeaguesWithSameLDC(): BasketProblem[] {
     if (leagues.length > 1) {
       problems.push({
         ldcRaw: parseFloat(ldcRaw),
-        leagues: leagues,
-        suggestions: suggestBasketFix(leagues)
+        leagues: leagues
       });
     }
   });
@@ -543,47 +541,6 @@ export function normalizeRomanNumerals(text: string): string {
   return text.replaceAll(/\b(?:I{1,3}|IV|IX|VI{0,3}|X)\b/gi, (roman) =>
     String(romanMap[roman.toUpperCase()])
   );
-}
-
-export function suggestBasketFix(leagues: LeagueData[]): string[] {
-  if (ldcSettings.model === 'simple') {
-    return [
-      'Ligi mają identyczny LDC_raw w modelu prostym - rozróżnij je, zmieniając kolejność (rank) lub wartość alpha'
-    ];
-  }
-
-  const suggestions: string[] = [];
-
-  const stars = [...new Set(leagues.map((l) => l.stars))];
-  if (stars.length > 1) {
-    suggestions.push('Ligi mają różne gwiazdki - rozważ zmianę gwiazdek, aby rozróżnić ligi');
-  }
-
-  const ranks = leagues.map((l) => l.rank).toSorted((a, b) => a - b);
-  if (ranks.at(-1) - ranks[0] > leagues.length) {
-    suggestions.push('Ligi mają różne rangi - rozważ zmianę ranku, aby rozróżnić ligi');
-  }
-
-  if (suggestions.length === 0) {
-    suggestions.push(
-      'Rozważ zmianę gwiazdek lub ranku, aby rozróżnić ligi w koszyku',
-      'Lub przełącz się na model prosty (Rank Based)'
-    );
-  }
-
-  return suggestions;
-}
-
-export function suggestOrderFix(league1: LeagueData, league2: LeagueData): string {
-  const suggestions: string[] = [];
-
-  if (league1.stars !== null && league2.stars !== null && league1.stars === league2.stars) {
-    suggestions.push(`Zmień gwiazdki ligi "${league1.name}" lub "${league2.name}"`);
-  }
-
-  suggestions.push(`Zamień miejscami ligi "${league1.name}" i "${league2.name}"`);
-
-  return `${suggestions.join('. ')}.`;
 }
 
 /** Pass one `buildLeagueNameIndex()` when validating many leagues; the default builds it per call. */
