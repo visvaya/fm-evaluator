@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   buildHeadersToMap,
@@ -9,6 +9,10 @@ import {
 } from './fileStackRemap';
 
 describe('fileStackRemap', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('extracts normalized table headers from html', () => {
     const headers = extractHeadersForRemap(
       '<table><thead><tr><th> Name </th><th> Club </th></tr></thead></table>',
@@ -93,6 +97,7 @@ describe('fileStackRemap', () => {
       class HeaderMappingModal {
         public show = vi.fn().mockResolvedValue(answer);
       }
+      vi.stubGlobal('i18n', { t: (key: string) => key });
 
       await expect(
         requestUserMappings({
@@ -103,7 +108,7 @@ describe('fileStackRemap', () => {
           languageConfig: null,
           schemaRegistry: null
         })
-      ).rejects.toHaveProperty('name', 'ZodError');
+      ).rejects.toThrow('import_app_incomplete');
     }
   );
 });
