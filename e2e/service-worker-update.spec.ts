@@ -73,14 +73,16 @@ test('an update waits for the user, reloads once and can be rolled back', async 
     await expect(release).toHaveAttribute('content', '2');
     await expect.poll(() => hasWaitingWorker(page)).toBe(false);
     await openDiagnostics();
-    await expect(page.locator('#sw-diag-backup')).toContainText('TAK');
+    await expect(page.locator('#sw-diag-backup')).toHaveAttribute('data-status', 'ok');
     const secondCache = (await releaseCaches(page)).join(',');
     expect(secondCache).not.toBe(firstCache);
     await expect(page.locator('#sw-diag-cache')).toContainText(secondCache);
     expect(loads).toBe(1);
 
     await page.locator('#sw-trigger-rollback').click();
-    await expect(page.locator('#sw-diagnostics-log')).toContainText('Przywrócono poprzedni cache.');
+    await expect(page.locator('#sw-diagnostics-log')).toContainText(
+      'The previous version of the app is back.'
+    );
     await page.reload();
 
     await expect(page.locator('#drop-area')).toBeVisible();
