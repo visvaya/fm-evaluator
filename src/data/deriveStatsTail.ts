@@ -32,16 +32,29 @@ interface TailDerivationArgs extends Derivation {
   getRaw: ReadStat;
 }
 
-export function applyTailDerivations({
-  getN,
-  getRaw,
-  getV,
-  hasValue,
-  mins,
-  player,
-  setPer90,
-  setShare
-}: TailDerivationArgs) {
+/** Each kind of save as a share of the saves, and of the shots on target faced. */
+function applySaveRatios({ getN, hasValue, player, setShare }: Derivation) {
+  const saves = readSaves(player, getN);
+  if (saves) {
+    const { svh, svp, svt, total } = saves;
+    const conc = 'Conc' in player ? getN('Conc') : null;
+    const faced = conc === null ? null : total + conc;
+    for (const [label, part] of [
+      ['Held', svh],
+      ['Tipped', svt],
+      ['Parried', svp]
+    ] as const) {
+      setShare(`Saves ${label} Ratio`, part, total);
+      setShare(`Saves ${label}/Shots Faced Ratio`, part, faced);
+    }
+    if (!hasValue('Saves/Goal Conceded') && conc !== null && conc > 0) {
+      player['Saves/Goal Conceded'] = (total / conc).toFixed(2);
+    }
+  }
+}
+
+export function applyTailDerivations(derivation: TailDerivationArgs) {
+  const { getN, getRaw, getV, hasValue, mins, player, setPer90, setShare, wholeCount } = derivation;
   // --- NEW STATISTICS FROM FM DATA LAB ---
 
   // A column the export lacks is a gap; a '-' cell of a column it has counts as zero.
@@ -159,31 +172,19 @@ export function applyTailDerivations({
   }
 
   // Key Headers %
-  setShare('Key Headers %', count('K Hdrs'), getN('Hdrs A'));
+  const keyHeaders = count('K Hdrs/90');
+  setShare(
+    'Key Headers %',
+    keyHeaders === null ? null : wholeCount((keyHeaders * mins) / 90, 'Hdrs A'),
+    getV('Hdrs A')
+  );
 
   // Key Tackles %
   setShare('Key Tackles %', count('K Tck'), getV('Tck A') ?? getV('Tackles Attempted'));
 
   // --- GOALKEEPER STATISTICS ---
 
-  // A share of the saves, and of the shots on target faced, which adds the goals conceded.
-  const saves = readSaves(player, getN);
-  if (saves) {
-    const { svh, svp, svt, total } = saves;
-    const conc = count('Conc');
-    const faced = conc === null ? null : total + conc;
-    for (const [label, part] of [
-      ['Held', svh],
-      ['Tipped', svt],
-      ['Parried', svp]
-    ] as const) {
-      setShare(`Saves ${label} Ratio`, part, total);
-      setShare(`Saves ${label}/Shots Faced Ratio`, part, faced);
-    }
-    if (!hasValue('Saves/Goal Conceded') && conc !== null && conc > 0) {
-      player['Saves/Goal Conceded'] = (total / conc).toFixed(2);
-    }
-  }
+  applySaveRatios(derivation);
 
   // Clean Sheet Ratio
   if (!hasValue('Clean Sheet Ratio')) {

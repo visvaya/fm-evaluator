@@ -200,35 +200,19 @@ export function applyAttackingDerivations({
   // ShT % (Shots on Target / Shots); logical guard: ShT <= Shots
   setShare('ShT %', getV('ShT'), getV('Shots'));
 
+  // Shots from outside the box, rebuilt from their rate and never more than all shots.
+  const shotsOutsideBox = () => {
+    const per90 = getV('Shots Outside Box/90') ?? getV('Shts Out/90');
+    const total = getV('Shots');
+    if (per90 === null || mins <= 0 || total === null) return null;
+    return Math.min(wholeCount((per90 * mins) / 90, 'Shots'), total);
+  };
+
   // Shts In % ((Shots - shotsOutside) / Shots) * 100
-  if (!hasValue('Shts In %')) {
-    const shotsOutside90 = getV('Shots Outside Box/90') ?? getV('Shts Out/90');
-    const shotsTotal = getV('Shots');
-    if (shotsOutside90 !== null && mins > 0 && shotsTotal !== null && shotsTotal > 0) {
-      // STEP 1: Rebuild from the per-90 value
-      const rawShotsOutside = (shotsOutside90 * mins) / 90;
-      // STEP 2: Round to an integer
-      let shotsOutside = wholeCount(rawShotsOutside, 'Shots');
-      // STEP 3: Guard (do not exceed the maximum)
-      shotsOutside = Math.min(shotsOutside, shotsTotal);
-
-      // Compute shots inside the box
-      const shotsInside = shotsTotal - shotsOutside;
-
-      // Logical guard: shotsInside cannot be negative
-      if (shotsInside >= 0 && shotsInside <= shotsTotal) {
-        const percentage = (shotsInside / shotsTotal) * 100;
-
-        // Validation: the percentage must be within 0-100%
-        if (percentage >= 0 && percentage <= 100) {
-          player['Shts In %'] = percentage.toFixed(2);
-        }
-      }
-    }
-  }
-
-  // Shts Out % (Shts Out / Shots); logical guard: Shts Out <= Shots
-  setShare('Shts Out %', getV('Shts Out'), getV('Shots'));
+  const outside = shotsOutsideBox();
+  const shotsTotal = getV('Shots');
+  setShare('Shts In %', outside === null ? null : (shotsTotal ?? 0) - outside, shotsTotal);
+  setShare('Shts Out %', outside, shotsTotal);
 
   // Additional stats needed for STATS_CONFIG
   // xGP/90 (Expected Goals Prevented per 90) - for GK

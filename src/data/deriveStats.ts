@@ -305,18 +305,13 @@ function fillDerivedStats({
   setPer90('CCC/90', getV('CCC'));
 
   // 5. Shts In/90 & Shts Out/90
-  // Shts In/90 = (Shots * factor90) - (Shots Outside Box/90 or Shts Out * factor90)
+  // Shts In/90 = (Shots * factor90) - Shots Outside Box/90
   // 'Shots/90' does not exist in the original file, so 'Shots' is used and converted
   if (!hasValue('Shts In/90')) {
     const shots = getV('Shots');
     // If Shots/90 is missing, compute it from Shots
     const shots90 = getV('Shots/90') ?? (shots === null ? null : shots * factor90);
-    const shtsOut = getV('Shts Out');
-    // Fallback: if Shots Outside Box/90 is missing, compute it from Shts Out
-    let shtsOut90 =
-      getV('Shots Outside Box/90') ??
-      getV('Shts Out/90') ??
-      (shtsOut === null ? null : shtsOut * factor90);
+    let shtsOut90 = getV('Shots Outside Box/90') ?? getV('Shts Out/90');
 
     if (shots90 !== null && shtsOut90 !== null) {
       // GUARD: shots from outside the box cannot exceed total shots
@@ -479,9 +474,6 @@ function fillDerivedStats({
   setShare('Tck W %', getV('Tck C'), tacklesAttempted);
   // Tck W/90 (Tackles Won per 90); Tck C = Tackles Completed = Tackles Won
   setPer90('Tck W/90', tacklesWon);
-
-  // Key Headers/90 (K Hdrs/90)
-  setPer90('K Hdrs/90', getV('K Hdrs') ?? getV('Key Headers'));
 
   // Key Tackles/90 (K Tck/90): use the value directly from the file (it is already per 90 minutes)
   const keyTacklesPer90 = getV('K Tck/90') ?? getV('Key Tackles/90');

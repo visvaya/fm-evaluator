@@ -435,4 +435,22 @@ describe('deriveProcessorStats input names and totals', () => {
     expect(given[share]).toBe('80');
     expect(missing[share]).toBeUndefined();
   });
+
+  it('takes the share of key headers from their rate per 90', () => {
+    // 0.30 per 90 over 900 minutes are 3 of 12 headers.
+    const player: PlayerRow = { 'Hdrs A': 12, 'K Hdrs/90': '0.30', Mins: 900 };
+
+    derive(player);
+
+    expect(player['Key Headers %']).toBe('25.00');
+  });
+
+  it('takes the share of shots from outside the box from their rate per 90', () => {
+    // 0.50 per 90 over 900 minutes are 5 of 20 shots.
+    const player: PlayerRow = { Mins: 900, Shots: 20, 'Shots Outside Box/90': '0.50' };
+
+    derive(player);
+
+    expect(player).toMatchObject({ 'Shts In %': '75.00', 'Shts Out %': '25.00' });
+  });
 });
