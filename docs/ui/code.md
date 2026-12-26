@@ -115,13 +115,13 @@ Main locations:
 
 - `src/processing/schemas.ts`
 - `src/schema/contracts.ts`
-- `src/schema/schemaRegistry.js`
+- `src/schema/schemaRegistry.ts`
 
 Important realities:
 
 - `processing/schemas.ts` contains important Zod schemas for parsed entities
 - `schema/contracts.ts` defines validation contracts and helper validation entry points
-- `schemaRegistry.js` remains a legacy but important source of field definitions and schema-oriented knowledge
+- `schemaRegistry.ts` remains a legacy but important source of field definitions and schema-oriented knowledge
 - this area still carries overlap and needs eventual rationalization
 
 Architecture rule:
@@ -190,7 +190,7 @@ The real data flow is hybrid. A useful current mental model is:
 1. File upload starts in React-facing flows such as `src/App.tsx`, `src/hooks/useDataBoundary.ts`, `src/upload.ts` or import helpers.
 2. Bootstrap and legacy-compatible runtime pieces are initialized through `src/lib/legacyBootstrap.ts`.
 3. Parser and worker paths extract headers and parse content through `workerParser`, `parser.worker.ts` and related bridges.
-4. Language detection and header mapping rely on `smartHeaderMapper.js`, language configs and schema knowledge.
+4. Language detection and header mapping rely on `smartHeaderMapper.ts`, language configs and schema knowledge.
 5. User intervention may occur through format or header mapping modals when confidence is insufficient.
 6. Parsed rows are normalized and validated through parser helpers, schemas and contracts.
 7. Data and UI state are persisted through Dexie, with legacy fallback storage still present in some flows.
@@ -344,7 +344,7 @@ Today’s important initialization order is:
 4. storage and runtime infrastructure come online
 5. React and compatibility surfaces interact through shared state and targeted bridge points
 
-If a change depends on globals like `SchemaRegistry`, `SmartHeaderMapper`, `FormatInspector` or `ModalQueue`, do not assume they exist before the bootstrap path completes.
+If a change depends on globals like `schemaRegistry`, `smartHeaderMapper`, `formatInspector` or `ModalQueue`, do not assume they exist before the bootstrap path completes.
 
 Practical implications:
 
@@ -455,7 +455,7 @@ Useful entry points when navigating the codebase:
 - parser or processor worker orchestration: `src/parsing/workerParser.ts`, `src/workers/parser.worker.ts`, `src/workerBridge/`
 - modern UI shell behavior: `src/App.tsx`, `src/components/`, `src/hooks/`, `src/store/`
 - import or upload behavior: `src/upload.ts`, import helpers, data-boundary hooks and mapping modules
-- schema or validation behavior: `src/processing/schemas.ts`, `src/schema/contracts.ts`, `src/schema/schemaRegistry.js`
+- schema or validation behavior: `src/processing/schemas.ts`, `src/schema/contracts.ts`, `src/schema/schemaRegistry.ts`
 
 Use these as navigation hints, not as a substitute for tracing the actual call path.
 
