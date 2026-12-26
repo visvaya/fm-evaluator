@@ -2,10 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadLeagueMappings, saveLeagueMappings } from '@/computing/ldcMappings';
-import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
+import { DEFAULT_LDC_SETTINGS, ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 
 import {
   exportLdcMappingsAction,
+  exportLdcSettingsAction,
   importLdcMappingsFileAction,
   importLdcSettingsFileAction
 } from './ldcModalImportExport';
@@ -55,6 +56,16 @@ const importWithCustomLeague = async (
   await importLdcSettingsFileAction(file, actions());
 };
 
+// League ids are made up per session, so they are not part of the data.
+const settingsSnapshot = () =>
+  structuredClone({
+    mappings: loadLeagueMappings(),
+    settings: {
+      ...ldcSettings,
+      leagues: ldcSettings.leagues.map(({ id: _id, ...entry }) => entry)
+    }
+  });
+
 describe('ldcModalImportExport actions', () => {
   beforeEach(() => {
     const store: Record<string, string> = {};
@@ -96,6 +107,40 @@ describe('ldcModalImportExport actions', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
+  });
+
+  it('gives back the same settings after an export and an import', async () => {
+    ldcSettings.alphaBasket = 2.5;
+    ldcSettings.alphaSimple = 6;
+    ldcSettings.baseLeague = 'Serie A';
+    ldcSettings.baseLeagueNation = 'Włochy';
+    ldcSettings.enabled = true;
+    ldcSettings.model = 'simple';
+    ldcSettings.leagues = [
+      { ...league('Serie A', 1), nation: 'Włochy', stars: 4.5 },
+      { ...league('Ekstraklasa', 2), nation: 'Polska', stars: null }
+    ];
+    saveLeagueMappings({ Liga: { name: 'Ekstraklasa', nation: 'Polska' } });
+    const before = settingsSnapshot();
+
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      if (blob instanceof Blob) blobs.push(blob);
+      return 'blob:settings';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    exportLdcSettingsAction();
+    vi.restoreAllMocks();
+
+    Object.assign(ldcSettings, DEFAULT_LDC_SETTINGS, { leagues: [] });
+    saveLeagueMappings({});
+    await importLdcSettingsFileAction(
+      new File([(await blobs[0]?.text()) ?? ''], 'ldc-settings.json'),
+      actions()
+    );
+
+    expect(settingsSnapshot()).toEqual(before);
   });
 
   it('words a rejected mappings file from the message catalog', async () => {
