@@ -3,7 +3,7 @@
 // caught. The zloty sign "zł" is a currency, not language.
 
 const POLISH_LETTER = /[ąćęłńóśźż]/iu;
-const ZLOTY_SIGN = /zł/gu;
+const ZLOTY_SIGN = /zł(?!\p{L})/gu;
 
 const isPolish = (text) => POLISH_LETTER.test(text.replaceAll(ZLOTY_SIGN, ''));
 

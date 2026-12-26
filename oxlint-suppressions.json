@@ -1053,6 +1053,11 @@
       "count": 2
     }
   },
+  "src/config/constants.ts": {
+    "language/no-polish-text": {
+      "count": 34
+    }
+  },
   "src/config/featureFlags.test.ts": {
     "typescript/no-misused-spread": {
       "count": 6

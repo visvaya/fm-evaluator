@@ -935,9 +935,8 @@
     {
       // Polish text belongs in the message catalogs, also when plain modules build it (the JSX rule
       // above does not see those). Existing findings are frozen and may only shrink.
-      // constants.ts is out: its Polish country, foot and rating names are data read from exports.
       "files": ["src/**"],
-      "excludeFiles": ["**/*.test.{ts,tsx}", "src/config/constants.ts"],
+      "excludeFiles": ["**/*.test.{ts,tsx}"],
       "rules": { "language/no-polish-text": "error" }
     },
     {

@@ -45,7 +45,8 @@ new RuleTester().run('english-comments', languagePlugin.rules['english-comments'
   invalid: [
     invalid('// Średnia z meczów\nconst a = 1;'),
     invalid('/** Zwraca średnią */\nfunction f() { return 1; }'),
-    invalid('const a = 1; /* ŁĄCZNIE */')
+    invalid('const a = 1; /* ŁĄCZNIE */'),
+    invalid('// Plik jest zły\nconst a = 1;')
   ]
 });
 
@@ -58,6 +59,7 @@ new RuleTester().run('no-polish-text', languagePlugin.rules['no-polish-text'], {
   ],
   invalid: [
     invalid("const label = 'Średnia';"),
+    invalid("const label = 'Nie wyszło';"),
     invalid('const text = `Łącznie ${count}`;'),
     { ...invalid('const view = <p>Wyczyść</p>;'), filename: 'probe.tsx' }
   ]
