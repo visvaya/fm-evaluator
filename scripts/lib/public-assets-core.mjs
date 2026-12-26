@@ -8,6 +8,9 @@ export const RUNTIME_LOADED_PATTERNS = [
   /^vendor\/tesseract\/langs\/[a-z_]+\.traineddata$/
 ];
 
+// Licence texts ship for the reader of the vendored files, so no code refers to them.
+const LICENSE_TEXT = /^vendor\/[a-z]+\/(?:\w+-)?LICENSE\.txt$/;
+
 // Entry files the browser or the build looks up by a fixed name.
 export const ENTRY_FILES = new Set(['manifest.webmanifest', 'service-worker.js']);
 
@@ -30,7 +33,7 @@ function mentionsName(text, name) {
  */
 export function findUnreferencedPublicFiles(publicFiles, referrers) {
   return publicFiles.filter((file) => {
-    if (ENTRY_FILES.has(file)) return false;
+    if (ENTRY_FILES.has(file) || LICENSE_TEXT.test(file)) return false;
     if (RUNTIME_LOADED_PATTERNS.some((pattern) => pattern.test(file))) return false;
     const fileName = file.slice(file.lastIndexOf('/') + 1);
     const others = referrers.filter((referrer) => referrer.file !== `public/${file}`);

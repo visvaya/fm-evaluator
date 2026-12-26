@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Guards the production build: dist/ may contain only Vite output (index.html, assets/)
-// and files copied from public/, and the service worker must carry the generated precache
+// and files copied from public/, every vendored folder ships its licence text, and the service worker must carry the generated precache
 // manifest whose entries all exist in dist/. It also enforces the JS bundle budget
 // (scripts/lib/bundle-budget.mjs) and prints the measured sizes on every run.
 import fs from 'node:fs';
@@ -13,7 +13,10 @@ import { readPrecacheManifest } from './lib/sw-precache.mjs';
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(appDir, 'dist');
 const publicDir = path.join(appDir, 'public');
-const VITE_OUTPUT = new Set(['index.html', 'assets']);
+const LICENSES_FILE = 'licenses.md';
+// Its licence says that the comment in its stylesheet is sufficient attribution.
+const LICENSED_BY_COMMENT = 'fontawesome';
+const VITE_OUTPUT = new Set(['index.html', 'assets', LICENSES_FILE]);
 
 function listFiles(dir, prefix = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -27,6 +30,21 @@ function findUnexpectedFiles() {
   return listFiles(distDir).filter(
     (file) => !VITE_OUTPUT.has(file.split('/')[0]) && !publicFiles.has(file)
   );
+}
+
+// The licences of the vendored files and of the bundled packages require their text in every copy.
+function findMissingLicenses() {
+  const vendorDir = path.join(distDir, 'vendor');
+  const folders = fs
+    .readdirSync(vendorDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== LICENSED_BY_COMMENT)
+    .map(({ name }) => name);
+  const unlicensed = folders
+    .filter((name) => !listFiles(path.join(vendorDir, name)).some((file) => /LICENSE/u.test(file)))
+    .map((name) => `vendor/${name}/LICENSE.txt`);
+  return fs.existsSync(path.join(distDir, LICENSES_FILE))
+    ? unlicensed
+    : [...unlicensed, LICENSES_FILE];
 }
 
 function findMissingPrecacheEntries() {
@@ -77,8 +95,11 @@ function main() {
   const missing = findMissingPrecacheEntries();
   unexpected.forEach((file) => console.error(`check:dist: not allowed in dist/: ${file}`));
   missing.forEach((url) => console.error(`check:dist: precache entry missing from dist/: ${url}`));
+  const missingLicenses = findMissingLicenses();
+  missingLicenses.forEach((file) => console.error(`check:dist: licence text missing: ${file}`));
   const budgetViolations = checkBundleBudget();
-  if (unexpected.length > 0 || missing.length > 0 || budgetViolations.length > 0) return 1;
+  const failures = [unexpected, missing, missingLicenses, budgetViolations];
+  if (failures.some((list) => list.length > 0)) return 1;
   console.log(
     'check:dist: dist/ contains only allowed files; all precache entries present; bundle within budget.'
   );

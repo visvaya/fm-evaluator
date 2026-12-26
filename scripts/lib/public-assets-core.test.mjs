@@ -23,6 +23,12 @@ describe('findUnreferencedPublicFiles', () => {
     ).toEqual([]);
   });
 
+  it('accepts a licence text, which only people read', () => {
+    expect(
+      findUnreferencedPublicFiles(['vendor/a/LICENSE.txt', 'vendor/fonts/Inter-LICENSE.txt'], [])
+    ).toEqual([]);
+  });
+
   it('does not count a file name inside a longer name as a reference', () => {
     expect(
       findUnreferencedPublicFiles(['vendor/x.js'], [from('src/main.ts', 'import "./max.js";')])

@@ -64,7 +64,7 @@ Contributions are welcome: see `CONTRIBUTING.md` for the setup and the checks to
 
 ## License
 
-The project's own code and documentation are released under the [MIT License](LICENSE). The test fixtures in `goldens/fixtures/` contain a few rows copied from Football Manager exports; the licence does not cover that game data.
+The project's own code and documentation are released under the [MIT License](LICENSE). Bundled fonts, icons and libraries keep their own licences: [third-party notices](THIRD-PARTY-NOTICES.md). The test fixtures in `goldens/fixtures/` contain a few rows copied from Football Manager exports; the licence does not cover that game data.
 
 ---
 
