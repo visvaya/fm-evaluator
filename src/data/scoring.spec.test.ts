@@ -426,7 +426,6 @@ const categoryOf = (missingAttrCount: number) =>
     filters: {},
     isLow: false,
     league: '-',
-    mins: 900,
     missingAttrCount,
     missingStatCount: 0,
     name: 'Player',

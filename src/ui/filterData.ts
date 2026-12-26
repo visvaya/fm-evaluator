@@ -187,13 +187,18 @@ function getNumericCleanValue(
   return typeof cleanedValue === 'number' && !Number.isNaN(cleanedValue) ? cleanedValue : null;
 }
 
+// A ranked player without minutes or age shows a gap; filters and sorting count it as 0.
+function rankedCell(column: string, cell: unknown): unknown {
+  return column === 'mins' || column === 'age' ? (cell ?? 0) : cell;
+}
+
 function matchesRangeFilter(
   runtime: ReturnType<typeof getFilterRuntime>,
   player: any,
   key: string,
   filterValue: { max?: number; min?: number }
 ): boolean {
-  const value = player[key];
+  const value = rankedCell(key, player[key]);
 
   if (key === 'value' || key === 'wage') {
     const bounds = importedBounds(player as Record<string, unknown>, key === 'wage');
@@ -306,7 +311,7 @@ export function getFilteredData(): any[] {
     }
 
     if (minMinsThreshold !== null) {
-      const playerMinutes = getNumericCleanValue(runtime, player.mins);
+      const playerMinutes = getNumericCleanValue(runtime, rankedCell('mins', player.mins));
       if (playerMinutes === null || playerMinutes < minMinsThreshold) {
         continue;
       }
@@ -336,7 +341,7 @@ function normalizeSortValue(
   player: Record<string, unknown>,
   columnId: string
 ): unknown {
-  const value = player[columnId];
+  const value = rankedCell(columnId, player[columnId]);
   if (columnId === 'bestRoleAttr' || columnId === 'bestRoleStat' || columnId === 'bestRoleTotal') {
     return getBestRoleScore(value);
   }

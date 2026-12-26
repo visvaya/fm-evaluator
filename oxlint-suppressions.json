@@ -2545,7 +2545,7 @@
       "count": 4
     },
     "typescript/no-unsafe-assignment": {
-      "count": 12
+      "count": 11
     },
     "typescript/no-unsafe-call": {
       "count": 6

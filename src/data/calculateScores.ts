@@ -163,7 +163,6 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       filters,
       isLow,
       league,
-      mins,
       missingAttrCount,
       missingStatCount,
       name,

@@ -181,13 +181,13 @@ describe('scorePostProcessing', () => {
       },
       isLow: false,
       league: 'Ekstraklasa',
-      mins: 900,
       missingAttrCount: 1,
       missingStatCount: 1,
       name: 'Jan Kowalski',
       player: {
         Age: 22,
         Club: 'Legia',
+        Mins: 900,
         Name: 'Jan Kowalski',
         Position: 'DM',
         UID: 'player-1',
@@ -237,5 +237,31 @@ describe('scorePostProcessing', () => {
     expect(entry.filters).toEqual([
       { limit: 'min 10', name: 'Agg', passed: false, skipped: true, val: '-' }
     ]);
+  });
+
+  it('leaves the minutes and age of a player without them missing', () => {
+    const entry = buildCalculatedScoreEntry({
+      attrDetails: [],
+      attrScore: 10,
+      cleanValue: (value) => value ?? null,
+      club: '-',
+      coeffKeys: [],
+      filters: {},
+      isLow: true,
+      league: '-',
+      missingAttrCount: 0,
+      missingStatCount: 0,
+      name: 'Player',
+      player: { uid: '1' },
+      playerPosition: '-',
+      rangeAttrCount: 0,
+      rangeStatCount: 0,
+      statDetails: [],
+      statScore: 0,
+      totalAttrWeight: 1,
+      totalStatWeight: 0
+    });
+
+    expect(entry).toMatchObject({ age: undefined, mins: undefined });
   });
 });
