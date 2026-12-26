@@ -9,9 +9,16 @@ import { calculateMissingColumns } from './calculateMissingColumns';
 import { computeStructureHash } from './computeStructureHash';
 import { detectFileType } from './detectFileType';
 import { extractAgeFromDob } from './extractAgeFromDob';
+import {
+  applyFormatCorrections,
+  formatCorrections,
+  type FormatSettings
+} from './formatCorrections';
 import { readImportedRows, type CutCellCount } from './importedCellText';
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
+
+import type { FormatContext } from '../parsing/parserTypes';
 
 const moneyParser = new CurrencyParser();
 
@@ -22,7 +29,7 @@ export interface ParseSchemaRegistry {
 }
 
 export interface ParseSessionState {
-  bulkFormatSettings: any;
+  bulkFormatSettings: FormatSettings | null;
   formatContexts: Map<string, any>;
 }
 
@@ -335,21 +342,11 @@ export async function parseHTMLWithNewSystemData(
   let normalizationConfig: any = null;
   let skipFormatModal = false;
 
-  if (sessionState.bulkFormatSettings) {
-    formatContext = { fileId, ...sessionState.bulkFormatSettings };
-    normalizationConfig = NormalizationConfig.fromSettings(sessionState.bulkFormatSettings);
-    skipFormatModal = true;
-    console.log('[DataProcessor] Using bulk format settings from instance');
-  } else {
+  if (!sessionState.bulkFormatSettings) {
     try {
       const bulkSettingsStr = sessionStorage.getItem('bulkFormatSettings');
       if (bulkSettingsStr) {
-        const bulkSettings = JSON.parse(bulkSettingsStr);
-        formatContext = { fileId, ...bulkSettings };
-        normalizationConfig = NormalizationConfig.fromSettings(bulkSettings);
-        sessionState.bulkFormatSettings = bulkSettings;
-        skipFormatModal = true;
-        console.log('[DataProcessor] Using bulk format settings from sessionStorage');
+        sessionState.bulkFormatSettings = JSON.parse(bulkSettingsStr);
       }
     } catch (error) {
       console.warn(
@@ -361,14 +358,21 @@ export async function parseHTMLWithNewSystemData(
 
   const structureHash = computeStructureHash(headers);
 
-  if (formatContext) {
-    if (!normalizationConfig) {
-      normalizationConfig = new NormalizationConfig();
-    }
+  updateProgress('analyzing', { rowCount: fileData.length, stage: 'format_analysis' });
+  console.log(`[DataProcessor] Analyzing format for ${fileData.length} rows...`);
+  const detected: FormatContext = formatInspector.analyze(
+    fileData,
+    columnMap,
+    schemaRegistry,
+    fileId
+  );
+
+  if (sessionState.bulkFormatSettings) {
+    console.log('[DataProcessor] Using bulk format settings');
+    formatContext = applyFormatCorrections(detected, sessionState.bulkFormatSettings);
+    normalizationConfig = NormalizationConfig.fromSettings(sessionState.bulkFormatSettings);
   } else {
-    updateProgress('analyzing', { rowCount: fileData.length, stage: 'format_analysis' });
-    console.log(`[DataProcessor] Analyzing format for ${fileData.length} rows...`);
-    formatContext = formatInspector.analyze(fileData, columnMap, schemaRegistry, fileId);
+    formatContext = detected;
     console.log(
       `[DataProcessor] Format analysis complete. Confidence: ${formatContext.confidence}`
     );
@@ -438,13 +442,16 @@ export async function parseHTMLWithNewSystemData(
 
       const formatModal = new (window as any).FormatVerificationModal();
       const formatFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-      const userChoices = await formatModal.show(
-        formatContext,
-        fileData.slice(0, 10),
-        fileQueueLength,
-        formatFileName,
-        showOptionalModal
-      );
+      const userChoices:
+        | null
+        | (FormatSettings & { applyToAll?: boolean; cancelAll?: boolean; cancelled?: boolean }) =
+        await formatModal.show(
+          formatContext,
+          fileData.slice(0, 10),
+          fileQueueLength,
+          formatFileName,
+          showOptionalModal
+        );
 
       if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
@@ -457,13 +464,16 @@ export async function parseHTMLWithNewSystemData(
       }
 
       if (userChoices) {
+        if (userChoices.applyToAll) {
+          sessionState.bulkFormatSettings = formatCorrections(detected, userChoices);
+          sessionStorage.setItem(
+            'bulkFormatSettings',
+            JSON.stringify(sessionState.bulkFormatSettings)
+          );
+        }
+
         formatContext = { ...formatContext, ...userChoices };
         normalizationConfig = NormalizationConfig.fromSettings(userChoices);
-
-        if (userChoices.applyToAll) {
-          sessionState.bulkFormatSettings = userChoices;
-          sessionStorage.setItem('bulkFormatSettings', JSON.stringify(userChoices));
-        }
 
         const hashForSave = computeStructureHash(headers);
         const settingsToSave = {

@@ -39,6 +39,19 @@ function setConfidence(confidence: number) {
   });
 }
 
+const money = (value: string) =>
+  '<table><tr><th>UID</th><th>Name</th><th>Transfer Value</th></tr>' +
+  `<tr><td>1</td><td>Player</td><td>${value}</td></tr></table>`;
+
+function loadedWith(name: string, value: number) {
+  return expect.arrayContaining([
+    expect.objectContaining({
+      name,
+      parsedData: [expect.objectContaining({ basic_transfer_value: value })]
+    })
+  ]) as unknown;
+}
+
 describe('parse dialogs', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -122,6 +135,35 @@ describe('parse dialogs', () => {
 
     expect(modal.show).toHaveBeenCalledTimes(1);
     expect(processor.fileStack).toHaveLength(2);
+  });
+
+  it('reads each file of the batch with its own separators after "apply to all"', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
+      confidence: 0.5,
+      decimalSeparator: '.',
+      thousandSeparator: null
+    });
+    modal.resolve({ applyToAll: true, decimalSeparator: '.', thousandSeparator: null });
+    await load('one.html', money('900 \u20AC'));
+    await load('two.html', money('1.900 \u20AC'));
+
+    expect(modal.show).toHaveBeenCalledTimes(1);
+    expect(processor.fileStack).toEqual(loadedWith('two.html', 1900));
+  });
+
+  it('applies a separator the user corrected to the other files of the batch', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
+      confidence: 0.5,
+      decimalSeparator: '.',
+      thousandSeparator: null
+    });
+    modal.resolve({ applyToAll: true, decimalSeparator: ',', thousandSeparator: null });
+    await load('one.html', money('900 \u20AC'));
+    await load('two.html', money('1,250 \u20AC'));
+
+    expect(processor.fileStack).toEqual(loadedWith('two.html', 1.25));
   });
 
   it('drops the guessed columns when the header dialog is cancelled', async () => {

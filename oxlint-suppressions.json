@@ -1621,7 +1621,7 @@
       "count": 1
     },
     "no-console": {
-      "count": 39
+      "count": 38
     },
     "no-restricted-globals": {
       "count": 15
@@ -1645,19 +1645,19 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 33
+      "count": 32
     },
     "typescript/no-unsafe-argument": {
-      "count": 7
+      "count": 4
     },
     "typescript/no-unsafe-assignment": {
-      "count": 40
+      "count": 35
     },
     "typescript/no-unsafe-call": {
       "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 51
+      "count": 48
     },
     "typescript/no-unsafe-return": {
       "count": 2
