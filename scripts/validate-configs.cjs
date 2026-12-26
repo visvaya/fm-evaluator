@@ -24,6 +24,8 @@ function extractSchemaIds() {
   for (const match of content.matchAll(/^ {2}((?:basic|attribute|statistic)_\w+):/gm)) {
     ids.add(match[1]);
   }
+  // An empty set would turn every header into a warning and hide the unknown ones
+  if (ids.size === 0) throw new Error(`No schema IDs found in ${SCHEMA_KEYS_FILE}`);
 
   return ids;
 }
