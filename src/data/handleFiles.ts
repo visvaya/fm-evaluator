@@ -29,13 +29,13 @@ import {
 import type { FileMetaHelper } from '../uploadMeta';
 
 function setLanguage(lang: string) {
-  return (window as any).setLanguage?.(lang);
+  window.setLanguage?.(lang);
 }
 function showLanguageChoiceModal(detected: string, current: string) {
-  return (window as any).showLanguageChoiceModal?.(detected, current);
+  window.showLanguageChoiceModal?.(detected, current);
 }
-function addAudit(event: string, data?: Record<string, unknown>, level?: string): void {
-  (window as any).addAudit?.(event, data, level);
+function addAudit(...entry: Parameters<NonNullable<Window['addAudit']>>): void {
+  window.addAudit?.(...entry);
 }
 
 function auditCutCells(importedNames: ReadonlySet<string>): void {
@@ -122,7 +122,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
   if (selected.length === 0) return;
   addAudit('files_processing_started', { count: selected.length }, 'info');
 
-  const loadingOverlay = document.querySelector('#loading-overlay');
+  const loadingOverlay = document.querySelector<HTMLElement>('#loading-overlay');
   let processedCount = 0;
   const errors: string[] = [];
   const refusalMessages: string[] = [];
@@ -131,8 +131,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
   let retryableErrors: string[] = [];
   const failedFiles: File[] = [];
   const claimedFileNames: string[] = [];
-  const metaHelper =
-    (window as unknown as { fileMetaHelper?: FileMetaHelper }).fileMetaHelper ?? null;
+  const metaHelper = window.fileMetaHelper ?? null;
   let admittedFiles: File[] = [];
   let noticesAdded = false;
 
@@ -221,10 +220,14 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     const plural =
       newFiles.length === 1 ? '' : (getCurrentLanguage() || 'en') === 'pl' ? 'ów' : 's';
     updateUIState('processing', t('processing_files', 'ui', { count: newFiles.length, plural }));
-    if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
+    if (loadingOverlay) loadingOverlay.style.display = 'flex';
 
     // Helper function to update status with progress
-    const updateStatus = (message, currentFile = null, totalFiles = null) => {
+    const updateStatus = (
+      message: string,
+      currentFile: null | number = null,
+      totalFiles: null | number = null
+    ) => {
       let statusMsg = message;
       if (currentFile !== null && totalFiles !== null && totalFiles > 1) {
         statusMsg = `[${currentFile}/${totalFiles}] ${message}`;
@@ -340,15 +343,16 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     }
     console.error('[handleFiles] Unexpected error:', error);
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
+    const reason = error instanceof Error ? error.message : '';
     updateUIState(
       'error',
-      t('import_error', 'ui', { error: error.message || t('import_unexpected_error', 'ui') })
+      t('import_error', 'ui', { error: reason || t('import_unexpected_error', 'ui') })
     );
   } finally {
     claimedFileNames.forEach((name) => fileNamesInImport.delete(name));
     admittedFiles.forEach((file) => metaHelper?.releaseClaim(file));
     // Always hide loading overlay, even if there was an error
-    if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'none';
+    if (loadingOverlay) loadingOverlay.style.display = 'none';
     addAudit(
       'files_processing_finished',
       { errors: errors.length, processed: processedCount },

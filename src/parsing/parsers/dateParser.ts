@@ -74,18 +74,8 @@ function toIsoDate(year: number, month: number, day: number): null | string {
 // A four digit year in front leaves only one reading, whatever format the file or user chose.
 function formatFor(firstPart: number, format: ParseFormat): string {
   if (firstPart >= 1000) return 'YYYY/MM/DD';
-  // A date format without an order is read by auto-detection
+  // A date format without an order is read like an ambiguous one
   return format.dateFormat ? (format.dateFormat.format ?? '') : 'DD/MM';
-}
-
-// DD/MM/YYYY is also the reading of an ambiguous date; MM/DD only where the second part is no month.
-function detectAndParse(text: string): null | string {
-  const match = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/.exec(text);
-  if (!match) return null;
-
-  const [, first = NaN, second = NaN, year = NaN] = match.map(Number);
-  if (first <= 12 && second > 12) return toIsoDate(year, first, second);
-  return toIsoDate(year, second, first);
 }
 
 /** The calendar date of a cell as `YYYY-MM-DD`, or null when it holds none. */
@@ -103,5 +93,8 @@ export function parseDate(value: RawValue, format: ParseFormat = {}): null | str
   if (DAY_FIRST.has(order)) return toIsoDate(third, second, first);
   if (MONTH_FIRST.has(order)) return toIsoDate(third, first, second);
   if (YEAR_FIRST.has(order)) return toIsoDate(first, second, third);
-  return detectAndParse(text);
+  // An ambiguous date is read day first, unless its second part is no month.
+  return first <= 12 && second > 12
+    ? toIsoDate(third, first, second)
+    : toIsoDate(third, second, first);
 }

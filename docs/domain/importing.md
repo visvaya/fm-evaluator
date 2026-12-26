@@ -16,9 +16,9 @@ A language config lists the headers of each column. A header of the file matches
 2. An exact match of a listed header.
 3. A match that ignores case, spaces and dots, if only one column has it.
 
-Anything looser does not match. The column stays unmapped and the user is told.
+Rule 1 recognises the same spellings as rules 2 and 3. Anything looser does not match. The column stays unmapped and the user is told.
 
-Examples with the English config: `Name` and `n.a.m.e` are the name. `Nam` is unmapped.
+Examples with the English config: `Name` and `n.a.m.e` are the name. `Nam` is unmapped. In `name, name` the first column is the name and the user is asked about the second.
 
 ### A header that names two columns
 
@@ -47,11 +47,11 @@ A date is returned as `YYYY-MM-DD`. Text in brackets at its end, such as an age,
 
 - A part above 12 tells the order. The file uses the order that more of its dates show.
 - If no date tells, or both orders are equally common, the day comes first, unless the second part is above 12.
-- Only dates with a four digit year tell the order. A file whose years all have two digits is read day first, so its `12/25/99` gives no date.
+- The year has four digits or two. Both kinds of date tell the order.
 - A four digit year in front is read as year, month, day.
 - A two digit year below 50 is in the 2000s, any other in the 1900s.
 
-Examples: a file with `01/02/2000` and `25/03/2001` reads `01/02/2000` as 1 February. A file with `03/25/2001` reads it as 2 January. `25.1.2006 (18 l.)` is 25 January 2006. `31/02/2000` is no date. In a file with `25/03/2001` and `03/25/2001`, the second is 25 March. `1/2/99` is 1 February 1999.
+Examples: a file with `01/02/2000` and `25/03/2001` reads `01/02/2000` as 1 February. A file with `03/25/2001` reads it as 2 January. `25.1.2006 (18 l.)` is 25 January 2006. `31/02/2000` is no date. In a file with `25/03/2001` and `03/25/2001`, the second is 25 March. A file with `01/02/99` and `03/25/99` reads `01/02/99` as 2 January 1999. `12/25/99` is 25 December 1999. `1/2/99` alone is 1 February 1999.
 
 ## 4. Units
 
