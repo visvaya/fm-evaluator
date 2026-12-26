@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { calculateScoresForAllRolesData } from './calculateScoresForAllRoles';
 
+import type { StatDistribution } from './computeStatScore';
+
 function cleanValue(value: unknown) {
   if (value === null || value === undefined || value === '' || value === '-') {
     return null;
@@ -17,7 +19,7 @@ function cleanValue(value: unknown) {
 
 describe('calculateScoresForAllRolesData', () => {
   it('returns role scores per player and respects GK versus outfield role filtering', () => {
-    const statDistributionCache = new Map();
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
     const mergedData = [
       {
         UID: 'st-1',
@@ -119,7 +121,7 @@ describe('calculateScoresForAllRolesData', () => {
   });
 
   it('reuses cached stat distributions on repeated calls', () => {
-    const statDistributionCache = new Map();
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
     const mergedData = [
       {
         UID: 'st-1',

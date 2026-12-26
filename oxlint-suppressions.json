@@ -1013,11 +1013,6 @@
       "count": 4
     }
   },
-  "src/data/calculateScoresForAllRoles.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    }
-  },
   "src/data/cleanValue.ts": {
     "language/no-polish-text": {
       "count": 2
