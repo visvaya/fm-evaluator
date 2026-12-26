@@ -1,5 +1,4 @@
 // Global augmentations for legacy scripts that attach to window.
-import type { formatInspector } from '../parsing/formatInspector';
 import type { parseBatch } from '../parsing/workerParser';
 import type { FileMetaHelper } from '../uploadMeta';
 
@@ -12,7 +11,6 @@ declare global {
     ) => void;
     computeStructureHash: (headers: string[]) => string;
     fileMetaHelper?: FileMetaHelper;
-    formatInspector: typeof formatInspector;
     FormatVerificationModal: any;
     HeaderMappingModal: any;
     ModalQueue: any;

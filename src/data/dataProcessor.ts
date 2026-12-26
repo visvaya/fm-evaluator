@@ -2,6 +2,7 @@
 import { createLanguageConfigLoader } from '../config/languageConfigLoader';
 import { t } from '../lib/i18nBridge';
 import { smartHeaderMapper } from '../mapping/smartHeaderMapper';
+import { formatInspector } from '../parsing/formatInspector';
 import { universalParser } from '../parsing/universalParser';
 import { schemaRegistry, type SchemaRegistry } from '../schema/schemaRegistry';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -62,19 +63,17 @@ export class DataProcessor {
   fileStack: ImportedFile[];
   filterDistributionCache: Map<string, Record<string, FilterDistribution>>;
   formatContexts: Map<string, any>;
-  formatInspector: any;
+  formatInspector: typeof formatInspector;
   isFirstCalculation: boolean;
-  languageConfigLoader!: LanguageConfigLoader;
+  languageConfigLoader: LanguageConfigLoader;
 
   mergedData: any[];
-  schemaRegistry!: SchemaRegistry;
-  smartHeaderMapper!: typeof smartHeaderMapper;
+  schemaRegistry: SchemaRegistry;
+  smartHeaderMapper: typeof smartHeaderMapper;
   statDistributionCache: Map<string, Record<string, StatDistribution>>;
   stats: PlayerRow[];
   teamPossessionMap: Map<string, number>;
-  universalParser: any;
-  // New system modules
-  useNewSystem: boolean;
+  universalParser: typeof universalParser;
   valueCache: Map<string, CleanedValue>;
   private _cleanValueFn: CleanValueFn;
 
@@ -96,45 +95,13 @@ export class DataProcessor {
     // File stack: array of { file: File, name: string, type: string, rowCount: number, html: string, missingRequired: [], missingOptional: [] }
     this.fileStack = [];
 
-    // New system: module initialization
-    this._initNewSystem();
-  }
-
-  /**
-   * Initialize new mapping system modules
-   */
-  _initNewSystem() {
-    // Check if new system modules are available
-    const missing = [];
-    if (window.formatInspector === undefined) missing.push('formatInspector');
-
-    if (missing.length > 0) {
-      // Only warn once to avoid console noise, but don't set useNewSystem=false permanently
-      if (this.isFirstCalculation) {
-        console.warn(
-          `[DataProcessor] New mapping system modules not loaded yet: ${missing.join(', ')}. Will retry on next access.`
-        );
-      }
-      return;
-    }
-
-    if (this.useNewSystem && this.smartHeaderMapper) {
-      return;
-    }
-
-    console.log('[DataProcessor] Initializing new mapping system modules...');
-    this.useNewSystem = true;
     this.languageConfigLoader = createLanguageConfigLoader();
     this.schemaRegistry = schemaRegistry;
     this.smartHeaderMapper = smartHeaderMapper;
-    this.formatInspector = window.formatInspector;
+    this.formatInspector = formatInspector;
     this.universalParser = universalParser;
-
     // Per-file format contexts
-    if (!this.formatContexts) this.formatContexts = new Map();
-
-    // Session storage for Bulk Action
-    this.bulkFormatSettings = null;
+    this.formatContexts = new Map();
   }
 
   async _parseHTMLWithNewSystem(
@@ -208,15 +175,6 @@ export class DataProcessor {
   }
 
   detectFileLanguage(headers) {
-    // Try to initialize if not yet done
-    if (!this.useNewSystem || !this.smartHeaderMapper) {
-      this._initNewSystem();
-    }
-
-    // Use new system (required)
-    if (!this.useNewSystem || !this.smartHeaderMapper) {
-      throw new Error(t('import_app_incomplete', 'ui'));
-    }
     return this.smartHeaderMapper.detectLanguage(headers);
   }
 
@@ -291,8 +249,7 @@ export class DataProcessor {
     // Detect file language automatically
     const detectedLanguage = this.detectFileLanguage(headers);
 
-    // Use new system (required)
-    if (!this.useNewSystem || !file) {
+    if (!file) {
       throw new Error(t('import_app_incomplete', 'ui'));
     }
 

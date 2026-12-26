@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import './goldenLegacyGlobals';
 import { processor } from './dataProcessor';
 import { isImportCancelledError } from './importErrors';
+
+import type { FormatContext } from '../parsing/parserTypes';
 
 const PUBLIC_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'public');
 const HTML =
@@ -32,11 +33,22 @@ function stubModal(globalName: 'FormatVerificationModal' | 'HeaderMappingModal')
   return { resolve, show, shown };
 }
 
+// What the inspector reports for a file whose formats say nothing beyond `read`.
+function detected(read: Partial<FormatContext>): FormatContext {
+  return {
+    confidence: 1,
+    currencySymbol: null,
+    dateFormat: { confidence: 0.5, format: 'DD/MM', separator: '/' },
+    decimalSeparator: '.',
+    fileId: 'file',
+    thousandSeparator: null,
+    wageFrequencies: new Set(),
+    ...read
+  };
+}
+
 function setConfidence(confidence: number) {
-  vi.spyOn(processor.formatInspector, 'analyze').mockReturnValue({
-    confidence,
-    decimalSeparator: '.'
-  });
+  vi.spyOn(processor.formatInspector, 'analyze').mockReturnValue(detected({ confidence }));
 }
 
 const money = (value: string) =>
@@ -163,11 +175,9 @@ describe('parse dialogs', () => {
 
   it('reads each file of the batch with its own separators after "apply to all"', async () => {
     const modal = stubModal('FormatVerificationModal');
-    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
-      confidence: 0.5,
-      decimalSeparator: '.',
-      thousandSeparator: null
-    });
+    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce(
+      detected({ confidence: 0.5 })
+    );
     modal.resolve({ applyToAll: true, decimalSeparator: '.', thousandSeparator: null });
     await load('one.html', money('900 \u20AC'));
     await load('two.html', money('1.900 \u20AC'));
@@ -178,11 +188,9 @@ describe('parse dialogs', () => {
 
   it('applies a separator the user corrected to the other files of the batch', async () => {
     const modal = stubModal('FormatVerificationModal');
-    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
-      confidence: 0.5,
-      decimalSeparator: '.',
-      thousandSeparator: null
-    });
+    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce(
+      detected({ confidence: 0.5 })
+    );
     modal.resolve({ applyToAll: true, decimalSeparator: ',', thousandSeparator: null });
     await load('one.html', money('900 \u20AC'));
     await load('two.html', money('1,250 \u20AC'));
@@ -198,11 +206,9 @@ describe('parse dialogs', () => {
     'reads a later file with the same headers after "%s" was confirmed or corrected',
     async (decimalSeparator, later, value) => {
       const modal = stubModal('FormatVerificationModal');
-      vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
-        confidence: 0.5,
-        decimalSeparator: '.',
-        thousandSeparator: null
-      });
+      vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce(
+        detected({ confidence: 0.5 })
+      );
       modal.resolve({ decimalSeparator, thousandSeparator: null });
       await load('one.html', money('900 \u20AC'));
       await load('two.html', money(later));
@@ -307,9 +313,8 @@ describe('parse dialogs', () => {
     async (sure, value) => {
       const modal = stubModal('FormatVerificationModal');
       const analyze = vi.spyOn(processor.formatInspector, 'analyze');
-      const detected = { decimalSeparator: '.', thousandSeparator: null };
-      analyze.mockReturnValueOnce({ ...detected, confidence: 0.5 });
-      analyze.mockReturnValueOnce({ ...detected, confidence: sure });
+      analyze.mockReturnValueOnce(detected({ confidence: 0.5 }));
+      analyze.mockReturnValueOnce(detected({ confidence: sure }));
       modal.resolve({ decimalSeparator: ',', thousandSeparator: null });
       await load('one.html', money('900 \u20AC'));
       await load('two.html', money('1,250 \u20AC'));
@@ -330,11 +335,9 @@ describe('parse dialogs', () => {
     async ({ asked, confidence, wageFrequencies = new Set<string>() }) => {
       const modal = stubModal('FormatVerificationModal');
       modal.resolve(null);
-      vi.spyOn(processor.formatInspector, 'analyze').mockReturnValue({
-        confidence,
-        decimalSeparator: '.',
-        wageFrequencies
-      });
+      vi.spyOn(processor.formatInspector, 'analyze').mockReturnValue(
+        detected({ confidence, wageFrequencies })
+      );
       await load('format.html');
 
       expect(modal.show.mock.calls.map((call: unknown[]) => call[4])).toEqual(asked);

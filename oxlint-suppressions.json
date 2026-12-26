@@ -1019,41 +1019,30 @@
       "count": 1
     }
   },
-  "src/data/dataProcessor.cutCells.test.ts": {
-    "no-underscore-dangle": {
-      "count": 1
-    }
-  },
   "src/data/dataProcessor.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-classes-per-file": {
       "count": 1
     },
     "max-params": {
       "count": 2
     },
-    "no-console": {
-      "count": 1
-    },
     "no-restricted-globals": {
-      "count": 4
+      "count": 2
     },
     "no-restricted-properties": {
       "count": 1
     },
     "no-underscore-dangle": {
-      "count": 5
+      "count": 3
     },
     "typescript/no-explicit-any": {
-      "count": 5
+      "count": 3
     },
     "typescript/no-unsafe-argument": {
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 13
+      "count": 11
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
@@ -1125,9 +1114,6 @@
     "no-restricted-imports": {
       "count": 1
     },
-    "no-underscore-dangle": {
-      "count": 1
-    },
     "typescript/no-explicit-any": {
       "count": 1
     },
@@ -1184,9 +1170,6 @@
     }
   },
   "src/data/parseHTMLWithNewSystem.keys.test.ts": {
-    "no-underscore-dangle": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -1920,23 +1903,6 @@
   "src/lib/legacyBootstrap.test.ts": {
     "no-empty-function": {
       "count": 1
-    }
-  },
-  "src/lib/legacyBootstrap.ts": {
-    "no-underscore-dangle": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/lib/legacyRuntimeBridge.ts": {

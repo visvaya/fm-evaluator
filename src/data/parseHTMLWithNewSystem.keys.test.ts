@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import './goldenLegacyGlobals';
 import { processor } from './dataProcessor';
 
 const APP_DIR = path.join(fileURLToPath(import.meta.url), '..', '..', '..');
@@ -54,7 +53,6 @@ describe('parsed row keys', () => {
       const body = await readFile(path.join(PUBLIC_DIR, input), 'utf8');
       return new Response(body, { headers: { 'Content-Type': 'application/json' }, status: 200 });
     });
-    processor._initNewSystem();
   });
 
   afterEach(() => {

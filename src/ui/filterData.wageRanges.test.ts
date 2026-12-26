@@ -13,7 +13,6 @@ import { store } from '@/store/tableStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useTableStore } from '@/store/useTableStore';
 
-import '../data/goldenLegacyGlobals';
 import { processor } from '../data/dataProcessor';
 
 import { getFilteredData, getSortedData } from './filterData';

@@ -235,14 +235,12 @@ async function installWorkerParser(): Promise<WorkerCalls> {
 async function loadPipeline(parsePath: ParsePath) {
   vi.resetModules();
   const workerCalls = parsePath === 'worker' ? await installWorkerParser() : null;
-  await import('./goldenLegacyGlobals');
 
   const { processor } = await import('@/data/dataProcessor');
   const { parseImportedHtml } = await import('@/data/importRuntime');
   const { runAnalysis } = await import('@/lib/analysisService');
   const { getFilteredData, getSortedData } = await import('@/ui/filterData');
   const { markFiltersDirty } = await import('@/store/tableStore');
-  processor._initNewSystem();
   return {
     getFilteredData,
     getSortedData,
