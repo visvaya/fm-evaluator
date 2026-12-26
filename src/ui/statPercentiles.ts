@@ -1,5 +1,8 @@
 import { createCleanValue } from '@/data/cleanValue';
+import { isSkippedStat } from '@/data/computeStatScore';
+import { isInRoleGroup } from '@/data/roleGroup';
 import { getPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
+import { getEffectiveMinMins } from '@/store/useSettingsStore';
 
 const cleanValue = createCleanValue(new Map());
 
@@ -29,11 +32,16 @@ export function getStatPercentile(
   }
 
   const playerRows = getPlayerRuntimeRows();
+  const minMins = getEffectiveMinMins();
 
+  // A statistic is compared within the pool that scoring builds its distributions from.
   const contextData = isAttribute
     ? playerRows
-    : playerRows.filter((candidate: Record<string, unknown>) =>
-        position === 'GK' ? candidate.Position === 'GK' : candidate.Position !== 'GK'
+    : playerRows.filter(
+        (candidate: Record<string, unknown>) =>
+          isInRoleGroup(candidate, position) &&
+          !isSkippedStat(statName, candidate, cleanValue) &&
+          (Number(cleanValue(candidate.Mins)) || 0) >= minMins
       );
 
   const values = contextData

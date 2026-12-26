@@ -199,17 +199,20 @@ function fillDerivedStats({
     const shotsTotal = getV('statistic_shots');
     const shotsOutside90 = getV('statistic_shots_outside_box_per_90');
 
-    if (glsTotal !== null && glsOutside !== null && glsTotal > 0) {
-      const glsInside = glsTotal - glsOutside;
+    // Without a goal none came from inside the box either, whatever the export says about outside.
+    let glsInside = glsTotal === 0 ? 0 : null;
+    if (glsTotal > 0 && glsOutside !== null) {
+      glsInside = glsTotal - glsOutside;
       player['Gls In Box %'] = ((glsInside / glsTotal) * 100).toFixed(2);
+    }
 
-      if (shotsTotal !== null && shotsOutside90 !== null && mins > 0) {
-        const rawShotsOutside = shotsOutside90 * (mins / 90);
-        const shotsInside = Math.max(0, shotsTotal - rawShotsOutside);
-        if (shotsInside > 0) {
-          player['In Box Conv %'] = ((glsInside / shotsInside) * 100).toFixed(2);
-          player['Shts In %'] = ((shotsInside / shotsTotal) * 100).toFixed(2);
-        }
+    if (shotsTotal > 0 && shotsOutside90 !== null) {
+      // The rate is rounded, so the count it gives is not whole until rounded back.
+      const shotsOutside = Math.min(Number(shotsTotal), Math.round((shotsOutside90 * mins) / 90));
+      const shotsInside = shotsTotal - shotsOutside;
+      player['Shts In %'] = ((shotsInside / shotsTotal) * 100).toFixed(2);
+      if (shotsInside > 0 && glsInside !== null) {
+        player['In Box Conv %'] = ((glsInside / shotsInside) * 100).toFixed(2);
       }
     }
   }
@@ -472,8 +475,9 @@ function fillDerivedStats({
   if (!hasValue('Tck A/90')) {
     let tckA = getV('Tck A');
     if (tckA === null) tckA = getV('Tackles Attempted');
-    if (tckA === null && getV('Tck C') !== null && getV('Tck R') !== null) {
-      tckA = getV('Tck C') / (getV('Tck R') / 100);
+    if (tckA === null && getV('Tck C') !== null && getV('Tck R') > 0) {
+      // Attempts are whole; the success rate they are rebuilt from is rounded.
+      tckA = Math.round(getV('Tck C') / (getV('Tck R') / 100));
     }
     if (tckA !== null) player['Tck A/90'] = (tckA * factor90).toFixed(2);
   }
@@ -485,8 +489,8 @@ function fillDerivedStats({
     }
   }
 
-  if (!hasValue('Pas C/90') && getV('Pas C') !== null) {
-    player['Pas C/90'] = (getV('Pas C') * factor90).toFixed(2);
+  if (!hasValue('Pas C/90') && getV('Ps C') !== null) {
+    player['Pas C/90'] = (getV('Ps C') * factor90).toFixed(2);
   }
 
   applyGoalkeepingDerivations({ factor90, getN, getV, hasValue, mins, player });
@@ -551,8 +555,8 @@ function fillDerivedStats({
     player['Int/90'] = (getV('Itc') * factor90).toFixed(2);
   if (!hasValue('Blk/90') && getV('Blk') !== null)
     player['Blk/90'] = (getV('Blk') * factor90).toFixed(2);
-  if (!hasValue('Clr/90') && getV('Clr') !== null)
-    player['Clr/90'] = (getV('Clr') * factor90).toFixed(2);
+  if (!hasValue('Clr/90') && getV('Clear') !== null)
+    player['Clr/90'] = (getV('Clear') * factor90).toFixed(2);
 
   // 15. Tck W % (Tackle Completion %) = (Tck C / Tck A) * 100
   if (!hasValue('Tck W %')) {
@@ -594,7 +598,11 @@ function fillDerivedStats({
 
   applyAttackingDerivations({ factor90, getN, getV, hasValue, isRawEmpty, mins, player });
 
-  applyTailDerivations({ factor90, getN, getV, hasValue, mins, player });
+  const getRaw = (k: string) => {
+    const value: unknown = cleanValue(player[k]);
+    return typeof value === 'number' ? value : null;
+  };
+  applyTailDerivations({ factor90, getN, getRaw, getV, hasValue, mins, player });
 
   // Last: possession adjustment reads per-90 values that the steps above derive.
   if (useSettingsStore.getState().settings.pAdjEnabled) {

@@ -204,7 +204,7 @@ const PlayerTable = () => {
     );
   };
 
-  if (totalRows === 0) {
+  if (data.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-12 text-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-border bg-surface-hover">
@@ -410,7 +410,15 @@ const PlayerTable = () => {
           </thead>
 
           <tbody id="table-body">
-            {filteredRows.map((row, rowIndex) => renderRow(row, row.id, rowIndex))}
+            {totalRows === 0 ? (
+              <tr>
+                <td colSpan={activeColumnDefs.length} className="p-12 text-center text-text-muted">
+                  {t('no_data_filters')}
+                </td>
+              </tr>
+            ) : (
+              filteredRows.map((row, rowIndex) => renderRow(row, row.id, rowIndex))
+            )}
           </tbody>
         </table>
       </div>

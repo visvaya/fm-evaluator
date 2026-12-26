@@ -4,12 +4,14 @@ import { Redo2, Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
+  getEffectiveMappings,
   loadLeagueMappings,
   normalizeLeagueMappings,
   saveLeagueMappings
 } from '@/computing/ldcMappings';
 import { type LdcMappingTarget } from '@/config/ldcConfig';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useUiText } from '@/hooks/useUiText';
 import { cn } from '@/lib/utils';
 import { checkMissingLeagues } from '@/ui/ldcMissing';
 import { showConfirmModal } from '@/ui/ldcModalHelpers';
@@ -62,6 +64,7 @@ function getTargetKey(name: string, nation: string) {
 }
 
 export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMappingsModalProps>) {
+  const t = useUiText();
   const settings = useLdcStore((state) => state.settings);
   const syncFromLegacy = useLdcStore((state) => state.syncFromLegacy);
   const [draftMappings, setDraftMappings] = useState<MappingRecord[]>([]);
@@ -94,6 +97,12 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
     setFilters(EMPTY_MAPPING_FILTERS);
     setFilterPopoverState(null);
   }, [isOpen]);
+
+  // An entry that another spelling of its key replaces has no effect until that one is removed.
+  const effectiveSources = useMemo(
+    () => new Set(Object.keys(getEffectiveMappings(buildMappingsFromRecords(draftMappings)))),
+    [draftMappings]
+  );
 
   const targetOptions = useMemo(
     () =>
@@ -456,6 +465,11 @@ export function LdcMappingsModal({ isOpen, onRequestClose }: Readonly<LdcMapping
                               {record.sourceNation}
                             </span>
                           ) : null}
+                          {effectiveSources.has(record.source) ? null : (
+                            <span className="mt-0.5 block text-xs text-negative">
+                              {t('ldc_mapping_replaced')}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-2 text-sm text-text-primary">{record.targetName}</td>
                         <td className="px-4 py-2 text-sm text-text-secondary">

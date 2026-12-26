@@ -1,4 +1,4 @@
-/* eslint-disable sonarjs/cognitive-complexity, sonarjs/no-duplicated-branches */
+/* eslint-disable sonarjs/cognitive-complexity */
 import { POSITION_FILTERS } from '../config/scoreConfig';
 
 import { isSkippedStat } from './computeStatScore';
@@ -56,25 +56,15 @@ export function ensureRoleDistributions({
         } else {
           statDist[key] = { iqr: 1, median: 0 };
         }
-      } else if (role === 'GK' && key === 'Pas %') {
-        const p10 = vals[Math.floor(vals.length * 0.1)] || vals[0];
-        const p50 = vals[Math.floor(vals.length * 0.5)] || vals[0];
-        const p90 = vals[Math.floor(vals.length * 0.9)] || vals.at(-1);
-        const range = Math.max(0.01, p90 - p10);
-        statDist[key] = { p10, p50, p90, range };
-      } else if (key === 'OP-KP %') {
-        const p10 = vals[Math.floor(vals.length * 0.1)] || vals[0];
-        const p50 = vals[Math.floor(vals.length * 0.5)] || vals[0];
-        const p90 = vals[Math.floor(vals.length * 0.9)] || vals.at(-1);
-        const range = Math.max(0.01, p90 - p10);
-        statDist[key] = { p10, p50, p90, range };
+      } else if ((role === 'GK' && key === 'Pas %') || key === 'OP-KP %') {
+        const p10 = vals[Math.floor(vals.length * 0.1)];
+        const p50 = vals[Math.floor(vals.length * 0.5)];
+        const p90 = vals[Math.floor(vals.length * 0.9)];
+        statDist[key] = { p10, p50, p90, range: p90 - p10 };
       } else {
         const q1 = vals[Math.floor(vals.length / 4)];
         const q3 = vals[Math.floor(vals.length * 0.75)];
-        statDist[key] = {
-          iqr: Math.max(0.01, q3 - q1),
-          median: vals[Math.floor(vals.length / 2)]
-        };
+        statDist[key] = { iqr: q3 - q1, median: vals[Math.floor(vals.length / 2)] };
       }
     });
     statDistributionCache.set(role, statDist);

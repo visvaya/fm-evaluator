@@ -6,6 +6,7 @@
 import Fuse from 'fuse.js';
 
 import { ldcSettings } from '../config/ldcConfig';
+import { t } from '../lib/i18nBridge';
 import { getPlayerRuntimeRows } from '../lib/playerRuntimeCache';
 
 import { getOwnMappingTarget, loadLeagueMappings, resolveMappingTargetLeague } from './ldcMappings';
@@ -123,7 +124,9 @@ export function checkAmbiguousDuplicateNames(
   return (nameIndex.get(normalizedName) ?? [])
     .filter(({ index }) => index !== excludeIndex)
     .map(({ name, nation, nationKey }) =>
-      nationKey.length === 0 ? `${name} (brak kraju)` : `${name} (${nation})`
+      nationKey.length === 0
+        ? t('ldc_validation_no_country', 'ui', { name })
+        : `${name} (${nation})`
     );
 }
 
@@ -155,7 +158,7 @@ export function checkMappingConflicts(leagueName: string, nation = ''): string[]
     if (!targetExists) {
       const targetLabel =
         target.nation.trim().length > 0 ? `${target.name} (${target.nation})` : target.name;
-      conflicts.push(`Mapowanie do nieistniejącej ligi: "${targetLabel}"`);
+      conflicts.push(t('ldc_issue_lost_mapping_summary', 'ui', { target: targetLabel }));
     }
   }
 
@@ -593,7 +596,7 @@ export function validateLeague(
 
   const duplicates = checkDuplicateNames(league.name, league.nation ?? '', excludeIndex, nameIndex);
   if (duplicates.length > 0) {
-    errors.push(`Duplikat nazwy: "${duplicates[0]}"`);
+    errors.push(t('ldc_validation_duplicate_name', 'ui', { name: duplicates[0] ?? '' }));
   }
 
   const ambiguousDuplicates = checkAmbiguousDuplicateNames(
@@ -603,22 +606,24 @@ export function validateLeague(
     nameIndex
   );
   if (ambiguousDuplicates.length > 0) {
-    errors.push('Powielona nazwa ligi bez przypisanego kraju');
+    errors.push(t('ldc_validation_ambiguous_name'));
   }
 
   if (
     league.stars !== null &&
     (!Number.isFinite(league.stars) || league.stars < 0.5 || league.stars > 5)
   ) {
-    errors.push('Gwiazdki poza zakresem (0.5-5)');
+    errors.push(t('ldc_validation_stars_range'));
   }
   if (!Number.isFinite(league.rank) || league.rank <= 0) {
-    errors.push('Rank musi być większy od 0');
+    errors.push(t('ldc_validation_rank'));
   }
 
   const mappingConflicts = checkMappingConflicts(league.name, league.nation);
   if (mappingConflicts.length > 0) {
-    errors.push(`Konflikt w mapowaniach: ${mappingConflicts.join(', ')}`);
+    errors.push(
+      t('ldc_validation_mapping_conflict', 'ui', { conflicts: mappingConflicts.join(', ') })
+    );
   }
 
   return errors;
