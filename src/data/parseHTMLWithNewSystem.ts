@@ -21,6 +21,7 @@ import { normalizeHeader } from './normalizeHeader';
 import type { FormatContext, NormalizationConfig } from '../parsing/parserTypes';
 import type { LanguageConfig } from '../schema/contracts';
 import type { SchemaRegistry } from '../schema/schemaRegistry';
+import type { PlayerRow } from './playerRow';
 
 export interface ParseSessionState {
   bulkFormatSettings: FormatSettings | null;
@@ -43,9 +44,9 @@ export interface ParseHTMLWithNewSystemDeps {
 }
 
 export interface ParseHTMLWithNewSystemResult {
-  columnMap: Record<string, any>;
+  columnMap: Record<string, null | string>;
   cutCells: CutCellCount[];
-  data: any[];
+  data: PlayerRow[];
   detectedLanguage: string;
   detectedType: string;
   formatContext: any;
@@ -558,7 +559,7 @@ export async function parseHTMLWithNewSystemData(
       .filter(Boolean)
   );
 
-  const data: any[] = [];
+  const data: PlayerRow[] = [];
   for (const [i, row] of fileData.entries()) {
     const obj: Record<string, any> = {};
 

@@ -15,9 +15,24 @@ The rules below are the contract of `src/data/`. Every example is a test in `src
 - A missing value is a gap; a cell such as `N/A` or `brak` is missing. A filter shows it as "-", never as 0.
 - A duel win rate is derived only from at least 10 headers and 10 tackles. Below that it is a gap.
 
-A count rebuilt from a rounded rate (shots from outside the box, tackle attempts, chances created) is rounded to a whole number.
+A count rebuilt from a rounded rate (shots and goals from outside the box, key headers, tackle and penalty attempts, chances created) is rounded to a whole number. For combined files it is rounded in the minutes of the files that carry the matching total, then scaled to all the player's minutes.
+
+Example: a file with 1000 of a player's 1100 minutes has 4 shots, all from outside the box at 0.36 per 90. `Shts In %` is 0.00.
 
 Examples: 4 shots in 1234 minutes, all from outside the box at 0.29 per 90, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
+
+### Shares of an import
+
+No language configuration reads a percentage column: an import brings counts and rates per 90, and the shares come from them. Where a row already has a share:
+
+- `Pas %` and `Tck %` are rebuilt from the attempted and completed counts. Without the completed count the share of the row stays.
+- `Sv %` and `xSv %` are rebuilt from the three kinds of saves and the goals conceded; `xSv %` also needs `xGP`. Without one of these columns the share of the row stays, and without all three save columns nothing is derived from saves. An `xGP/90` value is left out only where all three save columns are there and show no saved shot.
+- `Gls In Box %`, `Shts In %` and `In Box Conv %` are rebuilt from the totals and the values from outside the box, when the row lacks any of the three.
+- Every other share is kept, for example `Hdr %`, `ShT %`, `Conv %` and `Tck W %`.
+
+The rebuilt shares replace a value because counts are exact and add up across combined files, which a rounded percentage does not.
+
+Example: 9 of 10 passes and 4 of 10 headers, with `Pas %` 80 and `Hdr %` 50 in the row, give `Pas %` 90.0 and keep `Hdr %` 50. 2, 3 and 5 saves of the three kinds with 5 goals conceded give `Sv %` 66.7. 10 shots, 0.40 per 90 of them from outside the box over 900 minutes, give `Shts In %` 60.00.
 
 ### Totals of combined files
 
@@ -37,6 +52,7 @@ The score runs from 0 to 20 and is clamped to that range.
 
 - The spread is the upper quartile minus the lower quartile. A spread above 0 and below 0.01 counts as 0.01. With `n` sorted values the median is value `floor(n / 2)` and the quartiles are values `floor(n / 4)` and `floor(n * 0.75)`, counted from 0.
 - `Pas %` of goalkeepers and `OP-KP %` use the 50th percentile as the middle and the range from the 10th to the 90th percentile as the spread.
+- A pool with fewer than two values has median 0 and spread 1; for the two statistics above it has middle 0 and spread 100.
 - Where less is better (for example `Poss Lost/90`), the difference counts the other way.
 
 Examples: the pool 0.1, 0.2, 0.3, 0.4, 0.5 of `xA/90` has median 0.3 and spread 0.2. A value of 0.4 scores 12.5, a value of 1.5 scores 20. In the pool 10, 12, 14, 16, 18 of `Poss Lost/90` (median 14, spread 4), 16 scores 7.5. In the goalkeeper pool 60, 65, 70, 75, 80 of `Pas %` (10th percentile 60, middle 70, 90th percentile 80), 75 scores 11.25.
@@ -65,9 +81,9 @@ Examples: two statistics scoring 12.5 and 7.5 weigh 1.5 and 1, so the score is 1
 
 ## 5. Attribute score
 
-The score is the weighted mean of the role's attributes that are present, with the weights of the chosen engine. A range such as `10-15` counts as its middle. A missing or ranged attribute marks the score approximate. Without any of the role's attributes there is no attribute score.
+The score is the weighted mean of the role's attributes that are present, with the weights of the chosen engine. A range such as `10-15` counts as its middle. A missing or ranged attribute marks the score approximate. Without any of the role's attributes there is no attribute score. The score is never below 0: an attribute with a weight below zero (`TRO` for goalkeepers) takes away from the others, down to 0.
 
-Examples: weights `Acc` 1, `Pac` 1, `Str` 0.5 with `Acc` 10, `Str` 20 and no `Pac` give `(10 + 10) / 1.5 = 13.33`. With none of them there is no score.
+Examples: weights `Acc` 1, `Pac` 1, `Str` 0.5 with `Acc` 10, `Str` 20 and no `Pac` give `(10 + 10) / 1.5 = 13.33`. With none of them there is no score. With `Han` 0.009 and `TRO` -0.004, a goalkeeper with only `TRO` 15 scores 0; with both at 13 the score is 5.
 
 ## 6. Total score
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { ensureRoleDistributions } from './roleDistributions';
+import { ensureRoleDistributions, type FilterDistribution } from './roleDistributions';
+
+import type { StatDistribution } from './computeStatScore';
 
 function cleanValue(value: unknown) {
   if (value === null || value === undefined || value === '' || value === '-') {
@@ -21,8 +23,8 @@ function strikerShots(rate: number, shots: number) {
 
 describe('ensureRoleDistributions', () => {
   it('builds and caches stat and filter distributions for a role', () => {
-    const statDistributionCache = new Map();
-    const filterDistributionCache = new Map();
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
+    const filterDistributionCache = new Map<string, Record<string, FilterDistribution>>();
     const mergedData = [
       {
         Position: 'STC',
@@ -59,11 +61,11 @@ describe('ensureRoleDistributions', () => {
 
     expect(result.statDist['NP-xG/90']).toEqual(
       expect.objectContaining({
-        iqr: expect.any(Number),
-        median: expect.any(Number)
+        iqr: expect.any(Number) as unknown,
+        median: expect.any(Number) as unknown
       })
     );
-    expect(result.filterDist['Shot/90']).toEqual({
+    expect(result.filterDist?.['Shot/90']).toEqual({
       max: 1.6,
       min: 1.2,
       values: [1.2, 1.6]
@@ -95,7 +97,7 @@ describe('ensureRoleDistributions', () => {
   it('leaves players below the minutes threshold out of the distributions', () => {
     const result = ensureRoleDistributions({
       cleanValue,
-      filterDistributionCache: new Map(),
+      filterDistributionCache: new Map<string, Record<string, FilterDistribution>>(),
       keyStats: ['Shot/90'],
       mergedData: [
         { Position: 'STC', Mins: 900, 'Shot/90': 1 },
@@ -112,10 +114,10 @@ describe('ensureRoleDistributions', () => {
   });
 
   it('leaves a rate without attempts out of the distributions, as scoring does', () => {
-    const statDistributionCache = new Map<string, unknown>();
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
     const result = ensureRoleDistributions({
       cleanValue,
-      filterDistributionCache: new Map(),
+      filterDistributionCache: new Map<string, Record<string, FilterDistribution>>(),
       keyStats: ['ShT %'],
       mergedData: [
         strikerShots(0, 0),

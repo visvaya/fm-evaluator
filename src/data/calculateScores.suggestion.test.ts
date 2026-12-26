@@ -46,10 +46,10 @@ describe('calculateScoresData suggestions', () => {
       statDistributionCache: new Map()
     });
 
-    const advised = calculatedScores.filter(({ suggestion }: { suggestion: string }) =>
-      ['Kup', 'Scoutuj'].includes(suggestion)
+    const advised = calculatedScores.filter(({ suggestion }) =>
+      ['Kup', 'Scoutuj'].includes(suggestion ?? '')
     );
-    expect(advised.map(({ name }: { name: string }) => name)).toContain('best');
+    expect(advised.map(({ name }) => name)).toContain('best');
     expect(consoleWarn).toHaveBeenCalledWith(
       expect.stringContaining('No minimum minutes threshold set.')
     );

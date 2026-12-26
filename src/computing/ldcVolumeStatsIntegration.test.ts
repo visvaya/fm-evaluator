@@ -2,17 +2,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ldcSettings } from '../config/ldcConfig';
+import { createCleanValue } from '../data/cleanValue';
 import { deriveProcessorStats } from '../data/deriveStats';
 
 import { applyLDCToStats, computeLDC, restoreOriginalStats } from './ldc';
 
-function cleanValue(value: unknown) {
-  if (value === null || value === undefined || value === '' || value === '-') {
-    return null;
-  }
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? value : parsed;
-}
+import type { PlayerRow } from '../data/playerRow';
+
+const cleanValue = createCleanValue(new Map());
 
 describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
   beforeEach(() => {
@@ -45,7 +42,7 @@ describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
   });
 
   it('adjusts the Shot/90 alias exactly like Shots/90 through the real restore-derive-apply pipeline', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Club: 'Test FC',
       Division: 'Weak League',
       Mins: '900',

@@ -978,23 +978,6 @@
       "count": 1
     }
   },
-  "src/data/bestRoleSelection.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    },
-    "typescript/no-unsafe-return": {
-      "count": 3
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 5
-    }
-  },
   "src/data/calculateMarketEfficiency.test.ts": {
     "typescript/no-explicit-any": {
       "count": 1
@@ -1010,18 +993,6 @@
     "max-params": {
       "count": 1
     },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 5
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "unicorn/no-array-sort": {
       "count": 1
     }
@@ -1032,32 +1003,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 4
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
-    "typescript/no-unsafe-call": {
-      "count": 4
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 22
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "src/data/calculateScores.test.ts": {
-    "typescript/no-unsafe-member-access": {
-      "count": 5
     }
   },
   "src/data/calculateScores.ts": {
@@ -1065,37 +1010,6 @@
       "count": 1
     },
     "language/no-polish-text": {
-      "count": 4
-    },
-    "typescript/no-explicit-any": {
-      "count": 13
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 8
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 17
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 56
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 3
-    }
-  },
-  "src/data/calculateScoresForAllRoles.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    }
-  },
-  "src/data/calculateScoresForAllRoles.ts": {
-    "typescript/no-explicit-any": {
-      "count": 5
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 4
     }
   },
@@ -1112,17 +1026,6 @@
   "src/data/computeAttributeScore.ts": {
     "typescript/no-base-to-string": {
       "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "src/data/computeStatScore.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
     }
   },
   "src/data/computeStatScore.ts": {
@@ -1130,12 +1033,6 @@
       "count": 1
     },
     "typescript/no-base-to-string": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 1
     }
   },
@@ -1152,7 +1049,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 4
+      "count": 2
     },
     "no-console": {
       "count": 1
@@ -1167,13 +1064,13 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 20
-    },
-    "typescript/no-unsafe-argument": {
       "count": 9
     },
+    "typescript/no-unsafe-argument": {
+      "count": 3
+    },
     "typescript/no-unsafe-assignment": {
-      "count": 24
+      "count": 18
     },
     "typescript/no-unsafe-call": {
       "count": 2
@@ -1188,35 +1085,12 @@
       "count": 2
     }
   },
-  "src/data/deriveStats.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
-    }
-  },
   "src/data/deriveStats.ts": {
     "complexity": {
       "count": 1
     },
     "max-depth": {
       "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 97
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 7
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
     }
   },
   "src/data/deriveStatsAttacking.ts": {
@@ -1225,62 +1099,10 @@
     },
     "max-depth": {
       "count": 3
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 7
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 41
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "src/data/deriveStatsGoalkeeping.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 8
-    }
-  },
-  "src/data/deriveStatsPAdj.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
     }
   },
   "src/data/deriveStatsTail.ts": {
     "complexity": {
-      "count": 1
-    },
-    "oxc/const-comparisons": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 65
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
       "count": 1
     }
   },
@@ -1339,10 +1161,10 @@
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -1379,32 +1201,12 @@
       "count": 1
     }
   },
-  "src/data/mergeData.test.ts": {
-    "typescript/no-unsafe-member-access": {
-      "count": 4
-    }
-  },
   "src/data/mergeData.ts": {
     "complexity": {
       "count": 1
     },
     "language/no-polish-text": {
       "count": 4
-    },
-    "typescript/no-explicit-any": {
-      "count": 14
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 11
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 15
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 43
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/data/parseHTMLWithNewSystem.keys.test.ts": {
@@ -1447,7 +1249,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 26
+      "count": 23
     },
     "typescript/no-unsafe-assignment": {
       "count": 27
@@ -1492,51 +1294,9 @@
       "count": 3
     }
   },
-  "src/data/roleDistributions.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    }
-  },
-  "src/data/roleDistributions.ts": {
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 17
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 6
-    }
-  },
-  "src/data/scorePostProcessing.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "src/data/scorePostProcessing.ts": {
     "language/no-polish-text": {
       "count": 6
-    },
-    "typescript/no-explicit-any": {
-      "count": 17
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 8
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
     }
   },
   "src/export/deterministicExport.test.ts": {

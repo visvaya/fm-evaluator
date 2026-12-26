@@ -38,6 +38,8 @@ import { parseDate } from './parsers/dateParser';
 import { parseStatistic } from './parsers/statisticParser';
 import { parseWage, parseWageRange } from './parsers/wageParser';
 import { universalParser } from './universalParser';
+
+import type { PlayerRow } from '../data/playerRow';
 configureGlobal({ numRuns: 100, seed: 20_260_101 });
 
 interface Separators {
@@ -332,7 +334,7 @@ describe('invisible characters', () => {
 const shuffled = <T>(items: T[]) =>
   shuffledSubarray(items, { maxLength: items.length, minLength: items.length });
 
-interface Row extends Record<string, unknown> {
+interface Row extends PlayerRow {
   Gls: number;
   Mins: number;
   UID: string;
