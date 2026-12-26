@@ -1,12 +1,15 @@
 import type { useUiText } from '@/hooks/useUiText';
 
+/** Reads a text of the catalogs, as `useUiText` returns it. */
+export type TranslateText = ReturnType<typeof useUiText>;
+
 /**
  * A sentence with a number in it. The catalogs hold one key per plural form: `_one`, `_few` and
  * `_many` (English words "few" like "many"). `plural_locale` names the rules of the catalog in use,
  * so English fallback text is never counted by the Polish rules.
  */
 export function translateCount(
-  t: ReturnType<typeof useUiText>,
+  t: TranslateText,
   key: string,
   count: number,
   params: Readonly<Record<string, number | string>> = {}

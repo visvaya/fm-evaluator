@@ -1,5 +1,5 @@
 {
-  "total": 601,
+  "total": 600,
   "byCode": {
     "TS18046": 1,
     "TS18047": 41,
@@ -7,7 +7,7 @@
     "TS18049": 6,
     "TS2322": 30,
     "TS2339": 3,
-    "TS2345": 49,
+    "TS2345": 48,
     "TS2375": 9,
     "TS2379": 4,
     "TS2412": 1,
@@ -85,7 +85,7 @@
     "src/features/ldc/ldcRepairs.ts": 13,
     "src/features/ldc/ldcTableModel.ts": 1,
     "src/features/ldc/missingLeaguesModel.test.ts": 10,
-    "src/features/ldc/missingLeaguesModel.ts": 3,
+    "src/features/ldc/missingLeaguesModel.ts": 2,
     "src/features/ldc/useLdcStore.test.ts": 1,
     "src/features/ldc/useLdcStore.ts": 5,
     "src/features/legacyRuntime/inlineOnclickBridges.ts": 7,

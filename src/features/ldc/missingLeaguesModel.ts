@@ -3,7 +3,7 @@
 import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { COUNTRY_CODE_MAP } from '@/config/constants';
-import { translateCount } from '@/utils/translateCount';
+import { translateCount, type TranslateText } from '@/utils/translateCount';
 
 import type { LeagueMappings } from '@/config/ldcConfig';
 
@@ -473,11 +473,10 @@ export function buildMissingLeagueRecheckSummary(
 }
 
 export function describeMissingLeagueRecheck(
-  t: (key: string, category?: 'ui', params?: Record<string, number | string>) => string,
+  t: TranslateText,
   { added, after, before, removed }: MissingLeagueRecheckSummary
 ): string {
-  const isSameList = added.length === 0 && removed.length === 0;
-  if (before === after && isSameList) {
+  if (before === after && added.length === 0 && removed.length === 0) {
     return translateCount(t, 'ldc_recheck_unchanged', after);
   }
 
@@ -497,8 +496,6 @@ export function describeMissingLeagueRecheck(
     return t('ldc_recheck_more', 'ui', { after, before, details });
   }
 
-  const details = isSameList
-    ? ''
-    : t('ldc_recheck_counts', 'ui', { added: added.length, removed: removed.length });
+  const details = t('ldc_recheck_counts', 'ui', { added: added.length, removed: removed.length });
   return t('ldc_recheck_changed', 'ui', { count: after, details });
 }
