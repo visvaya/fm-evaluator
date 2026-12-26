@@ -6,6 +6,7 @@ settings:
 
 overrides:
   eslint:peer: '-'
+  recheck-jar:optional: '-'
   minimatch@<11.0.1: ^11.0.1
   eslint-plugin-sonarjs>typescript: npm:@typescript/typescript6@^6.0.2
   ts-api-utils>typescript:peer: '-'
@@ -3404,9 +3405,6 @@ packages:
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
-
-ignoredOptionalDependencies:
-  - recheck-jar
 
 snapshots:
 
