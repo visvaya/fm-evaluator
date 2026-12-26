@@ -2,17 +2,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ldcSettings } from '../config/ldcConfig';
+import { createCleanValue } from '../data/cleanValue';
 import { deriveProcessorStats } from '../data/deriveStats';
 
 import { applyLDCToStats, computeLDC, restoreOriginalStats } from './ldc';
 
-function cleanValue(value: unknown) {
-  if (value === null || value === undefined || value === '' || value === '-') {
-    return null;
-  }
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? value : parsed;
-}
+const cleanValue = createCleanValue(new Map());
 
 describe('LDC volume-stat allowlist against the real scoring pipeline', () => {
   beforeEach(() => {

@@ -1358,15 +1358,6 @@
     },
     "max-depth": {
       "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 6
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 4
     }
   },
   "src/data/deriveStatsAttacking.ts": {
@@ -1375,62 +1366,10 @@
     },
     "max-depth": {
       "count": 3
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 7
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 41
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "src/data/deriveStatsGoalkeeping.ts": {
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 8
-    }
-  },
-  "src/data/deriveStatsPAdj.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
     }
   },
   "src/data/deriveStatsTail.ts": {
     "complexity": {
-      "count": 1
-    },
-    "oxc/const-comparisons": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 48
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
       "count": 1
     }
   },

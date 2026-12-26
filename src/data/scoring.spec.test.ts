@@ -11,6 +11,8 @@ import {
   resolveTotalScore
 } from './scorePostProcessing';
 
+import type { PlayerRow } from './playerRow';
+
 /** The worked examples of docs/domain/scoring.md, computed by hand from the rules there. */
 
 const cleanValue = createCleanValue(new Map());
@@ -36,7 +38,7 @@ function scoreStats(
 
 const poolOf = (key: string, values: number[]) => values.map((value) => ({ [key]: value }));
 
-const derive = (player: Record<string, unknown>) =>
+const derive = (player: PlayerRow) =>
   deriveProcessorStats({
     cleanValue,
     defaultPossession: 50,
@@ -144,14 +146,14 @@ describe('several statistics', () => {
   });
 });
 
-const shooter = (shots: number): Record<string, unknown> => ({
+const shooter = (shots: number): PlayerRow => ({
   Mins: 900,
   statistic_goals: 0,
   statistic_shots: shots,
   statistic_shots_outside_box_per_90: shots / 10
 });
 
-const shtsIn = (player: Record<string, unknown>) =>
+const shtsIn = (player: PlayerRow) =>
   buildFilterResults({ cleanValue, filters: { 'Shts In %': 30 }, player: { ...player, uid: '1' } })
     .filterResults[0];
 
@@ -177,7 +179,7 @@ describe('gaps and zeros', () => {
   });
 
   it('needs 10 headers and 10 tackles for a duel win rate', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 900,
       Hdrs: 5,
       'Hdrs A': 9,
@@ -199,7 +201,7 @@ describe('gaps and zeros', () => {
 describe('counts rebuilt from rounded rates', () => {
   it('rounds shots from outside the box to whole shots', () => {
     // 4 shots in 1234 minutes are 0.29 per 90, which rebuilds to 3.98.
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 1234,
       statistic_goals: 0,
       statistic_shots: 4,
@@ -214,7 +216,7 @@ describe('counts rebuilt from rounded rates', () => {
 
   it('rounds tackle attempts rebuilt from a success rate', () => {
     // 20 of 30 is 67%, which rebuilds to 29.85 attempts.
-    const player: Record<string, unknown> = { Mins: 1234, 'Tck C': 20, 'Tck R': 67 };
+    const player: PlayerRow = { Mins: 1234, 'Tck C': 20, 'Tck R': 67 };
 
     derive(player);
 
@@ -222,7 +224,7 @@ describe('counts rebuilt from rounded rates', () => {
   });
 
   it('rebuilds no attempts from a rate of zero', () => {
-    const player: Record<string, unknown> = { Mins: 1234, 'Tck C': 0, 'Tck R': 0 };
+    const player: PlayerRow = { Mins: 1234, 'Tck C': 0, 'Tck R': 0 };
 
     derive(player);
 
@@ -230,7 +232,7 @@ describe('counts rebuilt from rounded rates', () => {
   });
 
   it('rounds a rebuilt count in the minutes of the files that carry the total', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 1100,
       statMinutes: { statistic_shots: 1000 },
       statistic_shots: 4,
@@ -246,7 +248,7 @@ describe('counts rebuilt from rounded rates', () => {
 describe('combined files', () => {
   it('sums a total as imported and divides each input by its own minutes', () => {
     // 8 xG over 1800 minutes, 2 xA from the file that has 900 of them.
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 1800,
       statMinutes: { xA: 900 },
       xA: 2,

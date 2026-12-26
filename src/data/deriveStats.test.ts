@@ -3,22 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../config/settingsModel';
 import { useSettingsStore } from '../store/useSettingsStore';
 
+import { createCleanValue } from './cleanValue';
 import { deriveProcessorStats } from './deriveStats';
 
-function cleanValue(value: unknown) {
-  if (value === null || value === undefined || value === '' || value === '-') {
-    return null;
-  }
+import type { PlayerRow } from './playerRow';
 
-  if (typeof value === 'number') {
-    return value;
-  }
+const cleanValue = createCleanValue(new Map());
 
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? value : parsed;
-}
-
-function derive(player: Record<string, unknown>) {
+function derive(player: PlayerRow) {
   deriveProcessorStats({
     cleanValue,
     defaultPossession: 50,
@@ -97,7 +89,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('computes Save Efficiency from the save types, not from the save percentage', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: '90',
       Conc: '1',
       Svh: '1',
@@ -121,7 +113,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('recomputes its own fields when the penalty xG factor changes', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: '90',
       xG: '1.50',
       Pens: '1',
@@ -142,7 +134,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('keeps imported values of derivable fields', () => {
-    const player: Record<string, unknown> = { Mins: '90', xG: '1.50', 'NP-xG/90': '0.11' };
+    const player: PlayerRow = { Mins: '90', xG: '1.50', 'NP-xG/90': '0.11' };
     derive(player);
     derive(player);
 
@@ -150,7 +142,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('adjusts derived per-90 values for possession on the first run', () => {
-    const player: Record<string, unknown> = { Mins: '180', 'Pres A': '20' };
+    const player: PlayerRow = { Mins: '180', 'Pres A': '20' };
 
     derive(player);
 
@@ -158,7 +150,7 @@ describe('deriveProcessorStats', () => {
   });
 
   it('leaves the duel win rate empty below the minimum attempts', () => {
-    const player: Record<string, unknown> = { Mins: '180', 'Hdrs A': '3', 'Tck A': '4' };
+    const player: PlayerRow = { Mins: '180', 'Hdrs A': '3', 'Tck A': '4' };
 
     derive(player);
 
@@ -168,7 +160,7 @@ describe('deriveProcessorStats', () => {
 
 describe('deriveProcessorStats shooting rates of a player without a goal', () => {
   it('reads real zeros from the imported totals', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: '900',
       statistic_goals: 0,
       statistic_shots: 8,
@@ -182,7 +174,7 @@ describe('deriveProcessorStats shooting rates of a player without a goal', () =>
   });
 
   it('reads a real zero in the box without a column of goals from outside', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Gls: '0',
       Mins: '900',
       Shots: '8',
@@ -195,7 +187,7 @@ describe('deriveProcessorStats shooting rates of a player without a goal', () =>
   });
 
   it('leaves the rates empty without a shot', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: '900',
       statistic_goals: 0,
       statistic_shots: 0,
@@ -211,7 +203,7 @@ describe('deriveProcessorStats shooting rates of a player without a goal', () =>
 
 describe('deriveProcessorStats on a merged player', () => {
   it('divides a total by the minutes of the files that carry it', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: '1800',
       statistic_passes_attempted: 900,
       statMinutes: { statistic_passes_attempted: 900 }
@@ -230,7 +222,7 @@ describe('deriveProcessorStats on a merged player', () => {
 
 describe('deriveProcessorStats input names and totals', () => {
   it('reads the columns under the names imported rows carry', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Ast: 5,
       Clear: 20,
       'Goals Outside Box': 1,
@@ -252,7 +244,7 @@ describe('deriveProcessorStats input names and totals', () => {
   });
 
   it('keeps totals from the files that carry their inputs', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Ast: 5,
       Gls: 4,
       Hdrs: 30,
@@ -273,7 +265,7 @@ describe('deriveProcessorStats input names and totals', () => {
   });
 
   it('leaves a total without any input empty', () => {
-    const player: Record<string, unknown> = { Mins: 900 };
+    const player: PlayerRow = { Mins: 900 };
 
     derive(player);
 
@@ -306,7 +298,7 @@ describe('deriveProcessorStats input names and totals', () => {
     // 1 tackle won at 30% is 3 attempts in the file, 3.3 over all minutes.
     ['tackle attempts', { 'Tck C': 1, 'Tck R': '30' }, 'Tck C', { 'Tck A/90': '0.27' }]
   ])('rounds %s in the minutes of the files that carry the total', (_, row, total, expected) => {
-    const player: Record<string, unknown> = { ...row, Mins: 1100, statMinutes: { [total]: 1000 } };
+    const player: PlayerRow = { ...row, Mins: 1100, statMinutes: { [total]: 1000 } };
 
     derive(player);
 
@@ -314,7 +306,7 @@ describe('deriveProcessorStats input names and totals', () => {
   });
 
   it('rounds penalty attempts in the minutes of the files that carry the penalties', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 1100,
       'Pen R': '30',
       'Pens S': 1,
@@ -342,7 +334,7 @@ describe('deriveProcessorStats input names and totals', () => {
     ['Key Tackles %', { 'Tck A': 20 }],
     ['Clean Sheet Ratio', {}]
   ])('leaves %s empty for an export without its column', (name, inputs) => {
-    const player: Record<string, unknown> = { ...inputs, Mins: 900 };
+    const player: PlayerRow = { ...inputs, Mins: 900 };
 
     derive(player);
 
@@ -350,7 +342,7 @@ describe('deriveProcessorStats input names and totals', () => {
   });
 
   it('counts a "-" cell of a column the export has as zero', () => {
-    const player: Record<string, unknown> = { Mins: 900, Off: '-', Yel: '-' };
+    const player: PlayerRow = { Mins: 900, Off: '-', Yel: '-' };
 
     derive(player);
 
@@ -361,7 +353,7 @@ describe('deriveProcessorStats input names and totals', () => {
     ['Possession Won/90', 'Possession Lost/90'],
     ['Poss Won', 'Poss Lost']
   ])('reads the possession share from the columns %s and %s', (won, lost) => {
-    const player: Record<string, unknown> = { Mins: 900, [lost]: 4, [won]: 6 };
+    const player: PlayerRow = { Mins: 900, [lost]: 4, [won]: 6 };
 
     derive(player);
 
@@ -369,7 +361,7 @@ describe('deriveProcessorStats input names and totals', () => {
   });
 
   it('reads text that is not a number as a missing value', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       'Hdrs L/90': 'n.a.',
       Mins: 900,
       statistic_assists: 'n.a.',

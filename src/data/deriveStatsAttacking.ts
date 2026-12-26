@@ -1,16 +1,7 @@
 /* eslint-disable sonarjs/cognitive-complexity, sonarjs/max-lines-per-function */
 import { useSettingsStore } from '../store/useSettingsStore';
-export interface AttackingDerivationArgs {
-  factor90: number;
-  getN: (key: string) => any;
-  getV: (key: string) => any;
-  hasValue: (key: string) => boolean;
-  isRawEmpty: (key: string) => boolean;
-  mins: number;
-  player: Record<string, any>;
-  /** Rounds a rebuilt count in the minutes of the files that carry its total. */
-  wholeCount: (estimate: number, total: string) => number;
-}
+
+import type { Derivation } from './playerRow';
 export function applyAttackingDerivations({
   factor90,
   getN,
@@ -19,29 +10,22 @@ export function applyAttackingDerivations({
   isRawEmpty,
   mins,
   player,
+  setPer90,
+  setShare,
   wholeCount
-}: AttackingDerivationArgs) {
+}: Derivation) {
   // 16. Cr C % (Crosses Completed / Attempted)
   if (!hasValue('Cr C %')) {
     // First check if pre-calculated value exists in file (Cr C/A)
-    let crCPercent = getV('Cr C/A');
-    if (crCPercent !== null) {
-      // Convert to percentage if needed (might already be percentage)
-      if (crCPercent <= 1) crCPercent = crCPercent * 100;
-      if (crCPercent >= 0 && crCPercent <= 100) {
-        player['Cr C %'] = crCPercent.toFixed(2);
-      }
-    } else if (getV('Cr C') !== null && getV('Cr A') !== null) {
-      // Calculate from Cr C and Cr A
-      const crC = getV('Cr C');
-      const crA = getV('Cr A');
+    const crCPercent = getV('Cr C/A');
+    if (crCPercent === null) {
       // Logical guard: Cr C <= Cr A
-      if (crA > 0 && crC !== null && crC <= crA) {
-        const percentage = (crC / crA) * 100;
-        // Validation: the percentage must be within 0-100%
-        if (percentage >= 0 && percentage <= 100) {
-          player['Cr C %'] = percentage.toFixed(2);
-        }
+      setShare('Cr C %', getV('Cr C'), getV('Cr A'));
+    } else {
+      // Convert to percentage if needed (might already be percentage)
+      const percentage = crCPercent <= 1 ? crCPercent * 100 : crCPercent;
+      if (percentage >= 0 && percentage <= 100) {
+        player['Cr C %'] = percentage.toFixed(2);
       }
     }
   }
@@ -129,13 +113,10 @@ export function applyAttackingDerivations({
 
     // If Gls Out is missing, check for Goals Outside Box/90
     if (goalsOutside === null) {
-      let goalsOutside90 = getV('Goals Outside Box/90');
-      if (goalsOutside90 === null) goalsOutside90 = getV('Gls Out/90');
+      const goalsOutside90 = getV('Goals Outside Box/90') ?? getV('Gls Out/90');
       if (goalsOutside90 !== null && mins > 0) {
-        // STEP 1: Rebuild the number of goals from outside the box from the "per 90" value
-        const rawGoalsOutside = (goalsOutside90 * mins) / 90;
-        // STEP 2: Round to an integer, because goals are discrete
-        goalsOutside = wholeCount(rawGoalsOutside, 'Gls');
+        // Rebuild the number of goals from the "per 90" value; goals are discrete
+        goalsOutside = wholeCount((goalsOutside90 * mins) / 90, 'Gls');
       }
     }
 
@@ -165,13 +146,10 @@ export function applyAttackingDerivations({
 
     // If Gls Out is missing, check for Goals Outside Box/90
     if (goalsOutside === null) {
-      let goalsOutside90 = getV('Goals Outside Box/90');
-      if (goalsOutside90 === null) goalsOutside90 = getV('Gls Out/90');
+      const goalsOutside90 = getV('Goals Outside Box/90') ?? getV('Gls Out/90');
       if (goalsOutside90 !== null && mins > 0) {
-        // STEP 1: Rebuild the number of goals from outside the box from the "per 90" value
-        const rawGoalsOutside = (goalsOutside90 * mins) / 90;
-        // STEP 2: Round to an integer, because goals are discrete
-        goalsOutside = wholeCount(rawGoalsOutside, 'Gls');
+        // Rebuild the number of goals from the "per 90" value; goals are discrete
+        goalsOutside = wholeCount((goalsOutside90 * mins) / 90, 'Gls');
       }
     }
 
@@ -183,8 +161,7 @@ export function applyAttackingDerivations({
       // Validation: goalsInside cannot be negative
       if (goalsInside >= 0) {
         // 2. Compute the number of shots from outside the box (convert /90 to an integer)
-        let shotsOutside90 = getV('Shots Outside Box/90');
-        if (shotsOutside90 === null) shotsOutside90 = getV('Shts Out/90');
+        const shotsOutside90 = getV('Shots Outside Box/90') ?? getV('Shts Out/90');
         const shotsTotal = getV('Shots');
 
         if (shotsOutside90 !== null && mins > 0 && shotsTotal !== null && shotsTotal > 0) {
@@ -220,24 +197,12 @@ export function applyAttackingDerivations({
     }
   }
 
-  // ShT % (Shots on Target / Shots)
-  if (!hasValue('ShT %') && getV('ShT') !== null && getV('Shots') !== null) {
-    const shots = getV('Shots');
-    const shT = getV('ShT');
-    // Logical guard: ShT <= Shots
-    if (shots > 0 && shT !== null && shT <= shots) {
-      const percentage = (shT / shots) * 100;
-      // Validation: the percentage must be within 0-100%
-      if (percentage >= 0 && percentage <= 100) {
-        player['ShT %'] = percentage.toFixed(2);
-      }
-    }
-  }
+  // ShT % (Shots on Target / Shots); logical guard: ShT <= Shots
+  setShare('ShT %', getV('ShT'), getV('Shots'));
 
   // Shts In % ((Shots - shotsOutside) / Shots) * 100
   if (!hasValue('Shts In %')) {
-    let shotsOutside90 = getV('Shots Outside Box/90');
-    if (shotsOutside90 === null) shotsOutside90 = getV('Shts Out/90');
+    const shotsOutside90 = getV('Shots Outside Box/90') ?? getV('Shts Out/90');
     const shotsTotal = getV('Shots');
     if (shotsOutside90 !== null && mins > 0 && shotsTotal !== null && shotsTotal > 0) {
       // STEP 1: Rebuild from the per-90 value
@@ -262,19 +227,8 @@ export function applyAttackingDerivations({
     }
   }
 
-  // Shts Out % (Shts Out / Shots)
-  if (!hasValue('Shts Out %') && getV('Shts Out') !== null && getV('Shots') !== null) {
-    const shots = getV('Shots');
-    const shtsOut = getV('Shts Out');
-    // Logical guard: Shts Out <= Shots
-    if (shots > 0 && shtsOut !== null && shtsOut <= shots) {
-      const percentage = (shtsOut / shots) * 100;
-      // Validation: the percentage must be within 0-100%
-      if (percentage >= 0 && percentage <= 100) {
-        player['Shts Out %'] = percentage.toFixed(2);
-      }
-    }
-  }
+  // Shts Out % (Shts Out / Shots); logical guard: Shts Out <= Shots
+  setShare('Shts Out %', getV('Shts Out'), getV('Shots'));
 
   // Additional stats needed for STATS_CONFIG
   // xGP/90 (Expected Goals Prevented per 90) - for GK
@@ -306,65 +260,26 @@ export function applyAttackingDerivations({
   // Aer A/90 (Aerial Challenges Attempted/90)
   // Note: the source data has no 'Aer A', only 'Aer A/90' (which in practice is Hdrs A/90)
   // Computed from Hdrs A, the same way as Hdrs A/90
-  if (!hasValue('Aer A/90') && getV('Hdrs A') !== null) {
-    player['Aer A/90'] = (getN('Hdrs A') * factor90).toFixed(2);
-  }
+  setPer90('Aer A/90', getV('Hdrs A'));
 
   // Pas A/90 (Passes Attempted/90)
-  if (!hasValue('Pas A/90')) {
-    if (getV('Pas A') !== null) {
-      player['Pas A/90'] = (getV('Pas A') * factor90).toFixed(2);
-    } else if (getV('Ps A') !== null) {
-      player['Pas A/90'] = (getV('Ps A') * factor90).toFixed(2);
-    }
-  }
+  setPer90('Pas A/90', getV('Pas A') ?? getV('Ps A'));
 
   // xA/90
-  if (!hasValue('xA/90') && getV('xA') !== null) {
-    player['xA/90'] = (getV('xA') * factor90).toFixed(2);
-  }
+  setPer90('xA/90', getV('xA'));
 
   // OP-KP/90 (Open Play Key Passes/90)
-  if (!hasValue('OP-KP/90') && getV('OP-KP') !== null) {
-    player['OP-KP/90'] = (getV('OP-KP') * factor90).toFixed(2);
-  }
+  setPer90('OP-KP/90', getV('OP-KP'));
 
   // OP-Crs A/90 (Open Play Crosses Attempted/90)
-  if (!hasValue('OP-Crs A/90') && getV('OP-Crs A') !== null) {
-    player['OP-Crs A/90'] = (getV('OP-Crs A') * factor90).toFixed(2);
-  }
+  setPer90('OP-Crs A/90', getV('OP-Crs A'));
 
-  // Pas % (Pass Completion %)
-  if (!hasValue('Pas %')) {
-    const pasC = getV('Ps C');
-    let pasA = getV('Pas A');
-    if (pasA === null) pasA = getV('Ps A');
-    // Logical guard: Pas C <= Pas A
-    if (pasC !== null && pasA !== null && pasA > 0 && pasC <= pasA) {
-      const percentage = (pasC / pasA) * 100;
-      // Validation: the percentage must be within 0-100%
-      if (percentage >= 0 && percentage <= 100) {
-        player['Pas %'] = percentage.toFixed(2);
-      }
-    }
-  }
+  // Pas % (Pass Completion %); logical guard: Pas C <= Pas A
+  setShare('Pas %', getV('Ps C'), getV('Pas A') ?? getV('Ps A'));
 
-  // Hdr % (Headers Won %)
-  if (!hasValue('Hdr %') && getV('Hdrs') !== null && getV('Hdrs A') !== null) {
-    const hdrs = getV('Hdrs'); // Hdrs = Headers Won
-    const hdrsA = getV('Hdrs A');
-    // Logical guard: Hdrs <= Hdrs A
-    if (hdrsA > 0 && hdrs !== null && hdrs <= hdrsA) {
-      const percentage = (hdrs / hdrsA) * 100;
-      // Validation: the percentage must be within 0-100%
-      if (percentage >= 0 && percentage <= 100) {
-        player['Hdr %'] = percentage.toFixed(2);
-      }
-    }
-  }
+  // Hdr % (Headers Won %); Hdrs = Headers Won, logical guard: Hdrs <= Hdrs A
+  setShare('Hdr %', getV('Hdrs'), getV('Hdrs A'));
 
   // Pres A/90 (Pressures Attempted/90)
-  if (!hasValue('Pres A/90') && getV('Pres A') !== null) {
-    player['Pres A/90'] = (getV('Pres A') * factor90).toFixed(2);
-  }
+  setPer90('Pres A/90', getV('Pres A'));
 }

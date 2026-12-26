@@ -1,10 +1,13 @@
 /* eslint-disable sonarjs/no-nested-conditional */
 import { useSettingsStore } from '../store/useSettingsStore';
+
+import type { PlayerRow } from './playerRow';
+
 export interface PAdjDerivationArgs {
   defaultPossession: number;
   getTeamPossession: (clubName: unknown) => number | null;
   hasValue: (key: string) => boolean;
-  player: Record<string, any>;
+  player: PlayerRow;
 }
 export function applyPAdjDerivations({
   defaultPossession,
@@ -16,7 +19,7 @@ export function applyPAdjDerivations({
   // Possession-adjusted defensive stats (as in FM Data Lab)
   // PAdj_Stat = Stat_90 * 50 / (100 - AvgPossession)
   // where AvgPossession is the team's average possession in %.
-  const rawClubName = player.Club || player.club || player.club || '';
+  const rawClubName = player.Club || player.club || '';
   const possessionFromMap = getTeamPossession(rawClubName);
   // Fallback: store defaultPossession -> defaultPossession param -> 50
   const storedDefaultPossession = useSettingsStore.getState().settings.defaultPossession;
@@ -51,7 +54,9 @@ export function applyPAdjDerivations({
   padjTargets.forEach((stat) => {
     // Do not overwrite a value that already exists (e.g. from the file)
     if (hasValue(stat.dest)) return;
-    const rawVal = parseFloat(player[stat.src]);
+    const cell = player[stat.src];
+    const rawVal =
+      typeof cell === 'string' || typeof cell === 'number' ? parseFloat(`${cell}`) : NaN;
     player[stat.dest] = isNaN(rawVal) ? null : (rawVal * padjFactor).toFixed(2);
   });
 

@@ -1,11 +1,5 @@
-export interface GoalkeepingDerivationArgs {
-  factor90: number;
-  getN: (key: string) => any;
-  getV: (key: string) => any;
-  hasValue: (key: string) => boolean;
-  mins: number;
-  player: Record<string, any>;
-}
+import type { Derivation } from './playerRow';
+
 export function applyGoalkeepingDerivations({
   factor90,
   getN,
@@ -13,7 +7,7 @@ export function applyGoalkeepingDerivations({
   hasValue,
   mins,
   player
-}: GoalkeepingDerivationArgs) {
+}: Derivation) {
   // --- GOALKEEPING STATS RECONSTRUCTION ---
   // Instead of fixing broken values from the file, rebuild them entirely from the raw data
 
