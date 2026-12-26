@@ -22,7 +22,7 @@ function load(name: string, html = HTML): Promise<unknown> {
 function stubModal(globalName: 'FormatVerificationModal' | 'HeaderMappingModal') {
   const { promise: answer, resolve } = Promise.withResolvers<unknown>();
   const { promise: shown, resolve: markShown } = Promise.withResolvers<void>();
-  const show = vi.fn(() => {
+  const show = vi.fn((..._asked: unknown[]) => {
     markShown();
     return answer;
   });
@@ -50,6 +50,23 @@ function loadedWith(name: string, value: number) {
       parsedData: [expect.objectContaining({ basic_transfer_value: value })]
     })
   ]) as unknown;
+}
+
+function table(...headers: string[]) {
+  const head = `<th>${headers.join('</th><th>')}</th>`;
+  const cells = headers.map(() => '<td>1</td>').join('');
+  return `<table><tr>${head}</tr><tr>${cells}</tr></table>`;
+}
+
+// A mapping with one unsure choice and columns nobody knows, by default also a repeat of the
+// unsure one.
+function stubMapping(alsoUnknown = [{ header: 'Pac', index: 2 }]) {
+  const unsure = { autoMappedTo: 'attribute_pace', header: 'Pac', index: 2 };
+  vi.spyOn(processor.smartHeaderMapper, 'mapHeaders').mockReturnValue({
+    ambiguousHeaders: [unsure],
+    columnMap: { 0: 'basic_uid', 1: 'basic_name', 2: 'attribute_pace' },
+    unmappedHeaders: [...alsoUnknown, { header: 'Zzz', index: 3 }]
+  });
 }
 
 describe('parse dialogs', () => {
@@ -206,5 +223,124 @@ describe('parse dialogs', () => {
     await load('header.html', HTML.replace('Pace', 'Unknown column'));
 
     expect(processor.fileStack).toMatchObject([{ columnMap: { 0: 'basic_uid', 1: 'basic_name' } }]);
+  });
+
+  it('asks about the unsure columns first, then the unknown ones, each once', async () => {
+    stubMapping();
+    const modal = stubModal('HeaderMappingModal');
+    modal.resolve({});
+    await load('asked.html', table('UID', 'Name', 'Pac', 'Zzz'));
+
+    expect(modal.show).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ index: 2, isAmbiguous: true, isAutoMapped: true }),
+        expect.objectContaining({ index: 3, isAmbiguous: false, isAutoMapped: false })
+      ],
+      expect.anything(),
+      ['UID', 'Name', 'Pac', 'Zzz'],
+      expect.anything(),
+      expect.anything(),
+      'asked.html'
+    );
+  });
+
+  it('takes the columns the header dialog returns, and drops the skipped ones', async () => {
+    stubMapping();
+    const modal = stubModal('HeaderMappingModal');
+    modal.resolve({ 2: null, 3: 'attribute_passing', 9: 'attribute_agility' });
+    await load('answered.html', table('UID', 'Name', 'Pac', 'Zzz'));
+
+    expect(processor.fileStack[0]?.columnMap).toEqual({
+      0: 'basic_uid',
+      1: 'basic_name',
+      3: 'attribute_passing'
+    });
+  });
+
+  it('imports without the guessed columns when the header dialog is cancelled', async () => {
+    stubMapping([]);
+    stubModal('HeaderMappingModal').resolve(null);
+    await load('cancelled-mapping.html', table('UID', 'Name', 'Pac', 'Zzz'));
+
+    expect(processor.fileStack[0]?.columnMap).toEqual({ 0: 'basic_uid', 1: 'basic_name' });
+  });
+
+  it('refuses the file when a cancelled header dialog leaves no name column', async () => {
+    stubModal('HeaderMappingModal').resolve(null);
+    vi.stubGlobal('i18n', { t: (key: string) => key });
+
+    await expect(load('no-name.html', table('UID', 'Zzz'))).rejects.toThrow(
+      'import_mapping_cancelled'
+    );
+    expect(processor.fileStack).toEqual([]);
+  });
+
+  it('imports a file without the required columns and names them', async () => {
+    await expect(load('no-required.html', table('Pace'))).resolves.toMatchObject({
+      missingRequired: expect.arrayContaining(['UID', 'Name']) as unknown,
+      rowCount: 1
+    });
+  });
+
+  it('uses pre-mapped columns as they are and asks nothing', async () => {
+    const modal = stubModal('HeaderMappingModal');
+    const html = table('UID', 'Name', 'Zzz');
+    const columns = { 0: 'basic_uid', 1: 'basic_name', 2: 'attribute_pace' };
+    await processor.parseHTML(html, null, false, new File([html], 'mapped.html'), columns);
+
+    expect(modal.show).not.toHaveBeenCalled();
+    expect(processor.fileStack[0]?.columnMap).toEqual(columns);
+  });
+
+  it.each([
+    [0.89, 1.25],
+    [0.9, 1250]
+  ])(
+    'reads a later file at confidence %s with the saved separators or not',
+    async (sure, value) => {
+      const modal = stubModal('FormatVerificationModal');
+      const analyze = vi.spyOn(processor.formatInspector, 'analyze');
+      const detected = { decimalSeparator: '.', thousandSeparator: null };
+      analyze.mockReturnValueOnce({ ...detected, confidence: 0.5 });
+      analyze.mockReturnValueOnce({ ...detected, confidence: sure });
+      modal.resolve({ decimalSeparator: ',', thousandSeparator: null });
+      await load('one.html', money('900 \u20AC'));
+      await load('two.html', money('1,250 \u20AC'));
+
+      expect(modal.show).toHaveBeenCalledTimes(1);
+      expect(processor.fileStack).toEqual(loadedWith('two.html', value));
+    }
+  );
+
+  it.each([
+    { confidence: 0.79, asked: [false] },
+    { confidence: 0.8, asked: [true] },
+    { confidence: 0.89, asked: [true] },
+    { confidence: 0.9, asked: [] },
+    { confidence: 0.95, asked: [false], wageFrequencies: new Set(['weekly', 'yearly']) }
+  ])(
+    'asks about the format at confidence $confidence as $asked (optional or not)',
+    async ({ asked, confidence, wageFrequencies = new Set<string>() }) => {
+      const modal = stubModal('FormatVerificationModal');
+      modal.resolve(null);
+      vi.spyOn(processor.formatInspector, 'analyze').mockReturnValue({
+        confidence,
+        decimalSeparator: '.',
+        wageFrequencies
+      });
+      await load('format.html');
+
+      expect(modal.show.mock.calls.map((call: unknown[]) => call[4])).toEqual(asked);
+    }
+  );
+
+  it('applies the settings for all files that the session still holds', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.5);
+    sessionStorage.setItem('bulkFormatSettings', JSON.stringify({ decimalSeparator: ',' }));
+    await load('bulk.html', money('1,250 \u20AC'));
+
+    expect(modal.show).not.toHaveBeenCalled();
+    expect(processor.fileStack).toEqual(loadedWith('bulk.html', 1.25));
   });
 });
