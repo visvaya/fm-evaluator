@@ -57,7 +57,7 @@ function getPositionSet(player: any): Set<string> {
   );
 }
 
-function matchesPositionArrayFilter(player: any, filterValue: string[]): boolean {
+export function matchesPositionArrayFilter(player: any, filterValue: string[]): boolean {
   const hasOtherUnknownFilter = filterValue.some((tag) => tag.toLowerCase() === 'inna/nieznana');
   const allPositions = getPositionSet(player);
 

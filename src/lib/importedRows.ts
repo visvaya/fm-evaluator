@@ -21,7 +21,7 @@ function normalizePlayer(row: PlayerRow): Player {
     club: firstText(row, ['club', 'basic_club', 'Club', 'Klub']),
     league: firstText(row, ['league', 'basic_league', 'Division', 'Liga', 'League']),
     name: firstText(row, ['name', 'basic_name', 'Name', 'Nazwisko', 'Nazwisko i imię'], 'Unknown'),
-    position: firstText(row, ['basic_position', 'Position', 'Pozycja']),
+    position: firstText(row, ['basic_position', 'Position', 'Pozycja']) || undefined,
     uid: firstText(row, ['uid', 'UID', 'basic_uid'])
   };
 }

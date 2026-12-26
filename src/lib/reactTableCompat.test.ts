@@ -80,6 +80,17 @@ describe('reactTableCompat', () => {
     expect(getReactTableRows(importedRange, '').map((row) => row.name)).toEqual(['cheap', 'dear']);
   });
 
+  it('filters imported players by any position they cover', () => {
+    const rows = [
+      { name: 'mid', position: 'DM, M (C)', positionArray: ['DM', 'M (C)'], uid: '1' },
+      { name: 'striker', position: 'ST (C)', positionArray: ['ST (C)'], uid: '2' }
+    ];
+    legacyTableStore.activeFilters = { position: ['M (C)'] };
+
+    expect(getReactTableRows(rows, '').map((row) => row.name)).toEqual(['mid']);
+    legacyTableStore.activeFilters = {};
+  });
+
   it('filters imported money ranges by their bounds', () => {
     legacyTableStore.activeFilters = { value: { max: 50_000 } };
 

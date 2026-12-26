@@ -1,7 +1,12 @@
 import { getFilterRuntime } from '@/lib/filterRuntime';
 import { store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
-import { getFilteredData, getSortedData, matchesMoneyColumn } from '@/ui/filterData';
+import {
+  getFilteredData,
+  getSortedData,
+  matchesMoneyColumn,
+  matchesPositionArrayFilter
+} from '@/ui/filterData';
 
 import type { Player, SortState } from '@/ui/types';
 
@@ -111,6 +116,9 @@ function matchesFilterValue(rowValue: unknown, filterValue: unknown): boolean {
 function matchesColumn(player: Player, columnId: string, filterValue: unknown): boolean {
   if ((columnId === 'value' || columnId === 'wage') && typeof filterValue === 'object') {
     return matchesMoneyColumn(getFilterRuntime(), player, columnId, filterValue ?? {});
+  }
+  if (columnId === 'position' && Array.isArray(filterValue)) {
+    return matchesPositionArrayFilter(player, filterValue.map(String));
   }
   return matchesFilterValue(player[columnId], filterValue);
 }

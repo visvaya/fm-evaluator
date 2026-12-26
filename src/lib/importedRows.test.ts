@@ -63,7 +63,7 @@ describe('showImportedRows', () => {
     const { age, foot, mins, value, wage } = empty ?? {};
     expect([age, mins, value, wage]).toEqual([undefined, undefined, undefined, undefined]);
     expect(foot || undefined).toBeUndefined();
-    expect(empty?.position).toBe('');
+    expect(empty?.position).toBeUndefined();
     expect(filled).toMatchObject({ age: 21, foot: 'Left', mins: 0 });
   });
 });

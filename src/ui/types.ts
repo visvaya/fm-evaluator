@@ -69,7 +69,7 @@ export interface Player {
   mins?: ShownCell;
   name: string;
   pos2Array?: string[];
-  position?: string;
+  position?: string | undefined;
   positionArray?: string[];
   rightFootStars?: string;
   rightFootValue?: null | number;
