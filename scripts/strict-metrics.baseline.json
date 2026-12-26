@@ -1,11 +1,11 @@
 {
-  "total": 537,
+  "total": 517,
   "byCode": {
     "TS18047": 41,
     "TS18048": 80,
     "TS18049": 6,
-    "TS2322": 28,
-    "TS2339": 3,
+    "TS2322": 26,
+    "TS2339": 1,
     "TS2345": 46,
     "TS2375": 8,
     "TS2379": 4,
@@ -19,9 +19,7 @@
     "TS2769": 2,
     "TS4111": 130,
     "TS4114": 2,
-    "TS7006": 15,
-    "TS7017": 9,
-    "TS7053": 1
+    "TS7017": 9
   },
   "byFile": {
     "src/App.test.ts": 1,
@@ -50,9 +48,9 @@
     "src/data/calculateScores.ts": 2,
     "src/data/calculateScoresForAllRoles.ts": 1,
     "src/data/computeStatScore.test.ts": 10,
-    "src/data/dataProcessor.ts": 19,
-    "src/data/handleFiles.ts": 2,
-    "src/data/importPipeline.golden.test.ts": 3,
+    "src/data/dataProcessor.ts": 1,
+    "src/data/handleFiles.ts": 1,
+    "src/data/importPipeline.golden.test.ts": 2,
     "src/data/mergeData.ts": 1,
     "src/data/parseFeet.ts": 4,
     "src/data/parseNumber.ts": 3,

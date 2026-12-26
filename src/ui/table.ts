@@ -471,7 +471,7 @@ function renderCellContent(c: Column, p: Player, isBestModeActive = false): stri
     }
 
     case 'statScore': {
-      if (isBestMode) {
+      if (isBestMode && p.statScore !== undefined) {
         // The score is that of the first role in `role` (the primary one).
         const roleStr = p.bestRole?.role?.split('/')[0] ?? '';
         return renderScoreWithRole(p.statScore, roleStr);
@@ -483,7 +483,7 @@ function renderCellContent(c: Column, p: Player, isBestModeActive = false): stri
       return getBadge(p.suggestion);
     }
     case 'totalScore': {
-      if (isBestMode) {
+      if (isBestMode && p.totalScore !== undefined) {
         const roleStr = p.bestRole?.role || p.bestRole?.totalRole || '';
         return renderScoreWithRole(p.totalScore, roleStr);
       }

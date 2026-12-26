@@ -17,6 +17,7 @@ import { normalizeHeader } from './normalizeHeader';
 import { parseFeet } from './parseFeet';
 import {
   parseHTMLWithNewSystemData,
+  type ParseHTMLWithNewSystemDeps,
   type ParseHTMLWithNewSystemResult
 } from './parseHTMLWithNewSystem';
 import { parsePositions } from './parsePositions';
@@ -31,9 +32,10 @@ import {
 
 import type { LanguageConfigLoader } from '../config/languageConfigLoader';
 import type { StatDistribution } from './computeStatScore';
-import type { FormatSettings } from './formatCorrections';
+import type { FormatSettings, ParsedFormatContext } from './formatCorrections';
 import type { PlayerRow } from './playerRow';
 import type { FilterDistribution } from './roleDistributions';
+import type { ScoredPlayer } from './scorePostProcessing';
 
 const getSettings = () => useSettingsStore.getState().settings;
 
@@ -57,17 +59,17 @@ export type ImportedFile = Partial<
 export class DataProcessor {
   attributes: PlayerRow[];
   bulkFormatSettings: FormatSettings | null;
-  calculatedScores: any[];
+  calculatedScores: ScoredPlayer[];
   defaultPossession: number;
   detectedFileLanguages: string[];
   fileStack: ImportedFile[];
   filterDistributionCache: Map<string, Record<string, FilterDistribution>>;
-  formatContexts: Map<string, any>;
+  formatContexts: Map<string, ParsedFormatContext>;
   formatInspector: typeof formatInspector;
   isFirstCalculation: boolean;
   languageConfigLoader: LanguageConfigLoader;
 
-  mergedData: any[];
+  mergedData: PlayerRow[];
   schemaRegistry: SchemaRegistry;
   smartHeaderMapper: typeof smartHeaderMapper;
   statDistributionCache: Map<string, Record<string, StatDistribution>>;
@@ -105,12 +107,12 @@ export class DataProcessor {
   }
 
   async _parseHTMLWithNewSystem(
-    html,
-    detectedLanguage,
-    fileId,
+    html: string,
+    detectedLanguage: string,
+    fileId: string,
     fileQueueLength = 1,
     preMappedColumnMap: null | Record<number, string> = null,
-    progressCallback = null
+    progressCallback: ParseHTMLWithNewSystemDeps['progressCallback'] = null
   ) {
     const sessionState = {
       bulkFormatSettings: this.bulkFormatSettings,
@@ -161,7 +163,7 @@ export class DataProcessor {
     });
   }
 
-  cleanValue(val, isWage = false) {
+  cleanValue(val: unknown, isWage = false) {
     return this._cleanValueFn(val, isWage);
   }
 
@@ -174,7 +176,7 @@ export class DataProcessor {
     });
   }
 
-  detectFileLanguage(headers) {
+  detectFileLanguage(headers: readonly string[]) {
     return this.smartHeaderMapper.detectLanguage(headers);
   }
 
@@ -185,11 +187,11 @@ export class DataProcessor {
     return s.minMins === null ? s.adaptiveMinMins || null : s.minMins;
   }
 
-  getNumericValue(val, useAverageForRanges = false, isWage = false) {
+  getNumericValue(val: unknown, useAverageForRanges = false, isWage = false) {
     return getNumericValue(val, useAverageForRanges, isWage);
   }
 
-  getTeamPossession(clubName) {
+  getTeamPossession(clubName: unknown) {
     return getTeamPossession(this.teamPossessionMap, clubName);
   }
 
@@ -212,14 +214,14 @@ export class DataProcessor {
     this.valueCache.clear();
   }
 
-  normalizeClubName(name) {
+  normalizeClubName(name: unknown) {
     return normalizeClubName(name);
   }
 
   normalizeHeader(header: string) {
     return normalizeHeader(header);
   }
-  parseFeet(player) {
+  parseFeet(player: PlayerRow) {
     return parseFeet(player);
   }
   /** "Apply to all" holds until the import batch that set it ends. */
@@ -229,13 +231,13 @@ export class DataProcessor {
   }
 
   async parseHTML(
-    html,
-    forceType = null,
+    html: string,
+    forceType: null | string = null,
     append = false,
     file: File | null = null,
     preMappedColumnMap: null | Record<number, string> = null,
-    progressCallback = null,
-    batchInfo = null
+    progressCallback: ParseHTMLWithNewSystemDeps['progressCallback'] = null,
+    batchInfo: null | { current: number; total: number } = null
   ) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
@@ -311,7 +313,7 @@ export class DataProcessor {
 
     this.fileStack.unshift(fileMetadata);
 
-    const typeLabels = {
+    const typeLabels: Record<string, string> = {
       attr: 'Atrybuty',
       both: 'Niekompletny',
       complete: 'Kompletny',
@@ -328,10 +330,10 @@ export class DataProcessor {
     };
   }
 
-  parsePositions(str) {
+  parsePositions(str: unknown) {
     return parsePositions(str);
   }
-  removeTeamPossession(clubName) {
+  removeTeamPossession(clubName: unknown) {
     removeTeamPossession(this.teamPossessionMap, clubName);
   }
 
@@ -339,11 +341,11 @@ export class DataProcessor {
     resetTeamPossession(this.teamPossessionMap);
   }
 
-  setTeamPossession(clubName, possession) {
+  setTeamPossession(clubName: unknown, possession: unknown) {
     setTeamPossession(this.teamPossessionMap, clubName, possession);
   }
 
-  updatePossessionMapFromText(textData) {
+  updatePossessionMapFromText(textData: unknown) {
     updatePossessionMapFromText(this.teamPossessionMap, textData);
   }
 }

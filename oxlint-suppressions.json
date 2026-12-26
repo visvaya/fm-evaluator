@@ -1034,18 +1034,6 @@
     },
     "no-underscore-dangle": {
       "count": 3
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 10
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
     }
   },
   "src/data/deriveStats.ts": {
@@ -1118,7 +1106,7 @@
       "count": 1
     },
     "typescript/no-unsafe-argument": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
       "count": 1
@@ -1791,22 +1779,16 @@
   },
   "src/lib/analysisService.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-assignment": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/analysisService.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     }
@@ -1895,7 +1877,7 @@
       "count": 10
     },
     "typescript/no-unsafe-return": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 6

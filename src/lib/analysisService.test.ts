@@ -34,7 +34,7 @@ describe('analysisService', () => {
   it('runs analysis through the explicit service and updates React state', () => {
     processor.calculatedScores = [{ uid: '1', name: 'Player' }] as any;
     processor.filterDistributionCache = new Map([['BEST', { Fin: { max: 18, min: 8 } }]]) as any;
-    processor.mergedData = [{ Fin: 12, Mins: 1200, Position: 'DC', uid: 'base' }] as any;
+    processor.mergedData = [{ Fin: 12, Mins: 1200, Position: 'DC', uid: 'base' }];
 
     const results = runAnalysis('FMTweak', 'BEST');
 

@@ -79,9 +79,9 @@ export interface Player {
   shouldItalicizeAttrScore?: boolean;
   shouldItalicizeStatScore?: boolean;
   statDetails?: Record<string, any>[];
-  statScore: number;
+  statScore?: number;
   suggestion?: string;
-  totalScore: number;
+  totalScore?: number;
   uid: string;
   value?: number | string;
   valueRating?: null | string;

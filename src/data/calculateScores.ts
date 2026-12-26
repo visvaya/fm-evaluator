@@ -147,10 +147,12 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
       rangeStatCount,
       totalStatWeight: sW
     } = computeStatScore(p, keyStats, { isLow, position: role, statDist }, cleanValue);
-    const name = p.basic_name || p.Name || p.Nazwisko || p['Nazwisko i imię'] || 'Unknown';
-    const club = p.basic_club || p.Club || p.Klub || '-';
-    const league = p.basic_division || p.Division || p.Liga || '-';
-    const playerPosition = p.basic_position || p.Position || p.Pozycja || '-';
+    const named = p.basic_name || p.Name || p.Nazwisko || p['Nazwisko i imię'];
+    // A column of an export holds a cell; only derived columns hold objects.
+    const name = typeof named === 'object' ? 'Unknown' : String(named || 'Unknown');
+    const club = String(p.basic_club || p.Club || p.Klub || '-');
+    const league = String(p.basic_division || p.Division || p.Liga || '-');
+    const playerPosition = String(p.basic_position || p.Position || p.Pozycja || '-');
 
     return buildCalculatedScoreEntry({
       attrDetails: aD,

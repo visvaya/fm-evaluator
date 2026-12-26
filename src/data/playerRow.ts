@@ -23,8 +23,8 @@ export interface PlayerRow {
   Club?: string;
   Division?: string;
   Klub?: CellValue;
-  leftFootStars?: CellValue;
-  leftFootValue?: CellValue;
+  leftFootStars?: string;
+  leftFootValue?: number;
   Liga?: CellValue;
   Mins?: CellValue;
   Name?: CellValue;
@@ -35,8 +35,8 @@ export interface PlayerRow {
   Wiek?: CellValue;
   pos2Array?: string[];
   positionArray?: string[];
-  rightFootStars?: CellValue;
-  rightFootValue?: CellValue;
+  rightFootStars?: string;
+  rightFootValue?: number;
   statMinutes?: Readonly<Record<string, number>>;
   UID?: CellValue;
 }

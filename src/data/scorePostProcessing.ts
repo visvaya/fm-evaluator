@@ -2,7 +2,7 @@ import { isSkippedStat } from './computeStatScore';
 
 import type { BestRoleDetails } from './bestRoleSelection';
 import type { ScoreEntry } from './calculateScoresForAllRoles';
-import type { CellValue, PlayerRow } from './playerRow';
+import type { PlayerRow } from './playerRow';
 
 interface PositionFilterLimit {
   max?: number;
@@ -20,12 +20,16 @@ export interface ScoredPlayer extends PlayerRow {
   bestRoleAttr?: RoleScore;
   bestRoleStat?: RoleScore;
   bestRoleTotal?: RoleScore;
+  club: string;
   dataCategory: string;
   filters: FilterResult[];
   hasManyMissing: boolean;
   hasStat: boolean;
   isLow: boolean;
+  league: string;
+  name: string;
   passesFilters: boolean;
+  position: string;
   scorePerValue: null | number;
   scorePerValueAtr: null | number;
   scorePerValueStat: null | number;
@@ -35,7 +39,7 @@ export interface ScoredPlayer extends PlayerRow {
   statScore: number;
   suggestion?: string;
   totalScore: number;
-  uid: CellValue;
+  uid: string;
   valueRating?: null | string;
   wageRating?: null | string;
   xValue?: null | number;
@@ -75,17 +79,17 @@ interface BuildCalculatedScoreEntryArgs {
   attrDetails: readonly object[];
   attrScore: number;
   cleanValue: (value: unknown) => unknown;
-  club: CellValue;
+  club: string;
   coeffKeys: string[];
   filters: Record<string, number | PositionFilterLimit>;
   isLow: boolean;
-  league: CellValue;
+  league: string;
   mins: number;
   missingAttrCount: number;
   missingStatCount: number;
-  name: PlayerRow[string];
+  name: string;
   player: PlayerRow;
-  playerPosition: CellValue;
+  playerPosition: string;
   rangeAttrCount: number;
   rangeStatCount: number;
   statDetails: readonly object[];
@@ -360,7 +364,7 @@ export function buildCalculatedScoreEntry({
     statDetails,
     statScore,
     totalScore,
-    uid: player.UID || player.basic_uid,
+    uid: String(player.UID || player.basic_uid || ''),
     value: resolveDisplayValue(player),
     wage: resolveDisplayWage(player)
   };
