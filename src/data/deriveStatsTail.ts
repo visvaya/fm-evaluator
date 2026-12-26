@@ -47,6 +47,12 @@ export function applyTailDerivations({
 }: TailDerivationArgs) {
   // --- NEW STATISTICS FROM FM DATA LAB ---
 
+  // A column the export lacks is a gap; a '-' cell of a column it has counts as zero.
+  const count = (...names: string[]) => {
+    const name = names.find((key) => key in player);
+    return name ? Number(getN(name)) : null;
+  };
+
   // A total covers only the minutes of the files that carry each input, so it adds the inputs as
   // imported, while its rate divides inputs scaled to the player's minutes.
   const addTotal = (name: string, digits: number, sum: (read: Read) => null | number) => {
@@ -108,7 +114,7 @@ export function applyTailDerivations({
 
   // Offsides/90
   if (!hasValue('Offsides/90')) {
-    const off = getN('Off');
+    const off = count('Off');
     if (off !== null) {
       player['Offsides/90'] = (off * factor90).toFixed(2);
     }
@@ -118,7 +124,7 @@ export function applyTailDerivations({
   if (!hasValue('Offside/Non-pen Goals')) {
     const npGls = getN('Gls') - getN('Pens S');
     if (npGls >= 1) {
-      const offsides = getN('Off');
+      const offsides = count('Off');
       if (offsides !== null && offsides >= 0) {
         player['Offside/Non-pen Goals'] = (offsides / npGls).toFixed(2);
       }
@@ -135,7 +141,7 @@ export function applyTailDerivations({
       np_xG = Math.max(0, np_xG);
     }
     if (np_xG !== null && np_xG >= 1) {
-      const offsides = getN('Off');
+      const offsides = count('Off');
       if (offsides !== null && offsides >= 0) {
         player['Offside/Non-pen xG'] = (offsides / np_xG).toFixed(2);
       }
@@ -144,12 +150,8 @@ export function applyTailDerivations({
 
   // Poss+/- %
   if (!hasValue('Poss+/- %')) {
-    let possWon = getN('Poss Won/90');
-    if (possWon === null) possWon = getN('Possession Won/90');
-    if (possWon === null) possWon = getN('Poss Won');
-    let possLost = getN('Poss Lost/90');
-    if (possLost === null) possLost = getN('Possession Lost/90');
-    if (possLost === null) possLost = getN('Poss Lost');
+    const possWon = count('Poss Won/90', 'Possession Won/90', 'Poss Won');
+    const possLost = count('Poss Lost/90', 'Possession Lost/90', 'Poss Lost');
 
     if (possWon !== null && possLost !== null) {
       const total = possWon + possLost;
@@ -180,7 +182,7 @@ export function applyTailDerivations({
 
   // Key Headers %
   if (!hasValue('Key Headers %')) {
-    const kHdrs = getN('K Hdrs');
+    const kHdrs = count('K Hdrs');
     const hdrsA = getN('Hdrs A');
     if (hdrsA !== null && hdrsA > 0 && kHdrs !== null && kHdrs >= 0 && kHdrs <= hdrsA) {
       const percentage = (kHdrs / hdrsA) * 100;
@@ -192,7 +194,7 @@ export function applyTailDerivations({
 
   // Key Tackles %
   if (!hasValue('Key Tackles %')) {
-    const kTck = getN('K Tck');
+    const kTck = count('K Tck');
     let tckA = getV('Tck A');
     if (tckA === null) tckA = getV('Tackles Attempted');
     if (tckA === null) tckA = 0;
@@ -310,7 +312,7 @@ export function applyTailDerivations({
 
   // Clean Sheet Ratio
   if (!hasValue('Clean Sheet Ratio')) {
-    const cleanSheets = getN('Clean Sheets');
+    const cleanSheets = count('Clean Sheets');
     if (cleanSheets !== null && mins > 0) {
       const approxMatches = Math.max(1, Math.round(mins / 90));
       if (approxMatches > 0 && cleanSheets >= 0 && cleanSheets <= approxMatches) {
@@ -329,10 +331,9 @@ export function applyTailDerivations({
     let tckA = getV('Tck A');
     if (tckA === null) tckA = getV('Tackles Attempted');
     if (tckA !== null && tckA > 0) {
-      const yel = getN('Yel') || 0;
-      const ratio = yel / tckA;
-      if (ratio >= 0) {
-        player['Yellows/Tackle'] = ratio.toFixed(3);
+      const yel = count('Yel');
+      if (yel !== null && yel >= 0) {
+        player['Yellows/Tackle'] = (yel / tckA).toFixed(3);
       }
     }
   }
@@ -342,17 +343,16 @@ export function applyTailDerivations({
     let tckA = getV('Tck A');
     if (tckA === null) tckA = getV('Tackles Attempted');
     if (tckA !== null && tckA > 0) {
-      const red = getN('Red') || 0;
-      const ratio = red / tckA;
-      if (ratio >= 0) {
-        player['Reds/Tackle'] = ratio.toFixed(3);
+      const red = count('Red');
+      if (red !== null && red >= 0) {
+        player['Reds/Tackle'] = (red / tckA).toFixed(3);
       }
     }
   }
 
   // Yellows/90
   if (!hasValue('Yellows/90')) {
-    const yel = getN('Yel');
+    const yel = count('Yel');
     if (yel !== null) {
       player['Yellows/90'] = (yel * factor90).toFixed(2);
     }
@@ -360,7 +360,7 @@ export function applyTailDerivations({
 
   // Reds/90
   if (!hasValue('Reds/90')) {
-    const red = getN('Red');
+    const red = count('Red');
     if (red !== null) {
       player['Reds/90'] = (red * factor90).toFixed(2);
     }

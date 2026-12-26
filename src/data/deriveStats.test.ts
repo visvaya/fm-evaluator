@@ -328,4 +328,43 @@ describe('deriveProcessorStats input names and totals', () => {
     // 3 attempts in the file: (3.3 - 0.76 * 3.3) / (11 - 3.3)
     expect(player['NP-xG/Shot']).toBe('0.10');
   });
+
+  // Each row has the other inputs of the value, but not the column that is counted.
+  it.each([
+    ['Offsides/90', {}],
+    ['Offside/Non-pen Goals', { Gls: 4 }],
+    ['Offside/Non-pen xG', { xG: 3 }],
+    ['Yellows/90', {}],
+    ['Reds/90', {}],
+    ['Yellows/Tackle', { 'Tck A': 20 }],
+    ['Reds/Tackle', { 'Tck A': 20 }],
+    ['Key Headers %', { 'Hdrs A': 40 }],
+    ['Key Tackles %', { 'Tck A': 20 }],
+    ['Clean Sheet Ratio', {}]
+  ])('leaves %s empty for an export without its column', (name, inputs) => {
+    const player: Record<string, unknown> = { ...inputs, Mins: 900 };
+
+    derive(player);
+
+    expect(player[name]).toBeUndefined();
+  });
+
+  it('counts a "-" cell of a column the export has as zero', () => {
+    const player: Record<string, unknown> = { Mins: 900, Off: '-', Yel: '-' };
+
+    derive(player);
+
+    expect(player).toMatchObject({ 'Offsides/90': '0.00', 'Yellows/90': '0.00' });
+  });
+
+  it.each([
+    ['Possession Won/90', 'Possession Lost/90'],
+    ['Poss Won', 'Poss Lost']
+  ])('reads the possession share from the columns %s and %s', (won, lost) => {
+    const player: Record<string, unknown> = { Mins: 900, [lost]: 4, [won]: 6 };
+
+    derive(player);
+
+    expect(player['Poss+/- %']).toBe('60.00');
+  });
 });
