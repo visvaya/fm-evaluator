@@ -143,7 +143,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
         ...(failedFiles.length > 0 && { retryFiles: [...failedFiles] }),
         details: message ? message.split('<br>') : [],
         kind,
-        message: 'Import completed with errors.'
+        message: t('import_completed_with_errors', 'ui')
       });
       return;
     }
@@ -184,19 +184,19 @@ export async function handleFiles(files: FileList | File[] | null, force = false
           return;
         }
 
-        const duplicateMessages = {
-          'duplicate-hash': `Plik "${file.name}" (hash) został już wczytany. Pominięto duplikat.`,
-          'duplicate-name': `Plik "${file.name}" został już wczytany. Pominięto duplikat.`
+        const duplicateMessageKeys = {
+          'duplicate-hash': 'import_duplicate_content',
+          'duplicate-name': 'import_duplicate_name'
         } as const;
+        const duplicateMessage = t(duplicateMessageKeys[reason], 'ui', { file: file.name });
         const duplicateAuditEvents = {
           'duplicate-hash': 'file_duplicate_hash',
           'duplicate-name': 'file_duplicate_name'
         } as const;
 
         if (reason === 'duplicate-hash') releaseNameClaim(file.name, claimedFileNames);
-        if (reason === 'duplicate-name')
-          nameRefusals.push({ file, message: duplicateMessages[reason] });
-        refusalMessages.push(duplicateMessages[reason]);
+        if (reason === 'duplicate-name') nameRefusals.push({ file, message: duplicateMessage });
+        refusalMessages.push(duplicateMessage);
         updateUIState('error', refusalMessages.join('<br>'));
         addAudit(duplicateAuditEvents[reason], { name: file.name }, 'warn');
       }
@@ -291,7 +291,6 @@ export async function handleFiles(files: FileList | File[] | null, force = false
 
     // Display errors if any occurred
     if (errors.length > 0 || (batchResult.cancelled && nothingRead)) {
-      updateUIState('info', 'Wystąpiły błędy podczas wczytywania plików.');
       // Duplicate refusals are not import errors, but the user still needs to see them here.
       updateUIState('error', [...new Set([...refusalMessages, ...errors])].join('<br>'));
 
@@ -343,7 +342,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     addAudit('files_unexpected_error', { error: String(error) }, 'error');
     updateUIState(
       'error',
-      `Błąd: ${error.message || 'Nieoczekiwany błąd podczas przetwarzania plików'}`
+      t('import_error', 'ui', { error: error.message || t('import_unexpected_error', 'ui') })
     );
   } finally {
     claimedFileNames.forEach((name) => fileNamesInImport.delete(name));

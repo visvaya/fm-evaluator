@@ -270,13 +270,13 @@ export async function parseImportedHtml({
     file,
     null,
     (stage) => {
-      const stageMessages: Record<string, string> = {
-        detecting: `Wykrywam język: ${file.name}...`,
-        processing: `Przetwarzam: ${file.name}...`
+      const stageKeys: Record<string, string> = {
+        detecting: 'import_detecting_language',
+        processing: 'import_processing_file'
       };
-      const stageMessage = stageMessages[stage];
-      if (stageMessage) {
-        onStatus(stageMessage, fileNumber, totalFiles);
+      const stageKey = stageKeys[stage];
+      if (stageKey) {
+        onStatus(t(stageKey, 'ui', { file: file.name }), fileNumber, totalFiles);
       }
     },
     batchInfo
@@ -290,7 +290,7 @@ async function readImportedFileText(file: File): Promise<string> {
       resolve(String(event.target?.result ?? ''));
     });
     reader.onerror = () => {
-      reject(new Error('Błąd odczytu pliku'));
+      reject(new Error('File read failed'));
     };
     reader.readAsText(file);
   });
@@ -340,23 +340,23 @@ export async function processImportedFilesBatch({
 
   for (const [index, file] of files.entries()) {
     const fileNumber = index + 1;
-    onStatus(`Odczytuję plik: ${file.name}...`, fileNumber, totalFiles);
+    onStatus(t('import_reading_file', 'ui', { file: file.name }), fileNumber, totalFiles);
 
     let html: string;
     try {
       html = await readText(file);
     } catch {
       processedCount += 1;
-      const errorMsg = `${file.name}: Błąd odczytu pliku`;
+      const errorMsg = `${file.name}: ${t('import_read_failed', 'ui')}`;
       errors.push(errorMsg);
       failedFiles.push(file);
       onReadError?.(file);
-      onStatus(`Błąd odczytu: ${file.name}`, fileNumber, totalFiles);
+      onStatus(errorMsg, fileNumber, totalFiles);
       continue;
     }
 
     try {
-      onStatus(`Przetwarzam: ${file.name}...`, fileNumber, totalFiles);
+      onStatus(t('import_processing_file', 'ui', { file: file.name }), fileNumber, totalFiles);
       const result = await parseImportedHtml({
         file,
         fileNumber,
@@ -380,7 +380,7 @@ export async function processImportedFilesBatch({
       errors.push(errorMsg);
       recordParseFailure(error, file, errorMsg, failureTargets);
       onParseError?.(file, error);
-      onStatus(`Błąd: ${file.name}`, fileNumber, totalFiles);
+      onStatus(t('import_file_failed', 'ui', { file: file.name }), fileNumber, totalFiles);
     }
   }
 

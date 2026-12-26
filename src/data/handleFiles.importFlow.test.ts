@@ -277,7 +277,7 @@ describe('handleFiles import flow', () => {
           file: 'oversized.html',
           limit: SIZE_LIMIT_MIB
         }),
-        'Plik "duplicate.html" został już wczytany. Pominięto duplikat.'
+        translate('import_duplicate_name', 'ui', { file: 'duplicate.html' })
       ],
       kind: 'success',
       message: translate('imported_player_rows', 'ui', { count: 1 })
@@ -317,7 +317,7 @@ describe('handleFiles import flow', () => {
 
     expect(useTableStore.getState().importStatus).toMatchObject({
       details: [
-        'Plik "duplicate.html" został już wczytany. Pominięto duplikat.',
+        translate('import_duplicate_name', 'ui', { file: 'duplicate.html' }),
         `rows.html: ${rowLimitMessage}`
       ],
       kind: 'error'
@@ -348,7 +348,7 @@ describe('handleFiles import flow', () => {
 
     expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
     expect(useTableStore.getState().importStatus).toMatchObject({
-      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
+      details: [translate('import_duplicate_name', 'ui', { file: 'players.html' })],
       kind: 'error'
     });
     firstParse.resolve({ type: 'attr' });
@@ -435,7 +435,7 @@ describe('handleFiles import flow', () => {
 
     expect(processorMock.parseHTML).toHaveBeenCalledTimes(1);
     expect(useTableStore.getState().importStatus).toMatchObject({
-      details: ['Plik "players.html" został już wczytany. Pominięto duplikat.'],
+      details: [translate('import_duplicate_name', 'ui', { file: 'players.html' })],
       kind: 'success'
     });
   });

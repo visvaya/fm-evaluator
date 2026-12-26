@@ -74,7 +74,7 @@ let dbHealthRefreshTimeout: null | number = null;
 let webVitalsSamplerStop: (() => void) | null = null;
 
 function formatLogLine(message: string) {
-  const timestamp = new Date().toLocaleTimeString('pl-PL', { hour12: false });
+  const timestamp = new Date().toLocaleTimeString(getLocale(), { hour12: false });
   return `[${timestamp}] ${message}`;
 }
 
@@ -208,7 +208,7 @@ export async function copyDiagnosticsSnapshot(snapshot = buildDiagnosticsSnapsho
   const ok = document.execCommand('copy');
   textarea.remove();
   if (!ok) {
-    throw new Error('Document.execCommand("copy") zwrócił false');
+    throw new Error('Document.execCommand("copy") returned false');
   }
 }
 
@@ -225,16 +225,15 @@ export function exportDiagnosticsSnapshot(snapshot = buildDiagnosticsSnapshot())
 }
 
 export function formatRelativeTimestamp(timestamp: number) {
-  const diff = Date.now() - timestamp;
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'przed chwilą';
-  if (minutes < 60) return `${minutes} min temu`;
+  const relative = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
+  const minutes = Math.floor((Date.now() - timestamp) / 60000);
+  if (minutes < 1) return relative.format(0, 'second');
+  if (minutes < 60) return relative.format(-minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h temu`;
+  if (hours < 24) return relative.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'wczoraj';
-  if (days < 7) return `${days} dni temu`;
-  return new Date(timestamp).toLocaleString('pl-PL');
+  if (days < 7) return relative.format(-days, 'day');
+  return new Date(timestamp).toLocaleString(getLocale());
 }
 
 export function formatVitalValue(sample: VitalSample) {
@@ -247,31 +246,24 @@ export function formatVitalValue(sample: VitalSample) {
   return sample.value.toString();
 }
 
+const VITAL_RATING_KEYS: Record<string, string> = {
+  good: 'vital_rating_good',
+  'needs-improvement': 'vital_rating_needs_improvement',
+  poor: 'vital_rating_poor'
+};
+
 export function ratingLabel(rating: VitalSample['rating']) {
-  switch (rating) {
-    case 'good': {
-      return 'Dobra';
-    }
-    case 'needs-improvement': {
-      return 'Do poprawy';
-    }
-    case 'poor': {
-      return 'Słaba';
-    }
-    default: {
-      return 'Nieznana';
-    }
-  }
+  return t(VITAL_RATING_KEYS[rating] ?? 'vital_rating_unknown');
 }
 
-const VITALS_MODE_LABELS: Record<WebVitalsMode, string> = {
-  'force-off': 'manual off',
-  'force-on': 'manual on',
-  none: 'auto'
+const VITALS_MODE_KEYS: Record<WebVitalsMode, string> = {
+  'force-off': 'vitals_mode_off',
+  'force-on': 'vitals_mode_on',
+  none: 'vitals_mode_auto'
 };
 
 export function modeLabelForVitals(mode = useDiagnosticsStore.getState().webVitalsManualOverride) {
-  return VITALS_MODE_LABELS[mode];
+  return t(VITALS_MODE_KEYS[mode]);
 }
 
 export function getLatestVitalSample() {
@@ -443,11 +435,11 @@ export async function restoreBackup(record: BackupRecord) {
 
 export async function createBackup() {
   try {
-    appendDiagnosticsLog('Ładuję backup Dexie…');
+    appendDiagnosticsLog(t('backup_log_saving'));
     const record = await createStateBackup();
-    appendDiagnosticsLog(`Backup #${record.id} zapisany.`);
+    appendDiagnosticsLog(t('backup_log_saved', 'ui', { id: String(record.id) }));
   } catch (error) {
-    appendDiagnosticsLog(`Backup nie powiódł się: ${error}`);
+    appendDiagnosticsLog(t('backup_log_failed', 'ui', { error: String(error) }));
   }
 }
 
@@ -546,7 +538,7 @@ function startWebVitalsSamplerUi() {
     );
   });
   setWebVitalsActive(true);
-  appendWebVitalsLog('Sampler uruchomiony.');
+  appendWebVitalsLog(t('vitals_started'));
   return true;
 }
 
@@ -556,7 +548,7 @@ function stopWebVitalsSampler() {
     webVitalsSamplerStop = null;
   }
   setWebVitalsActive(false);
-  appendWebVitalsLog('Sampler zatrzymany.');
+  appendWebVitalsLog(t('vitals_stopped'));
 }
 
 function syncWebVitalsState() {
@@ -582,23 +574,9 @@ export function cycleWebVitalsMode() {
     currentMode === 'none' ? 'force-on' : currentMode === 'force-on' ? 'force-off' : 'none';
   setWebVitalsMode(nextMode);
 
-  switch (nextMode) {
-    case 'force-off': {
-      appendDiagnosticsLog('Web Vitals – tryb MANUAL OFF.');
-      appendWebVitalsLog('Tryb zmieniony na MANUAL OFF (zatrzymanie).');
-      break;
-    }
-    case 'force-on': {
-      appendDiagnosticsLog('Web Vitals – tryb MANUAL ON.');
-      appendWebVitalsLog('Tryb zmieniony na MANUAL ON (wymuszone uruchomienie).');
-      break;
-    }
-    case 'none': {
-      appendDiagnosticsLog('Web Vitals – tryb AUTO.');
-      appendWebVitalsLog('Tryb zmieniony na AUTO.');
-      break;
-    }
-  }
+  const message = t('vitals_mode_changed', 'ui', { mode: modeLabelForVitals(nextMode) });
+  appendDiagnosticsLog(message);
+  appendWebVitalsLog(message);
 
   syncWebVitalsState();
 }
@@ -615,7 +593,11 @@ function updateTabRole() {
     stopWebVitalsSampler();
   }
   syncWebVitalsState();
-  appendDiagnosticsLog(`Karta ustawiła rolę: ${nextRole.toUpperCase()}.`);
+  appendDiagnosticsLog(
+    t('tab_role_changed', 'ui', {
+      role: t(nextRole === 'primary' ? 'tab_role_primary' : 'tab_role_secondary')
+    })
+  );
 }
 
 function setupTabRoleListeners() {
@@ -639,9 +621,10 @@ function setupServiceWorkerMessaging() {
         setRollbackInFlight(false);
         if (data.ok) {
           requestSwHealth();
-          appendDiagnosticsLog('Przywrócono poprzedni cache.');
+          appendDiagnosticsLog(t('cache_log_restored'));
         } else {
-          appendDiagnosticsLog(data.message || 'Nie udało się przywrócić cache.');
+          // The only refusal the worker sends is that it kept no previous cache.
+          appendDiagnosticsLog(t('cache_log_no_previous'));
         }
         break;
       }
@@ -710,16 +693,14 @@ export async function applyServiceWorkerUpdate(): Promise<boolean> {
     registration,
     reload: () => window.location.reload()
   }).applyUpdate();
-  appendDiagnosticsLog(
-    applied ? 'Aktywuję nową wersję aplikacji…' : 'Brak oczekującej aktualizacji.'
-  );
+  appendDiagnosticsLog(t(applied ? 'sw_update_activating' : 'sw_update_none'));
   return applied;
 }
 
 export async function triggerRollback() {
   if (useDiagnosticsStore.getState().rollbackInFlight) return;
   setRollbackInFlight(true);
-  appendDiagnosticsLog('Przywracam poprzedni cache…');
+  appendDiagnosticsLog(t('cache_log_restoring'));
   postToServiceWorker({ type: 'REQUEST_SW_ROLLBACK' });
 }
 

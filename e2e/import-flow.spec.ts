@@ -77,7 +77,7 @@ test.describe('Import Flow', () => {
     await expect(errorLog).toBeVisible({ timeout: 5000 });
 
     const errorContent = errorLog.locator('.error-log-content');
-    await expect(errorContent).toContainText('duplikat', { timeout: 3000 });
+    await expect(errorContent).toContainText(/duplikat|duplicate/i, { timeout: 3000 });
   });
 
   test('should show profile banner based on COOP/COEP', async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe('Import Flow', () => {
     // A second handler of the same drop refuses the files as duplicates, if only for a moment.
     await page.evaluate(() => {
       new MutationObserver(() => {
-        if (document.body.textContent?.includes('Pominięto duplikat')) {
+        if (/Pominięto duplikat|Skipped the duplicate/.test(document.body.textContent ?? '')) {
           Object.assign(document.body.dataset, { sawDuplicate: 'true' });
         }
       }).observe(document.body, { characterData: true, childList: true, subtree: true });
