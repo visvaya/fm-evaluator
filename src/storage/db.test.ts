@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   addAudit,
+  type BackupRecord,
   clearAll,
   createDbBackup,
   type FileMetadata,
@@ -23,6 +24,7 @@ import {
   loadLdcSettingsDb,
   loadSettings,
   loadUIStateDb,
+  pruneAutomaticBackups,
   restoreDbBackup,
   saveFileMetadata,
   saveLdcMappingsDb,
@@ -205,7 +207,7 @@ describe('storage/db', () => {
       await createDbBackup('list-1');
       await createDbBackup('list-2');
 
-      const backups = await listDbBackups(10);
+      const backups = await listDbBackups();
       expect(backups.length).toBeGreaterThanOrEqual(2);
       // Most recent first
       const labels = backups.map((b) => b.label);
@@ -216,13 +218,27 @@ describe('storage/db', () => {
       }
     });
 
-    it('should limit backup list', async () => {
-      // Create enough backups
-      for (let i = 0; i < 3; i++) {
-        await createDbBackup(`limit-${i}`);
+    it('should keep every manual backup and only the 3 newest automatic ones', async () => {
+      const now = vi.spyOn(Date, 'now');
+      const start = Date.now() + 1000;
+      const labels = [undefined, 'auto-1', 'auto-2', undefined, 'auto-3', 'auto-4'];
+      const created: BackupRecord[] = [];
+      for (const [index, label] of labels.entries()) {
+        now.mockReturnValue(start + index);
+        created.push(await createDbBackup(label));
       }
-      const limited = await listDbBackups(2);
-      expect(limited.length).toBeLessThanOrEqual(2);
+      now.mockRestore();
+      const ids = created.map(({ id }) => id);
+
+      await pruneAutomaticBackups();
+
+      const left = await listDbBackups();
+      expect(left.filter(({ label }) => label).map(({ label }) => label)).toEqual([
+        'auto-4',
+        'auto-3',
+        'auto-2'
+      ]);
+      expect(left.map(({ id }) => id)).toEqual(expect.arrayContaining([ids[0], ids[3]]));
     });
 
     it('should restore data from backup', async () => {

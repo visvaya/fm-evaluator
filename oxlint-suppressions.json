@@ -3166,9 +3166,6 @@
     "typescript/no-redundant-type-constituents": {
       "count": 4
     },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
     "typescript/no-unsafe-assignment": {
       "count": 5
     },
@@ -3176,30 +3173,24 @@
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "unicorn/no-array-reverse": {
-      "count": 1
     }
   },
   "src/storage/migrations.ts": {
     "no-await-in-loop": {
       "count": 2
     },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
     "typescript/no-unsafe-assignment": {
-      "count": 6
+      "count": 2
     },
     "typescript/no-unsafe-member-access": {
       "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 4
+      "count": 2
     },
     "unicorn/no-array-reverse": {
       "count": 1
@@ -3297,11 +3288,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3
-    }
-  },
-  "src/types/ambient.d.ts": {
-    "typescript/no-explicit-any": {
-      "count": 9
     }
   },
   "src/types/global.d.ts": {
