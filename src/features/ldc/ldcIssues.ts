@@ -8,7 +8,6 @@ import {
 } from '@/computing/ldcMappings';
 import { buildLeagueNameIndex, formatLdcRaw, validateLeague } from '@/computing/ldcUtils';
 import { t } from '@/i18n';
-import { pluralPl } from '@/utils/pluralPl';
 
 import type { BasketProblem, LDCSettings, LeagueData, OrderProblem } from '@/config/ldcConfig';
 
@@ -93,8 +92,8 @@ function buildConfigurationIssues(settings: LDCSettings): ConfigurationIssue[] {
       affectedLeagueIds: [],
       id: 'configuration-base-league',
       kind: 'configuration',
-      summary: `Liga bazowa „${settings.baseLeague}” nie wskazuje jednoznacznie istniejącego rekordu. Obliczenia nie mają prawidłowego punktu odniesienia.`,
-      title: 'Nieprawidłowa liga bazowa'
+      summary: t('ldc_issue_base_summary', 'ui', { baseLeague: settings.baseLeague }),
+      title: t('ldc_apply_invalid_base_title')
     });
   }
 
@@ -103,7 +102,7 @@ function buildConfigurationIssues(settings: LDCSettings): ConfigurationIssue[] {
     const validationErrors = [
       ...validateLeague(league, index, nameIndex),
       ...(settings.model === 'basket' && league.stars === null
-        ? ['Brak gwiazdek; do czasu uzupełnienia liga jest liczona jak tier 0,5']
+        ? [t('ldc_issue_missing_stars')]
         : [])
     ];
     if (validationErrors.length === 0) {
@@ -115,7 +114,9 @@ function buildConfigurationIssues(settings: LDCSettings): ConfigurationIssue[] {
       id: `configuration-league-${league.id ?? index}`,
       kind: 'configuration',
       summary: validationErrors.join('; '),
-      title: `${league.name || 'Liga bez nazwy'} wymaga poprawy`
+      title: t('ldc_issue_league_title', 'ui', {
+        league: league.name || t('ldc_issue_unnamed_league')
+      })
     });
   });
 
@@ -186,6 +187,26 @@ export function detectTieringConflicts(leagues: LeagueData[]): TieringProblem[] 
   return problems;
 }
 
+function orderSummary({ league1, league2 }: OrderProblem) {
+  return t('ldc_issue_order_summary', 'ui', { first: league1, second: league2 });
+}
+
+function tieringSummary({ higherLeagueName, lowerLeagueName, lowerLeagueStars }: TieringProblem) {
+  return t('ldc_issue_tiering_summary', 'ui', {
+    higher: higherLeagueName,
+    lower: lowerLeagueName,
+    stars: lowerLeagueStars.toFixed(1)
+  });
+}
+
+function tieringTitle(key: string, { higherLeagueRank, lowerLeagueRank }: TieringProblem) {
+  return t(key, 'ui', { higher: higherLeagueRank, lower: lowerLeagueRank });
+}
+
+function orderTitle(key: string, { league1Rank, league2Rank }: OrderProblem) {
+  return t(key, 'ui', { first: league1Rank, second: league2Rank });
+}
+
 function buildDuplicateLdcIssues(basketProblems: BasketProblem[]): DuplicateLdcIssue[] {
   return basketProblems.map((problem, index) => ({
     affectedLeagueIds: problem.leagues.map((league) => league.id ?? league.name),
@@ -193,7 +214,10 @@ function buildDuplicateLdcIssues(basketProblems: BasketProblem[]): DuplicateLdcI
     kind: 'duplicate-ldc',
     problem,
     summary: problem.leagues.map((league) => league.name).join(', '),
-    title: `${problem.leagues.length} ${pluralPl(problem.leagues.length, 'liga', 'ligi', 'lig')} z identycznym LDC_raw (${formatLdcRaw(problem.ldcRaw, 3)})`
+    title: t('ldc_issue_duplicate_title', 'ui', {
+      count: problem.leagues.length,
+      value: formatLdcRaw(problem.ldcRaw, 3)
+    })
   }));
 }
 
@@ -209,8 +233,8 @@ function buildOrderConflictIssues(
     id: `order-conflict-${index}-${problem.league1Index}-${problem.league2Index}`,
     kind: 'order-conflict',
     problem,
-    summary: `${problem.league1} ma niższy multiplier niż ${problem.league2}, mimo lepszego rankingu`,
-    title: `Konflikt kolejności: rank ${problem.league1Rank} vs ${problem.league2Rank}`
+    summary: orderSummary(problem),
+    title: orderTitle('ldc_issue_order_title', problem)
   }));
 }
 
@@ -220,8 +244,8 @@ function buildTieringConflictIssues(tieringProblems: TieringProblem[]): TieringC
     id: `tiering-conflict-${index}-${problem.higherLeagueId}-${problem.lowerLeagueId}`,
     kind: 'tiering-conflict',
     problem,
-    summary: `${problem.lowerLeagueName} ma ${problem.lowerLeagueStars.toFixed(1)} gwiazdki mimo gorszego ranku niż ${problem.higherLeagueName}`,
-    title: `Niespójny tiering: rank ${problem.higherLeagueRank} i ${problem.lowerLeagueRank}`
+    summary: tieringSummary(problem),
+    title: tieringTitle('ldc_issue_tiering_title', problem)
   }));
 }
 
@@ -255,9 +279,9 @@ function buildConsistencyConflictIssues(
       id: `consistency-conflict-order-${index}-${pairIds.join('-')}`,
       kind: 'consistency-conflict',
       orderProblem: problem,
-      summary: `${problem.league1} ma niższy multiplier niż ${problem.league2}, mimo lepszego rankingu`,
+      summary: orderSummary(problem),
       tieringProblem: null,
-      title: `Niespójność rankingu: rank ${problem.league1Rank} vs ${problem.league2Rank}`
+      title: orderTitle('ldc_issue_ranking_title', problem)
     });
   });
 
@@ -270,9 +294,9 @@ function buildConsistencyConflictIssues(
 
     if (existingIssue) {
       existingIssue.id = `consistency-conflict-combined-${index}-${pairIds.join('-')}`;
-      existingIssue.summary = `${existingIssue.summary}. ${problem.lowerLeagueName} ma ${problem.lowerLeagueStars.toFixed(1)} gwiazdki mimo gorszego ranku niż ${problem.higherLeagueName}`;
+      existingIssue.summary = `${existingIssue.summary}. ${tieringSummary(problem)}`;
       existingIssue.tieringProblem = problem;
-      existingIssue.title = `Niespójność rankingu i tieringu: rank ${problem.higherLeagueRank} i ${problem.lowerLeagueRank}`;
+      existingIssue.title = tieringTitle('ldc_issue_ranking_tiering_title', problem);
       return;
     }
 
@@ -282,9 +306,9 @@ function buildConsistencyConflictIssues(
       id: `consistency-conflict-tiering-${index}-${pairIds.join('-')}`,
       kind: 'consistency-conflict',
       orderProblem: null,
-      summary: `${problem.lowerLeagueName} ma ${problem.lowerLeagueStars.toFixed(1)} gwiazdki mimo gorszego ranku niż ${problem.higherLeagueName}`,
+      summary: tieringSummary(problem),
       tieringProblem: problem,
-      title: `Niespójny tiering: rank ${problem.higherLeagueRank} i ${problem.lowerLeagueRank}`
+      title: tieringTitle('ldc_issue_tiering_title', problem)
     });
   });
 
@@ -299,7 +323,7 @@ function buildConsistencyConflictIssues(
     }
 
     existingIssue.duplicateProblem = problem;
-    existingIssue.summary = `${existingIssue.summary}. Te same ligi wpadają też w identyczny LDC_raw`;
+    existingIssue.summary = `${existingIssue.summary}. ${t('ldc_issue_same_ldc_note')}`;
   });
 
   return [...issueMap.values()];
@@ -330,27 +354,27 @@ export function buildLdcIssueGroups(
     {
       id: 'configuration',
       issues: buildConfigurationIssues(settings),
-      label: 'Konfiguracja i dane'
+      label: t('ldc_group_configuration')
     },
     {
       id: 'consistency-conflict',
       issues: consistencyIssues,
-      label: 'Konflikty spójności'
+      label: t('ldc_group_consistency')
     },
     {
       id: 'duplicate-ldc',
       issues: duplicateIssues,
-      label: 'Konflikty LDC_raw'
+      label: t('ldc_group_duplicate')
     },
     {
       id: 'order-conflict',
       issues: orderIssues,
-      label: 'Konflikty kolejności'
+      label: t('ldc_group_order')
     },
     {
       id: 'tiering-conflict',
       issues: tieringIssues,
-      label: 'Niespójny tiering'
+      label: t('ldc_group_tiering')
     }
   ];
 

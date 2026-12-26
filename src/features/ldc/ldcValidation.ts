@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { t } from '@/i18n';
+
 export const LDC_ALPHA_RANGE = {
   basket: { max: 10, min: 0.1 },
   simple: { max: 20, min: 0.1 }
@@ -14,7 +16,9 @@ const finiteNumberSchema = z.number();
 const starsSchema = finiteNumberSchema
   .min(0.5)
   .max(5)
-  .refine((value) => Number.isInteger(value * 2), 'Gwiazdki muszą mieć krok 0,5');
+  .refine((value) => Number.isInteger(value * 2), {
+    error: () => t('ldc_validation_stars_step')
+  });
 
 const leagueSchema = z.object({
   id: z.string().trim().min(1).optional(),
@@ -103,6 +107,6 @@ export function parseLdcSettingsPayload(payload: unknown) {
 export function formatLdcValidationError(error: z.ZodError) {
   return error.issues
     .slice(0, 5)
-    .map((issue) => `${issue.path.join('.') || 'plik'}: ${issue.message}`)
+    .map((issue) => `${issue.path.join('.') || t('ldc_validation_file')}: ${issue.message}`)
     .join('; ');
 }

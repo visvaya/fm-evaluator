@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { onBackdropClick } from '@/utils/backdrop';
 
 // Phase 5D: Generic modal helpers (reusable beyond LDC)
@@ -18,7 +19,7 @@ export function showAlertModal(title: string, message: string, onClose?: () => v
                     class="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"
                     type="button"
                 >
-                    OK
+                    ${escapeHtmlAttribute(t('ldc_dialog_ok'))}
                 </button>
             `
   );
@@ -87,22 +88,27 @@ export function showConfirmModal(
     title,
     message,
     [
-      { id: 'modal-cancel-btn', label: 'Anuluj', onSelect: onCancel },
-      { id: 'modal-confirm-btn', isPrimary: true, label: 'OK', onSelect: onConfirm }
+      { id: 'modal-cancel-btn', label: t('ldc_dialog_cancel'), onSelect: onCancel },
+      { id: 'modal-confirm-btn', isPrimary: true, label: t('ldc_dialog_ok'), onSelect: onConfirm }
     ],
     onCancel
   );
 }
 
-/** "OK" is true, "Anuluj" is false, leaving the dialog any other way is null. */
+/** Confirming is true, cancelling is false, leaving the dialog any other way is null. */
 export function showQuestionModalAsync(title: string, message: string): Promise<boolean | null> {
   return new Promise((resolve) => {
     showChoiceModal(
       title,
       message,
       [
-        { id: 'modal-cancel-btn', label: 'Anuluj', onSelect: () => resolve(false) },
-        { id: 'modal-confirm-btn', isPrimary: true, label: 'OK', onSelect: () => resolve(true) }
+        { id: 'modal-cancel-btn', label: t('ldc_dialog_cancel'), onSelect: () => resolve(false) },
+        {
+          id: 'modal-confirm-btn',
+          isPrimary: true,
+          label: t('ldc_dialog_ok'),
+          onSelect: () => resolve(true)
+        }
       ],
       () => resolve(null)
     );

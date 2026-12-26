@@ -3789,13 +3789,13 @@
   },
   "src/ui/ldcModalBindings.ts": {
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-call": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -3822,7 +3822,7 @@
   },
   "src/ui/ldcModalImportExport.ts": {
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 2
     },
     "typescript/no-unsafe-argument": {
       "count": 2
@@ -3831,7 +3831,7 @@
       "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 1
     }
   },
   "src/ui/ldcModalMappings.ts": {

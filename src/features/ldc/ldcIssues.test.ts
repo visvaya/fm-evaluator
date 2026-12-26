@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
+import { checkOrderConsistency } from '@/computing/ldcUtils';
 import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 
 import { buildLdcIssueGroups, detectTieringConflicts } from './ldcIssues';
@@ -22,15 +23,18 @@ vi.mock('@/i18n', async () => {
     )
   );
   return {
-    t: (key: string, _category: string, params: Record<string, string> = {}) => {
+    t: (key: string, _category: string, params: Record<string, number | string> = {}) => {
       let text = messages.get(key) ?? key;
       for (const [name, value] of Object.entries(params)) {
-        text = text.replace(`{${name}}`, value);
+        text = text.replaceAll(`{${name}}`, String(value));
       }
       return text;
     }
   };
 });
+
+// League validation runs below the UI and reads the same catalog through the bridge.
+vi.mock('@/lib/i18nBridge', () => import('@/i18n'));
 
 function makeLeague(overrides: Partial<LeagueData>): LeagueData {
   return {
@@ -96,6 +100,32 @@ describe('ldcIssues', () => {
     ldcSettings.leagues = [];
 
     expect(titles).toEqual([]);
+  });
+
+  it('words every other issue and group from the message catalog', () => {
+    ldcMappingState.cache = {};
+    const leagues = [
+      makeLeague({ id: 'a', name: 'A', nation: 'Anglia', rank: 1, multiplier: 0.5, stars: 2 }),
+      makeLeague({ id: 'b', name: 'B', nation: 'Anglia', rank: 2, multiplier: 1, stars: 4 })
+    ];
+    ldcSettings.leagues = leagues;
+
+    const groups = buildLdcIssueGroups(
+      { ...ldcSettings, baseLeague: 'Gone', leagues },
+      [],
+      checkOrderConsistency(leagues)
+    );
+    ldcMappingState.cache = null;
+    ldcSettings.leagues = [];
+
+    expect(groups.map((group) => group.label)).toEqual([
+      'Settings and data',
+      'Consistency conflicts'
+    ]);
+    expect(groups.flatMap((group) => group.issues.map((issue) => issue.title))).toEqual([
+      'Invalid base league',
+      'Ranking and tier conflict: rank 1 and 2'
+    ]);
   });
 
   it('words a lost mapping from the message catalog', () => {

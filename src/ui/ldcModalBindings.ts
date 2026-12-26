@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises -- Legacy LDC modal actions still bridge DOM-owned inputs and mutable singleton settings. */
 
-import { pluralPl } from '@/utils/pluralPl';
+import { t } from '@/i18n';
+import { errorText } from '@/utils/errorText';
 
 import { loadDefaultLDCData } from '../computing/ldc';
 import { ldcSettings } from '../config/ldcConfig';
@@ -18,17 +19,14 @@ export async function loadDefaultLeaguesAction(
 ): Promise<void> {
   return new Promise((resolve) => {
     showConfirmModal(
-      'Załaduj domyślny spis lig',
-      'Czy na pewno chcesz załadować domyślny spis lig? Obecna lista lig zostanie zastąpiona.',
+      t('ldc_default_leagues_confirm_title'),
+      t('ldc_default_leagues_confirm_msg'),
       async () => {
         try {
           const defaultLeagues = await loadDefaultLDCData();
 
           if (defaultLeagues.length === 0) {
-            showAlertModal(
-              'Błąd',
-              'Nie udało się załadować domyślnych lig. Sprawdź konsolę przeglądarki (F12).'
-            );
+            showAlertModal(t('ldc_load_error_title'), t('ldc_load_error_msg'));
             return;
           }
 
@@ -38,16 +36,14 @@ export async function loadDefaultLeaguesAction(
           saveLDCSettings();
           options.onSettingsChanged();
           showAlertModal(
-            'Sukces',
-            `Załadowano ${defaultLeagues.length} ${pluralPl(defaultLeagues.length, 'ligę', 'ligi', 'lig')} z domyślnego spisu.`
+            t('ldc_default_leagues_loaded_title'),
+            t('ldc_default_leagues_loaded_msg', 'ui', { count: defaultLeagues.length })
           );
-        } catch (error: any) {
+        } catch (error) {
           console.error('Error loading default leagues:', error);
           showAlertModal(
-            'Błąd',
-            `Błąd podczas ładowania domyślnych lig: ${
-              error.message
-            }\n\nSprawdź konsolę przeglądarki (F12) dla szczegółów.`
+            t('ldc_load_error_title'),
+            t('ldc_default_leagues_error_msg', 'ui', { error: errorText(error) })
           );
           if ((window as any).addAudit) {
             (window as any).addAudit('ldc_load_default_error', { error: String(error) }, 'error');

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getMappingTarget } from '@/computing/ldcMappings';
@@ -64,7 +65,9 @@ describe('ldcTableModel', () => {
 
     expect(performance.now() - started).toBeLessThan(1000);
     expect(
-      rows.every((row) => row.validationErrors.some((error) => error.includes('Duplikat')))
+      rows.every((row) =>
+        row.validationErrors.some((error) => error === 'ldc_validation_duplicate_name')
+      )
     ).toBe(true);
   });
 
@@ -106,7 +109,7 @@ describe('ldcTableModel', () => {
       ])
     );
 
-    expect(rows[1]?.validationErrors).toContain('Powielona nazwa ligi bez przypisanego kraju');
+    expect(rows[1]?.validationErrors).toContain('ldc_validation_ambiguous_name');
   });
 
   it('filters mapped leagues by target name and nation instead of name alone', () => {

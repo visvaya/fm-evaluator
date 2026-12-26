@@ -98,6 +98,12 @@ describe('ldcModalImportExport actions', () => {
     vi.unstubAllGlobals();
   });
 
+  it('words a rejected mappings file from the message catalog', async () => {
+    await importLdcMappingsFileAction(new File(['{}'], 'mappings.json'), actions());
+
+    expect(document.querySelector('h3')?.textContent).toBe('ldc_import_error_title');
+  });
+
   it('imports mappings from a JSON file', async () => {
     const file = new File(
       [JSON.stringify({ mappings: { Ekstraklasa: 'Premier League' } })],
