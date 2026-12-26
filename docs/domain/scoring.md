@@ -12,15 +12,27 @@ The rules below are the contract of `src/data/`. Every example is a test in `src
 
 - A zero in the data is a value.
 - A rate without attempts is a gap: a shooting rate without a shot, a header rate without a header.
-- A share or rate that the file gives is kept; it is derived only where the file has none.
 - A missing value is a gap; a cell such as `N/A` or `brak` is missing. A filter shows it as "-", never as 0.
 - A duel win rate is derived only from at least 10 headers and 10 tackles. Below that it is a gap.
 
-A count rebuilt from a rounded rate (shots and goals from outside the box, tackle and penalty attempts, chances created) is rounded to a whole number. For combined files it is rounded in the minutes of the files that carry the matching total, then scaled to all the player's minutes.
+A count rebuilt from a rounded rate (shots and goals from outside the box, key headers, tackle and penalty attempts, chances created) is rounded to a whole number. For combined files it is rounded in the minutes of the files that carry the matching total, then scaled to all the player's minutes.
 
 Example: a file with 1000 of a player's 1100 minutes has 4 shots, all from outside the box at 0.36 per 90. `Shts In %` is 0.00.
 
 Examples: 4 shots in 1234 minutes, all from outside the box at 0.29 per 90, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
+
+### Shares of an import
+
+No language configuration reads a percentage column: an import brings counts and rates per 90, and the shares come from them. Where a row already has a share:
+
+- `Pas %` and `Tck %` are rebuilt from the attempted and completed counts. Without the completed count the share of the row stays.
+- `Sv %` and `xSv %` are rebuilt from the three kinds of saves and the goals conceded; `xSv %` also needs `xGP`. Without one of these columns the share of the row stays, and without all three save columns nothing is derived from saves.
+- `Gls In Box %`, `Shts In %` and `In Box Conv %` are rebuilt from the totals and the values from outside the box, when the row lacks any of the three.
+- Every other share is kept, for example `Hdr %`, `ShT %`, `Conv %` and `Tck W %`.
+
+The rebuilt shares replace a value because counts are exact and add up across combined files, which a rounded percentage does not.
+
+Example: 9 of 10 passes and 4 of 10 headers, with `Pas %` 80 and `Hdr %` 50 in the row, give `Pas %` 90.0 and keep `Hdr %` 50. 2, 3 and 5 saves of the three kinds with 5 goals conceded give `Sv %` 66.7. 10 shots, 0.40 per 90 of them from outside the box over 900 minutes, give `Shts In %` 60.00.
 
 ### Totals of combined files
 

@@ -119,6 +119,21 @@ describe('rates without a divisor', () => {
   });
 });
 
+describe('a rate column without a number', () => {
+  it.each([
+    ['abc', 'def'],
+    ['-', 'N/A']
+  ])('takes the newest of the cells %s and %s', (older, newer) => {
+    // The first row is the highest file, so the newest.
+    const merged = played([
+      { 'Int/90': newer, Mins: 900 },
+      { 'Int/90': older, Mins: 900 }
+    ]);
+
+    expect(merged?.['Int/90']).toBe(newer);
+  });
+});
+
 describe('overwrite mode', () => {
   it('replaces the whole row of a lower file of the same kind', () => {
     const [merged] = merge('overwrite', [

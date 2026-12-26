@@ -245,14 +245,50 @@ describe('gaps and zeros', () => {
     expect(duels).toMatchObject({ skipped: true, val: '-' });
   });
 
-  it('keeps a share the file gives, and derives a share of the whole', () => {
-    const given: PlayerRow = { Mins: 900, 'Pas %': '80', 'Ps C': 9, 'Pas A': 10 };
-    const all: PlayerRow = { Mins: 900, 'Ps C': 10, 'Pas A': 10 };
-    derive(given);
-    derive(all);
+  it('rebuilds some shares from the counts of an import and keeps the others', () => {
+    // An import names every column by its schema id and by its English header.
+    const player: PlayerRow = {
+      Mins: 900,
+      statistic_passes_attempted: 10,
+      'Pas A': 10,
+      statistic_passes_completed: 9,
+      'Ps C': 9,
+      'Pas %': '80',
+      statistic_headers_attempted: 10,
+      'Hdrs A': 10,
+      statistic_headers_won: 4,
+      Hdrs: 4,
+      'Hdr %': '50',
+      statistic_saves_held: 2,
+      Svh: 2,
+      statistic_saves_parried: 3,
+      Svp: 3,
+      statistic_saves_tipped: 5,
+      Svt: 5,
+      statistic_goals_conceded: 5,
+      Conc: 5,
+      'Sv %': '71',
+      statistic_shots: 10,
+      Shots: 10,
+      statistic_shots_outside_box_per_90: '0.40',
+      'Shots Outside Box/90': '0.40',
+      'Shts In %': '99'
+    };
+    derive(player);
 
-    expect(given['Pas %']).toBe('80');
-    expect(all['Pas %']).toBe('100.00');
+    expect(player).toMatchObject({
+      'Hdr %': '50',
+      'Pas %': '90.0',
+      'Shts In %': '60.00',
+      'Sv %': '66.7'
+    });
+  });
+
+  it('derives a share of the whole', () => {
+    const player: PlayerRow = { Mins: 900, 'Ps C': 10, 'Pas A': 10 };
+    derive(player);
+
+    expect(player['Pas %']).toBe('100.00');
   });
 });
 

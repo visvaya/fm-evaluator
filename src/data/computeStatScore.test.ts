@@ -267,3 +267,17 @@ describe('isSkippedStat – rates without attempts', () => {
     expect(isSkippedStat(name, { [name]: '0', [attempts]: 4 }, cleanValue)).toBe(false);
   });
 });
+
+describe('computeStatScore – a statistic without a pool distribution', () => {
+  it('counts from 0 in steps of 1', () => {
+    // 10 + (1 - 0) / 1 * 5
+    const { sScore } = computeStatScore(
+      { 'xA/90': 1 },
+      ['xA/90'],
+      { isLow: false, position: 'AMC', statDist: {} },
+      cleanValue
+    );
+
+    expect(sScore).toBe(15);
+  });
+});
