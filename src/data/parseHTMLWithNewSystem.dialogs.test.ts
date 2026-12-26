@@ -405,9 +405,10 @@ describe('parse dialogs', () => {
     setConfidence(confidence);
     vi.stubGlobal('i18n', { t: (key: string) => key });
 
-    await expect(load('odd.html', HTML.replace('Pace', 'Unknown column'))).rejects.toThrow(
-      'import_app_incomplete'
-    );
+    await expect(load('odd.html', HTML.replace('Pace', 'Unknown column'))).rejects.toMatchObject({
+      cause: { name: 'ZodError' },
+      message: 'import_app_incomplete'
+    });
     expect(processor.fileStack).toEqual([]);
   });
 });

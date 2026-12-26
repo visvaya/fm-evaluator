@@ -60,9 +60,9 @@ export async function requestUserMappings({
     currentColumnMap,
     fileName
   );
-  const { data: userMappings } = headerAnswerSchema.safeParse(answer);
+  const { data: userMappings, error } = headerAnswerSchema.safeParse(answer);
   if (userMappings === undefined) {
-    throw new Error(t('import_app_incomplete', 'ui'));
+    throw new Error(t('import_app_incomplete', 'ui'), { cause: error });
   }
   return userMappings;
 }

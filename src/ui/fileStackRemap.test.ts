@@ -108,7 +108,10 @@ describe('fileStackRemap', () => {
           languageConfig: null,
           schemaRegistry: null
         })
-      ).rejects.toThrow('import_app_incomplete');
+      ).rejects.toMatchObject({
+        cause: { name: 'ZodError' },
+        message: 'import_app_incomplete'
+      });
     }
   );
 });
