@@ -65,7 +65,7 @@ const NBSP = String.fromCodePoint(0xa0);
 const INVISIBLE = [0x200b, 0xfeff, 0xa0].map((code) => String.fromCodePoint(code));
 const EURO = String.fromCodePoint(0x20ac);
 const POUND = String.fromCodePoint(0xa3);
-const MULTIPLIERS = { K: 1000, M: 1_000_000 };
+const MULTIPLIERS = { B: 1_000_000_000, K: 1000, M: 1_000_000, t: 1000 };
 
 const locale = constantFrom<Separators>(
   { decimalSeparator: '.', thousandSeparator: ',' },
@@ -118,7 +118,13 @@ const money = record<Amount>({
     (amount) => `${amount} CHF`,
     (amount) => `${amount} K\u010D`,
     (amount) => `${amount} lei`,
-    (amount) => `R$ ${amount}`
+    (amount) => `R$ ${amount}`,
+    (amount) => `${amount} MXN`,
+    (amount) => `${amount} BGN`,
+    (amount) => `${amount} MYR`,
+    (amount) => `${amount} KRW`,
+    (amount) => `${amount} BRL`,
+    (amount) => `${amount} TRY`
   )
 });
 

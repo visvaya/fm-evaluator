@@ -8,9 +8,20 @@
  * - €1,000- - minus at end (if not thousand separator)
  * - And more...
  */
+import { LETTER_CURRENCY } from '../../data/parseNumber';
+
 const NBSP = '\u00A0';
 const RANGE_SEPARATORS = [' - ', ' – '];
 const DIGIT = /\d/;
+
+// What may follow a unit key inside its own word: nothing, or the rest of a longer form of it
+// ("mln", "Mio", "mil", "mill", "tn"). Any other letter makes it another word, such as a currency
+// code ("MXN"). Han and Hangul units are written straight against the next word ("10万円").
+const WORD_END = /^(?:ln|io|ill?|n)?(?!\p{L})/iu;
+const UNSPACED_SCRIPT = /[\p{Script=Han}\p{Script=Hangul}]/u;
+
+const isUnit = (text, key) =>
+  text.startsWith(key) && (UNSPACED_SCRIPT.test(key) || WORD_END.test(text.slice(key.length)));
 
 function lastDigitIndex(text) {
   for (let index = text.length - 1; index >= 0; index -= 1) {
@@ -110,22 +121,21 @@ export class CurrencyParser {
       }
     }
 
-    // Remove non-breaking spaces (critical for Polish files)
-    str = str.replaceAll('\u00A0', ' ').replaceAll(/\s+/g, '');
-
-    // Remove currency symbols so that a multiplier suffix such as "1,5M zł" stays at the end
-    str = str.replaceAll(/[€$£¥]|zł|kr|kč/gi, '');
+    // Remove currencies, those written in letters first ("R$"). The spaces stay until the unit is
+    // read, because they end a word.
+    str = str.replaceAll(LETTER_CURRENCY, ' ').replaceAll(/[€$£¥]/g, '');
 
     // Unit of the export language right after the last digit ("1.5K", "1.6 tys.", "1.3万/年").
-    // Case matters: Spanish "m" is a thousand and "M" a million. A word that only ends with the
-    // same letter (Turkish "yıllık", yearly) is not a unit. Longer units are tried first.
+    // Case matters: Spanish "m" is a thousand and "M" a million. A word that only starts or ends
+    // with the same letter (Turkish "yıllık", yearly) is not a unit. Longer units are tried first.
     const multipliers = Object.entries(languageConfig.multipliers || {}).toSorted(
       ([left], [right]) => right.length - left.length
     );
     const afterDigits = lastDigitIndex(str) + 1;
-    const unit = multipliers.find(([key]) => str.startsWith(key, afterDigits));
+    const tail = str.slice(afterDigits).trimStart();
+    const unit = multipliers.find(([key]) => isUnit(tail, key));
     const multiplier = unit ? unit[1] : 1;
-    str = str.slice(0, afterDigits);
+    str = str.slice(0, afterDigits).replaceAll(/\s+/g, '');
 
     // Remove thousand separators first, so a dot that groups thousands cannot swallow the decimal
     // comma after it has become a dot ("1.234,5" -> "1234,5" -> "1234.5")

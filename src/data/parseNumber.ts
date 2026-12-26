@@ -3,7 +3,7 @@
 // A dot that closes an abbreviation ("tys.", "kr.") belongs to the word, not to the number.
 const ABBREVIATION_DOT = /(?<=\p{L})\./gu;
 // Currencies written in letters, which may follow a suffix without a space ("250Mkr").
-const LETTER_CURRENCY = /zł|kr|kč|chf|lei|r\$/giu;
+export const LETTER_CURRENCY = /zł|kr|kč|chf|lei|r\$/giu;
 // A suffix is a word of its own right after the number, never the start of another word.
 const MILLIONS = /\d\s*(?:mln|mil|m)(?!\p{L})/iu;
 // Read in the text as written: stripUnitWords joins "mln" to the word after it ("1,5MPLN").

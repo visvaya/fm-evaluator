@@ -195,6 +195,24 @@ describe('CurrencyParser with the language configs', () => {
   });
 
   it.each([
+    ['de', '1.5 Mio. \u20AC', 1_500_000],
+    ['es', '250 mil \u20AC', 250_000],
+    ['nl', '1.5 mln \u20AC', 1_500_000],
+    ['pl', '1.5 mln \u20AC', 1_500_000],
+    ['sv', '250 tn \u20AC', 250_000],
+    ['ja', '10\u4E07\u5186', 100_000]
+  ])('reads the %s unit word in %s', (id, cell, value) => {
+    expect(parse(id, cell)).toBe(value);
+  });
+
+  it.each(['250 MXN', '250 BGN', '250 MYR', '250 KRW', '250 TRY', '250MXN'])(
+    'reads no unit in the currency code of %s',
+    (cell) => {
+      expect(parse('en', cell)).toBe(250);
+    }
+  );
+
+  it.each([
     ['en', '9K \u20AC - 35K \u20AC', 22_000],
     ['en', '500 \u20AC - 6K \u20AC', 3250],
     ['fr', '14K \u20AC - 140K \u20AC', 77_000],
