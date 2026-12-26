@@ -384,10 +384,11 @@ export async function parseHTMLWithNewSystemData(
       const savedSettings = localStorage.getItem(`structureHash_${structureHash}`);
       if (savedSettings) {
         try {
-          const settings = JSON.parse(savedSettings);
-          if (settings.formatSettings) {
-            formatContext = { fileId, ...settings.formatSettings };
-            normalizationConfig = NormalizationConfig.fromSettings(settings.formatSettings);
+          const settings: { formatCorrections?: FormatSettings } = JSON.parse(savedSettings);
+          // Only the user's corrections: an entry with every format of one file is ignored.
+          if (settings.formatCorrections) {
+            formatContext = applyFormatCorrections(detected, settings.formatCorrections);
+            normalizationConfig = NormalizationConfig.fromSettings(settings.formatCorrections);
             skipFormatModal = true;
             console.log(
               `[DataProcessor] Using saved format settings for structure hash ${structureHash} (confidence < 0.9)`
@@ -464,8 +465,9 @@ export async function parseHTMLWithNewSystemData(
       }
 
       if (userChoices) {
+        const corrections = formatCorrections(detected, userChoices);
         if (userChoices.applyToAll) {
-          sessionState.bulkFormatSettings = formatCorrections(detected, userChoices);
+          sessionState.bulkFormatSettings = corrections;
           sessionStorage.setItem(
             'bulkFormatSettings',
             JSON.stringify(sessionState.bulkFormatSettings)
@@ -477,7 +479,7 @@ export async function parseHTMLWithNewSystemData(
 
         const hashForSave = computeStructureHash(headers);
         const settingsToSave = {
-          formatSettings: userChoices,
+          formatCorrections: corrections,
           hash: hashForSave,
           headers: headers.toSorted(compareCodeUnits),
           timestamp: Date.now()
