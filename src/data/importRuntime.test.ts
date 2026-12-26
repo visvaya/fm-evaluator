@@ -275,7 +275,8 @@ describe('importRuntime', () => {
   });
 
   it('parses imported html with batch info and progress callback', async () => {
-    const parseHTML = vi.fn().mockResolvedValue({ type: 'stats' });
+    const parseHTML = vi.fn<Parameters<typeof parseImportedHtml>[0]['parseHTML']>();
+    parseHTML.mockResolvedValue({ type: 'stats' });
     const onStatus = vi.fn();
     const file = new File(['<style>x</style><table onclick=test></table>'], 'players.html', {
       type: 'text/html'
@@ -302,9 +303,9 @@ describe('importRuntime', () => {
       { current: 2, total: 4 }
     );
 
-    const progressCallback = parseHTML.mock.calls[0][5] as (stage: string) => void;
-    progressCallback('detecting');
-    progressCallback('processing');
+    const progressCallback = parseHTML.mock.calls[0]?.[5];
+    progressCallback?.('detecting');
+    progressCallback?.('processing');
 
     expect(onStatus).toHaveBeenCalledWith('import_detecting_language', 2, 4);
     expect(onStatus).toHaveBeenCalledWith('import_processing_file', 2, 4);

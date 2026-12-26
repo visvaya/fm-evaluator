@@ -35,6 +35,16 @@ describe('headers', () => {
     expect(mapped(['n.a.m.e']).columnMap).toEqual({ 0: 'basic_name' });
   });
 
+  it.each(['name', 'n.a.m.e'])(
+    'matches %s the same way when the file carries it twice',
+    (header) => {
+      const { ambiguousHeaders, columnMap, unmappedHeaders } = mapped([header, header]);
+      expect(columnMap).toEqual({ 0: 'basic_name' });
+      expect(unmappedHeaders).toEqual([]);
+      expect(ambiguousHeaders).toEqual([expect.objectContaining({ duplicateOf: 0, index: 1 })]);
+    }
+  );
+
   // The score of the other column shows when the winner is already taken.
   it.each([
     {
@@ -85,8 +95,25 @@ describe('dates', () => {
     expect(parseDate('03/25/2001', file)).toBe('2001-03-25');
   });
 
-  it('takes no order from two digit years', () => {
-    expect(parseDate('12/25/99', detected('date', ['12/25/99']))).toBeNull();
+  it.each([
+    { file: ['12/25/99'], cell: '12/25/99', read: '1999-12-25' },
+    { file: ['01/02/99', '03/25/99'], cell: '01/02/99', read: '1999-01-02' },
+    { file: ['01/02/99'], cell: '01/02/99', read: '1999-02-01' },
+    { file: ['01/02/2000', '1/2/99'], cell: '1/2/99', read: '1999-02-01' }
+  ])('reads $cell in a file of two digit years $file as $read', ({ file, cell, read }) => {
+    expect(parseDate(cell, detected('date', file))).toBe(read);
+  });
+
+  it.each(['3/4/99.', '3 / 4 / 99', '3/4/1999.'])(
+    'reads %s day first where the file cannot tell the order',
+    (cell) => {
+      expect(parseDate(cell, detected('date', ['1/2/99', cell]))).toBe('1999-04-03');
+    }
+  );
+
+  it('takes no order from a two digit year in front', () => {
+    const file = detected('date', ['99/1/17', '98/2/18', '4/15/1990']);
+    expect(parseDate('6/11/1990', file)).toBe('1990-06-11');
   });
 
   it.each([
