@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const bootstrapSideEffects = [
   '../config/languageConfigLoader.js',
   '../lib/legacyParsingGlobals',
-  '../mapping/contextResolver.js',
   '../mapping/smartHeaderMapper.js',
   '../parsing/workerParser',
   '../storage/db',

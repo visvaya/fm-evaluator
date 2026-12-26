@@ -2,11 +2,11 @@
 /**
  * Tests for SmartHeaderMapper and ContextResolver
  *
- * SmartHeaderMapper depends on window.ContextResolver + window.SchemaRegistry.
- * ContextResolver depends on window.SchemaRegistry.
- * We mock SchemaRegistry and import the real modules.
+ * SchemaRegistry is mocked; the mapping modules are the real ones.
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { resolveAmbiguous } from './contextResolver';
 
 // ---------------------------------------------------------------------------
 // Minimal SchemaRegistry mock
@@ -85,17 +85,12 @@ beforeAll(() => {
 // ContextResolver and SmartHeaderMapper use `window.SchemaRegistry` in constructor
 // so we load them AFTER SchemaRegistry is mocked via dynamic import
 let SmartHeaderMapper: any;
-let ContextResolver: any;
 
 beforeAll(async () => {
   // @ts-ignore
   await import('../schema/schemaRegistry.js');
   // Override the real one with our mock
   (window as any).SchemaRegistry = createMockSchemaRegistry();
-
-  // @ts-ignore
-  await import('./contextResolver.js');
-  ContextResolver = (window as any).ContextResolver;
 
   // @ts-ignore
   await import('./smartHeaderMapper.js');
@@ -310,34 +305,61 @@ describe('SmartHeaderMapper.mapHeaders', () => {
 });
 
 // ============================================================================
-// ContextResolver._calculateConfidence
+// resolveAmbiguous: confidence
 // ============================================================================
 
-describe('ContextResolver._calculateConfidence', () => {
-  let resolver: any;
-  beforeEach(() => {
-    resolver = new ContextResolver();
+describe('resolveAmbiguous confidence', () => {
+  // Without a category in the registry, a rule scores 2 per listed neighbour and nothing else.
+  const registry = { get: () => null, getByCategory: () => [] };
+  const headers = ['A', 'B', 'C', 'X'];
+
+  const resolve = (first: string[], second: string[], columnMap: Record<string, string> = {}) =>
+    resolveAmbiguous({
+      allHeaders: headers,
+      columnMap,
+      config: {
+        ambiguous: {
+          X: {
+            context: {
+              one: { neighbors: first, target: 'one' },
+              two: { neighbors: second, target: 'two' }
+            }
+          }
+        }
+      },
+      header: 'X',
+      index: 3,
+      schemaRegistry: registry
+    });
+
+  it.each([
+    { confidence: 'high', first: ['A', 'B'], second: ['C'] }, // 4 to 2
+    { confidence: 'low', first: ['A', 'B'], second: ['A', 'B'] }, // 4 to 4
+    { confidence: 'medium', first: ['A'], second: [] } // 2 to 0
+  ])('is $confidence for $first against $second', ({ confidence, first, second }) => {
+    expect(resolve(first, second)?.confidence).toBe(confidence);
   });
 
-  it('should return high for bestScore>=4 and diff>=2', () => {
-    expect(resolver._calculateConfidence(6, 3, false)).toBe('high');
-    expect(resolver._calculateConfidence(4, 2, false)).toBe('high');
+  it('takes the free candidate when the best column is mapped', () => {
+    expect(resolve(['A', 'B', 'C'], ['A'], { 0: 'one' })).toEqual({
+      alternatives: ['one'],
+      confidence: 'medium', // 2 points, 4 behind the mapped one
+      schemaId: 'two',
+      score: 2
+    });
   });
 
-  it('should return medium for bestScore>=2 and diff>=1', () => {
-    expect(resolver._calculateConfidence(3, 1, false)).toBe('medium');
-    expect(resolver._calculateConfidence(2, 1, false)).toBe('medium');
+  it('asks the user when every candidate is mapped', () => {
+    expect(resolve(['A', 'B'], ['C'], { 0: 'one', 1: 'two' })).toEqual({
+      alternatives: ['two'],
+      confidence: 'low',
+      requiresUserVerification: true,
+      schemaId: 'one',
+      score: 4
+    });
   });
 
-  it('should return low for low scores', () => {
-    expect(resolver._calculateConfidence(1, 0, false)).toBe('low');
-    expect(resolver._calculateConfidence(0, 0, false)).toBe('low');
-  });
-
-  it('should downgrade confidence when alreadyMapped', () => {
-    // High score + alreadyMapped → medium
-    expect(resolver._calculateConfidence(6, 3, true)).toBe('medium');
-    // Medium score + alreadyMapped → low
-    expect(resolver._calculateConfidence(3, 1, true)).toBe('low');
+  it('resolves nothing without evidence', () => {
+    expect(resolve([], [])).toBeNull();
   });
 });

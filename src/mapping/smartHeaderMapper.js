@@ -1,3 +1,5 @@
+import { resolveAmbiguous } from './contextResolver';
+
 // Case, spaces and dots do not tell two headers apart.
 const foldHeader = (text) => text.toLowerCase().replaceAll(/[\s.]/g, '');
 
@@ -15,15 +17,6 @@ const foldHeader = (text) => text.toLowerCase().replaceAll(/[\s.]/g, '');
  * - Anchor-based positioning
  */
 class SmartHeaderMapper {
-  constructor() {
-    // Check dependencies
-    if (window.ContextResolver === undefined) {
-      throw new TypeError('ContextResolver must be loaded before SmartHeaderMapper');
-    }
-
-    this.contextResolver = new window.ContextResolver();
-  }
-
   /**
    * Build header to schema ID map from language config
    * Detects duplicate headers (same header name for multiple schema IDs)
@@ -277,14 +270,14 @@ class SmartHeaderMapper {
         allDuplicateHeaders.has(normalizedHeader) ||
         (languageConfig.ambiguous && languageConfig.ambiguous[normalizedHeader])
       ) {
-        resolutionInfo = this.contextResolver.resolveAmbiguous(
-          originalHeader, // Pass original header for context
-          i,
-          headers, // Pass original headers array for context
-          languageConfig,
-          schemaRegistry,
-          columnMap // Pass existing columnMap to avoid duplicates
-        );
+        resolutionInfo = resolveAmbiguous({
+          allHeaders: headers, // Original headers for context
+          columnMap, // Existing columnMap to avoid duplicates
+          config: languageConfig,
+          header: originalHeader,
+          index: i,
+          schemaRegistry
+        });
 
         if (resolutionInfo) {
           schemaId = resolutionInfo.schemaId;

@@ -6,7 +6,6 @@ import type { FileMetaHelper } from '../uploadMeta';
 declare global {
   interface Window {
     computeStructureHash: (headers: string[]) => string;
-    ContextResolver: any;
     fileMetaHelper?: FileMetaHelper;
     formatInspector: typeof formatInspector;
     FormatVerificationModal: any;
