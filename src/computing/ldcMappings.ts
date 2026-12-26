@@ -163,16 +163,7 @@ export async function ensureLdcMappingsLoadedAsync(): Promise<void> {
     try {
       const mappings = await loadLdcStoredMappings();
       if (mappings) {
-        const normalizedMappings = normalizeLeagueMappings(mappings);
-        ldcMappingState.cache = normalizedMappings;
-        try {
-          localStorage.setItem(
-            'fm24-evaluator-ldc-mappings-v1',
-            JSON.stringify(normalizedMappings)
-          );
-        } catch (error) {
-          console.warn('LDC mappings cache to localStorage failed', error);
-        }
+        ldcMappingState.cache = normalizeLeagueMappings(mappings);
       }
     } catch (error: any) {
       console.warn('LDC mappings load (ldcStorage) error:', error);
@@ -332,23 +323,14 @@ export function rollbackMappingsTransaction(): void {
   mappingsTransaction.backup = null;
 }
 
+// The storage module is the one writer: IndexedDB where there is one, and localStorage.
 function persistLeagueMappings(normalizedMappings: LeagueMappings): void {
-  if (canUseLdcStorageModule()) {
-    saveLdcStoredMappings(normalizedMappings).catch((error: unknown) => {
-      console.warn('LDC mappings save (ldcStorage) error:', error);
-      if ((window as any).addAudit) {
-        (window as any).addAudit('ldc_mappings_save_error', { error: errorText(error) }, 'warn');
-      }
-    });
-  }
-  try {
-    localStorage.setItem('fm24-evaluator-ldc-mappings-v1', JSON.stringify(normalizedMappings));
-  } catch (error) {
-    console.warn('LDC mappings save error:', error);
+  saveLdcStoredMappings(normalizedMappings).catch((error: unknown) => {
+    console.warn('LDC mappings save (ldcStorage) error:', error);
     if ((window as any).addAudit) {
-      (window as any).addAudit('ldc_mappings_save_error', { error: String(error) }, 'warn');
+      (window as any).addAudit('ldc_mappings_save_error', { error: errorText(error) }, 'warn');
     }
-  }
+  });
 }
 
 export function saveLeagueMappings(mappings: LegacyLeagueMappings): void {

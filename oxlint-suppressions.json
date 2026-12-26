@@ -946,10 +946,10 @@
   },
   "src/computing/ldcMappings.ts": {
     "no-restricted-globals": {
-      "count": 12
+      "count": 8
     },
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-argument": {
       "count": 2
@@ -958,13 +958,13 @@
       "count": 1
     },
     "typescript/no-unsafe-call": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "src/computing/ldcNameNormalization.ts": {
