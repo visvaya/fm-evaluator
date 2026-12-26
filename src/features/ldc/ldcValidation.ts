@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { t } from '@/i18n';
+import { isRecord } from '@/utils/isRecord';
 
 export const LDC_ALPHA_RANGE = {
   basket: { max: 10, min: 0.1 },
@@ -65,9 +66,6 @@ export const ldcMappingTemplatesSchema = z.record(
   z.string().trim().min(1),
   z.record(z.string(), mappingTargetSchema)
 );
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The fields that pass their own schema; a key the shape does not know stays. */
 function keepValidFields(record: Record<string, unknown>, shape: Record<string, z.ZodType>) {

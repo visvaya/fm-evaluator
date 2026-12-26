@@ -122,3 +122,21 @@ describe('normalizeLeagueMappings', () => {
     expect(performance.now() - started).toBeLessThan(1000);
   });
 });
+
+describe('stored mappings with a damaged entry', () => {
+  afterEach(() => {
+    ldcMappingState.cache = null;
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the other entries', () => {
+    const stored = { A: { name: 'T1', nation: 5 }, B: { nation: 'X' }, C: 'T3', D: 7 };
+    vi.stubGlobal('localStorage', { getItem: vi.fn(() => JSON.stringify(stored)) });
+    ldcMappingState.cache = null;
+
+    expect(loadLeagueMappings()).toEqual({
+      A: { name: 'T1', nation: '' },
+      C: { name: 'T3', nation: '' }
+    });
+  });
+});
