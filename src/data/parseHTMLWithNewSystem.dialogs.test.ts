@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { computeStructureHash } from './computeStructureHash';
 import { processor } from './dataProcessor';
 import { isImportCancelledError } from './importErrors';
 
@@ -352,5 +353,59 @@ describe('parse dialogs', () => {
 
     expect(modal.show).not.toHaveBeenCalled();
     expect(processor.fileStack).toEqual(loadedWith('bulk.html', 1.25));
+  });
+
+  // Saved settings that are used spare the question; anything else in the storage is ignored.
+  it.each([
+    ['{"decimalSeparator":","}', 0],
+    ['{"decimalSeparator":5}', 1],
+    ['{"targetWageFrequency":"daily"}', 1],
+    ['"comma"', 1],
+    ['null', 1],
+    ['{', 1]
+  ])('with %s in the session asks about the format %s times', async (stored, asked) => {
+    const modal = stubModal('FormatVerificationModal');
+    modal.resolve(null);
+    setConfidence(0.5);
+    sessionStorage.setItem('bulkFormatSettings', stored);
+    await load('stored.html');
+
+    expect(modal.show).toHaveBeenCalledTimes(asked);
+  });
+
+  it.each([
+    ['{"formatCorrections":{"decimalSeparator":","}}', 0],
+    ['{"formatCorrections":{"thousandSeparator":null},"headers":[]}', 0],
+    ['{"formatCorrections":{"decimalSeparator":5}}', 1],
+    ['{"formatCorrections":"comma"}', 1],
+    ['null', 1]
+  ])('with %s saved for these columns asks about the format %s times', async (stored, asked) => {
+    const modal = stubModal('FormatVerificationModal');
+    modal.resolve(null);
+    setConfidence(0.5);
+    const hash = computeStructureHash(['UID', 'Name', 'Pace']);
+    localStorage.setItem(`structureHash_${hash}`, stored);
+    await load('saved.html');
+
+    expect(modal.show).toHaveBeenCalledTimes(asked);
+  });
+
+  it.each([
+    ['FormatVerificationModal', 'skip', 0.5],
+    ['FormatVerificationModal', undefined, 0.5],
+    ['FormatVerificationModal', { decimalSeparator: 5 }, 0.5],
+    ['FormatVerificationModal', { targetWageFrequency: 'daily' }, 0.5],
+    ['HeaderMappingModal', 'skip', 0.95],
+    ['HeaderMappingModal', undefined, 0.95],
+    ['HeaderMappingModal', { 2: 5 }, 0.95]
+  ] as const)('refuses a file when the %s answers %j', async (dialog, answer, confidence) => {
+    stubModal(dialog).resolve(answer);
+    setConfidence(confidence);
+    vi.stubGlobal('i18n', { t: (key: string) => key });
+
+    await expect(load('odd.html', HTML.replace('Pace', 'Unknown column'))).rejects.toThrow(
+      'import_app_incomplete'
+    );
+    expect(processor.fileStack).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 // Global augmentations for legacy scripts that attach to window.
+import type { FormatDialog, HeaderMappingDialog } from '../data/importDialogs';
 import type { parseBatch } from '../parsing/workerParser';
 import type { FileMetaHelper } from '../uploadMeta';
 
@@ -11,8 +12,8 @@ declare global {
     ) => void;
     computeStructureHash: (headers: string[]) => string;
     fileMetaHelper?: FileMetaHelper;
-    FormatVerificationModal: any;
-    HeaderMappingModal: any;
+    FormatVerificationModal?: FormatDialog;
+    HeaderMappingModal?: HeaderMappingDialog;
     ModalQueue: any;
     persistUIState?: () => void;
     processor: any;

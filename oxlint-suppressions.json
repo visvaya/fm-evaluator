@@ -1042,7 +1042,7 @@
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
@@ -1120,9 +1120,6 @@
     "typescript/no-unsafe-argument": {
       "count": 3
     },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
     "typescript/no-unsafe-member-access": {
       "count": 1
     },
@@ -1185,12 +1182,9 @@
       "count": 38
     },
     "no-restricted-globals": {
-      "count": 15
+      "count": 13
     },
     "no-restricted-properties": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     },
     "preserve-caught-error": {
@@ -1205,28 +1199,7 @@
     "sonarjs/no-nested-template-literals": {
       "count": 1
     },
-    "typescript/no-explicit-any": {
-      "count": 22
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 25
-    },
-    "typescript/no-unsafe-call": {
-      "count": 9
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 33
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 10
-    },
     "unicorn/filename-case": {
-      "count": 1
-    },
-    "unicorn/prefer-array-some": {
       "count": 1
     }
   },
@@ -2398,7 +2371,7 @@
   },
   "src/types/global.d.ts": {
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 2
     }
   },
   "src/ui/ModalQueue.test.ts": {
@@ -2538,13 +2511,13 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-argument": {
       "count": 11
     },
     "typescript/no-unsafe-assignment": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-call": {
       "count": 1
@@ -2561,11 +2534,6 @@
       "count": 7
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/ui/fileStackRemap.ts": {
-    "max-params": {
       "count": 1
     }
   },
@@ -2807,17 +2775,6 @@
     },
     "unicorn/prefer-ternary": {
       "count": 3
-    }
-  },
-  "src/ui/headerMappingModal.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
     }
   },
   "src/ui/healthCheck.ts": {

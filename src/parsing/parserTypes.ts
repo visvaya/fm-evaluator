@@ -2,7 +2,7 @@
  * Types shared by the parser worker, its bridge and the main-thread wrapper.
  */
 export interface BatchParseRequest {
-  formatContext: Partial<FormatContext>;
+  formatContext: ParseFormat;
   languageConfig?: LanguageConfig;
   normalizationConfig?: NormalizationConfig | null;
   schemaInfo: SchemaInfo;
@@ -39,6 +39,9 @@ export type WageFrequency = 'monthly' | 'weekly' | 'yearly';
 /** A cell as it reaches a value parser. */
 export type RawValue = null | string | undefined;
 
+/** A cell as a value parser leaves it. */
+export type ParsedCell = number | RawValue;
+
 /** The parts of a file's format that the value parsers read. */
 export interface ParseFormat {
   dateFormat?: { confidence?: number; format?: string; separator?: string };
@@ -48,12 +51,12 @@ export interface ParseFormat {
 
 export interface ParseResult {
   error?: string;
-  value: unknown;
+  value: ParsedCell;
 }
 
 export interface SchemaInfo {
   id: string;
-  supportsFrequency?: boolean;
+  supportsFrequency?: boolean | undefined;
   type:
     | 'attribute'
     | 'currency'

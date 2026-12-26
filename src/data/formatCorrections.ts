@@ -1,7 +1,7 @@
 // What "apply to all files" carries from one file of a batch to the others: only what the user
 // changed in the format dialog. Everything else is detected in each file on its own.
 
-import type { WageFrequency } from '../parsing/parserTypes';
+import type { FormatContext, WageFrequency } from '../parsing/parserTypes';
 
 export interface FormatSettings {
   dateFormat?: { format?: string };
@@ -9,6 +9,9 @@ export interface FormatSettings {
   targetWageFrequency?: WageFrequency;
   thousandSeparator?: null | string;
 }
+
+/** The detected formats of a file, with the settings the user corrected. */
+export type ParsedFormatContext = FormatSettings & Omit<FormatContext, 'dateFormat'>;
 
 const DIALOG_DATE_FORMATS = new Set(['DD/MM', 'MM/DD', 'YYYY/MM/DD']);
 

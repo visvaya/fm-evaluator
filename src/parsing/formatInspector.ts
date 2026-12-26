@@ -20,7 +20,7 @@ type DataRow = Readonly<Record<number, Cell>>;
 type ColumnMap = Readonly<Record<string, null | string>>;
 
 interface Schema {
-  supportsFrequency?: boolean;
+  supportsFrequency?: boolean | undefined;
   type: string;
 }
 

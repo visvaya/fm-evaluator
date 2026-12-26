@@ -77,17 +77,19 @@ function parseRows(html: string): Promise<unknown> {
   const deps: ParseHTMLWithNewSystemDeps = {
     detectedLanguage: 'en',
     fileId: 'rows.html_1',
-    formatInspector: {},
+    formatInspector: { analyze: vi.fn() },
     html,
     languageConfigLoader: { loadLanguageConfig: vi.fn() },
     schemaRegistry: {
       get: () => null,
       getAllIds: () => [],
-      getLegacyHeaderName: () => null
+      getByCategory: () => [],
+      getLegacyHeaderName: () => null,
+      has: () => false
     },
     sessionState: { bulkFormatSettings: null, formatContexts: new Map() },
-    smartHeaderMapper: {},
-    universalParser: {}
+    smartHeaderMapper: { mapHeaders: vi.fn() },
+    universalParser: { parse: vi.fn() }
   };
   return parseHTMLWithNewSystemData(deps);
 }
