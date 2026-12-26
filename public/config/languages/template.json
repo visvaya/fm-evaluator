@@ -1,6 +1,6 @@
 {
   "id": "template",
-  "_note": "This is a template file showing the structure of language configuration files. Headers should be normalized (zero-width spaces \\u200B removed) to ensure consistent matching with SmartHeaderMapper.js which also normalizes headers from HTML files.",
+  "_note": "This is a template file showing the structure of language configuration files. Headers should be normalized (zero-width spaces \\u200B removed) to ensure consistent matching with smartHeaderMapper.ts, which also normalizes headers from HTML files.",
   "headers": {
     "basic_uid": [
       "UID",
@@ -396,8 +396,7 @@
       "context": {
         "schema_id": {
           "target": "schema_id",
-          "neighbors": ["Neighbor1", "Neighbor2"],
-          "excludesCategory": "category_to_exclude"
+          "neighbors": ["Neighbor1", "Neighbor2"]
         }
       }
     },
@@ -405,13 +404,11 @@
       "context": {
         "basic_nationality": {
           "target": "basic_nationality",
-          "neighbors": ["DoB", "2nd Nat", "EU National", "Home-Grown Status"],
-          "excludesCategory": "physical"
+          "neighbors": ["DoB", "2nd Nat", "EU National", "Home-Grown Status"]
         },
         "attribute_natural_fitness": {
           "target": "attribute_natural_fitness",
-          "neighbors": ["Sta", "Str", "Jum", "Bal"],
-          "excludesCategory": "basic"
+          "neighbors": ["Sta", "Str", "Jum", "Bal"]
         }
       }
     },
@@ -419,13 +416,11 @@
       "context": {
         "statistic_penalties": {
           "target": "statistic_penalties",
-          "neighbors": ["Gls", "Shots", "xA", "Ast"],
-          "excludesCategory": null
+          "neighbors": ["Gls", "Shots", "xA", "Ast"]
         },
         "statistic_penalties_faced": {
           "target": "statistic_penalties_faced",
-          "neighbors": ["Pens Saved", "Conc", "Clean Sheets", "Svh"],
-          "excludesCategory": null
+          "neighbors": ["Pens Saved", "Conc", "Clean Sheets", "Svh"]
         }
       }
     }

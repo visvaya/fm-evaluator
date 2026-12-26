@@ -402,8 +402,7 @@
             "Skudd",
             "xA",
             "xG"
-          ],
-          "excludesCategory": "mental"
+          ]
         },
         "attribute_determination": {
           "target": "attribute_determination",
@@ -418,8 +417,7 @@
             "Kon",
             "Ro",
             "Ufo"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "Skd blk",
             "Tak F",
             "xMF"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_finishing": {
           "target": "attribute_finishing",
@@ -454,8 +451,7 @@
             "Innl",
             "Mål",
             "Ufo"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -489,8 +485,7 @@
             "RkL",
             "Ro",
             "Smi"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

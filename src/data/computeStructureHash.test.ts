@@ -15,7 +15,7 @@ describe('computeStructureHash', () => {
     // Regression guard: this must work even when the async runtime bootstrap
     // (which used to be the only place setting window.computeStructureHash)
     // has not run yet.
-    expect((window as any).computeStructureHash).toBeUndefined();
+    expect(window.computeStructureHash).toBeUndefined();
     expect(() => computeStructureHash(['Name', 'UID'])).not.toThrow();
   });
 

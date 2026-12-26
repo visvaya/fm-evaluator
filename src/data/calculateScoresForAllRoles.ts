@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/prefer-for-of */
 import { ALL_ROLES, ATTRIBUTE_COEFFS, STATS_CONFIG } from '../config/scoreConfig';
 
 import { computeAttributeScore } from './computeAttributeScore';
-import { computeStatScore } from './computeStatScore';
+import { computeStatScore, type StatDistribution } from './computeStatScore';
 import { ensureRoleDistributions } from './roleDistributions';
 import { isInRoleGroup } from './roleGroup';
 import { resolveTotalScore } from './scorePostProcessing';
@@ -17,10 +16,10 @@ export interface ScoreEntry {
 }
 
 interface CalculateScoresForAllRolesArgs {
-  cleanValue: (value: unknown) => any;
+  cleanValue: (value: unknown) => unknown;
   engine: string;
-  mergedData: any[];
-  statDistributionCache: Map<any, any>;
+  mergedData: readonly Readonly<Record<string, unknown>>[];
+  statDistributionCache: Map<string, Record<string, StatDistribution>>;
   threshold: null | number;
 }
 
@@ -31,11 +30,10 @@ export function calculateScoresForAllRolesData({
   statDistributionCache,
   threshold
 }: CalculateScoresForAllRolesArgs) {
-  const allScoresMap = new Map<any, ScoreEntry[]>();
+  const allScoresMap = new Map<unknown, ScoreEntry[]>();
 
-  for (let i = 0; i < mergedData.length; i++) {
-    const p: Record<string, unknown> & { Mins?: unknown; UID?: unknown } = mergedData[i];
-    const uid = p.UID;
+  for (const p of mergedData) {
+    const { Mins, UID: uid } = p;
     const playerScores: ScoreEntry[] = [];
 
     for (const role of ALL_ROLES) {
@@ -47,7 +45,7 @@ export function calculateScoresForAllRolesData({
       const coeffs = ATTRIBUTE_COEFFS[engine][role] || {};
 
       const { aScore, totalAttrWeight } = computeAttributeScore(p, coeffs, cleanValue);
-      const mins = cleanValue(p.Mins) || 0;
+      const mins = Number(cleanValue(Mins) || 0);
       const isLow = threshold !== null && mins < threshold;
       const { statDist } =
         isLow || keyStats.length === 0

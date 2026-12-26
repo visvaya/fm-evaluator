@@ -1,16 +1,23 @@
-/* eslint-disable sonarjs/cognitive-complexity */
 import { POSITION_FILTERS } from '../config/scoreConfig';
 
-import { isSkippedStat } from './computeStatScore';
+import { isSkippedStat, type StatDistribution } from './computeStatScore';
 import { isInRoleGroup } from './roleGroup';
 
+type Row = Readonly<Record<string, unknown>>;
+
+export interface FilterDistribution {
+  max: number;
+  min: number;
+  values: number[];
+}
+
 interface EnsureRoleDistributionsArgs {
-  cleanValue: (value: unknown) => any;
-  filterDistributionCache?: Map<any, any>;
+  cleanValue: (value: unknown) => unknown;
+  filterDistributionCache?: Map<string, Record<string, FilterDistribution>>;
   keyStats: string[];
-  mergedData: any[];
+  mergedData: readonly Row[];
   role: string;
-  statDistributionCache: Map<any, any>;
+  statDistributionCache: Map<string, Record<string, StatDistribution>>;
   /** Players with fewer minutes do not shape the distributions; null keeps everyone. */
   threshold: null | number;
 }
@@ -25,70 +32,61 @@ export function ensureRoleDistributions({
   threshold
 }: EnsureRoleDistributionsArgs) {
   // Built only on a cache miss: this runs for every player and role.
-  let cachedPool: Record<string, unknown>[] | undefined;
+  let cachedPool: Row[] | undefined;
   const pool = () =>
-    (cachedPool ??= mergedData.filter(
-      (player: Record<string, unknown> & { Mins?: unknown }): player is Record<string, unknown> =>
+    (cachedPool ??= mergedData.filter((player) => {
+      const { Mins } = player;
+      return (
         isInRoleGroup(player, role) &&
-        (threshold === null || (cleanValue(player.Mins) ?? 0) >= threshold)
-    ));
+        (threshold === null || Number(cleanValue(Mins) ?? 0) >= threshold)
+      );
+    }));
+  /** The values of one column in the pool, ascending. */
+  const valuesOf = (key: string) => {
+    const values: number[] = [];
+    for (const player of pool()) {
+      if (isSkippedStat(key, player, cleanValue)) continue;
+      const value = cleanValue(player[key]);
+      if (typeof value === 'number' && !Number.isNaN(value)) values.push(value);
+    }
+    return values.toSorted((a, b) => a - b);
+  };
 
   // A row that scoring skips for a stat does not shape its distribution either.
   let statDist = statDistributionCache.get(role);
   if (!statDist) {
-    statDist = {};
-    keyStats.forEach((key) => {
-      const vals = [];
-      for (const filteredDatum of pool()) {
-        if (isSkippedStat(key, filteredDatum, cleanValue)) continue;
-        const v = cleanValue(filteredDatum[key]);
-        if (v !== null && !isNaN(v)) {
-          vals.push(v);
-        }
-      }
-      vals.sort((a, b) => a - b);
+    statDist = Object.fromEntries<StatDistribution>(
+      keyStats.map((key) => {
+        const vals = valuesOf(key);
+        const usesRange = (role === 'GK' && key === 'Pas %') || key === 'OP-KP %';
+        const at = (position: number) => vals[Math.floor(position)] ?? 0;
 
-      if (vals.length < 2) {
-        if (role === 'GK' && key === 'Pas %') {
-          statDist[key] = { p10: 0, p50: 0, p90: 100, range: 100 };
-        } else if (key === 'OP-KP %') {
-          statDist[key] = { p10: 0, p50: 0, p90: 100, range: 100 };
-        } else {
-          statDist[key] = { iqr: 1, median: 0 };
+        if (vals.length < 2) {
+          const fallback = usesRange
+            ? { p10: 0, p50: 0, p90: 100, range: 100 }
+            : { iqr: 1, median: 0 };
+          return [key, fallback] as const;
         }
-      } else if ((role === 'GK' && key === 'Pas %') || key === 'OP-KP %') {
-        const p10 = vals[Math.floor(vals.length * 0.1)];
-        const p50 = vals[Math.floor(vals.length * 0.5)];
-        const p90 = vals[Math.floor(vals.length * 0.9)];
-        statDist[key] = { p10, p50, p90, range: p90 - p10 };
-      } else {
-        const q1 = vals[Math.floor(vals.length / 4)];
-        const q3 = vals[Math.floor(vals.length * 0.75)];
-        statDist[key] = { iqr: q3 - q1, median: vals[Math.floor(vals.length / 2)] };
-      }
-    });
+        if (usesRange) {
+          const p10 = at(vals.length * 0.1);
+          const p90 = at(vals.length * 0.9);
+          return [key, { p10, p50: at(vals.length * 0.5), p90, range: p90 - p10 }] as const;
+        }
+        const iqr = at(vals.length * 0.75) - at(vals.length / 4);
+        return [key, { iqr, median: at(vals.length / 2) }] as const;
+      })
+    );
     statDistributionCache.set(role, statDist);
   }
 
   let filterDist = filterDistributionCache?.get(role) ?? null;
   if (filterDistributionCache && !filterDist) {
-    filterDist = {};
-    const filters = POSITION_FILTERS[role] || {};
-    for (const [filterKey] of Object.entries(filters)) {
-      const vals = [];
-      for (const filteredDatum of pool()) {
-        if (isSkippedStat(filterKey, filteredDatum, cleanValue)) continue;
-        const v = cleanValue(filteredDatum[filterKey]);
-        if (v !== null && !isNaN(v)) {
-          vals.push(v);
-        }
-      }
-      vals.sort((a, b) => a - b);
-      filterDist[filterKey] =
-        vals.length > 0
-          ? { max: vals.at(-1), min: vals[0], values: vals }
-          : { max: 0, min: 0, values: [] };
-    }
+    filterDist = Object.fromEntries(
+      Object.keys(POSITION_FILTERS[role] ?? {}).map((key) => {
+        const values = valuesOf(key);
+        return [key, { max: values.at(-1) ?? 0, min: values[0] ?? 0, values }] as const;
+      })
+    );
     filterDistributionCache.set(role, filterDist);
   }
 

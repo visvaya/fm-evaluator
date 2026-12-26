@@ -399,8 +399,7 @@
             "第二位置",
             "第二国籍/地区籍",
             "编号"
-          ],
-          "excludesCategory": "mental"
+          ]
         },
         "attribute_positioning": {
           "target": "attribute_positioning",
@@ -415,8 +414,7 @@
             "点球",
             "耐力",
             "速度"
-          ],
-          "excludesCategory": "basic"
+          ]
         }
       }
     },
@@ -435,8 +433,7 @@
             "越位",
             "跑动距离",
             "预期助攻"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -451,8 +448,7 @@
             "无球跑",
             "耐力",
             "速度"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -470,8 +466,7 @@
             "越位",
             "跑动距离",
             "非定位球-关键传球"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -486,8 +481,7 @@
             "才华",
             "角球",
             "集中"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -506,8 +500,7 @@
             "越位",
             "跑动距离",
             "非定位球-关键传球"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "statistic_passes_completed": {
           "target": "statistic_passes_completed",
@@ -522,8 +515,7 @@
             "越位",
             "跑动距离",
             "非定位球-关键传球"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_passing": {
           "target": "attribute_passing",
@@ -538,8 +530,7 @@
             "点球",
             "盯人",
             "速度"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -558,8 +549,7 @@
             "非定位球-关键传球",
             "非定位球传中尝试",
             "非定位球传中成功"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_crossing": {
           "target": "attribute_crossing",
@@ -574,8 +564,7 @@
             "角球",
             "镇定",
             "集中"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

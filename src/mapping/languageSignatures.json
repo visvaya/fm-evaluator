@@ -1,0 +1,42 @@
+{
+  "da": ["Navn", "UID", "Acc", "Det", "Vis", "Klub", "Løn", "Alder"],
+  "de": ["Name", "UID", "Ace", "Esf", "Übs", "Verein", "Gehalt", "Alter"],
+  "el": ["Όνομα", "ΜID", "Acc", "Det", "Vis", "Σύλλογος", "Μισθός", "Ηλικία"],
+  "en": [
+    "Name",
+    "UID",
+    "Acc",
+    "Wor",
+    "Vis",
+    "Club",
+    "Wage",
+    "DoB",
+    "Clean Sheets",
+    "Home-Grown Status"
+  ],
+  "en-us": [
+    "Name",
+    "UID",
+    "Acc",
+    "Wor",
+    "Vis",
+    "Club",
+    "Salary",
+    "DOB",
+    "Shutouts",
+    "Home Grown Status"
+  ],
+  "es": ["Nombre", "UID", "Ace", "Sac", "Vis", "Club", "Sueldo", "Edad"],
+  "fr": ["Nom", "UID", "Acc", "Vol", "Vis", "Club", "Salaire", "Âge"],
+  "it": ["Nome", "IDu", "Acc", "Det", "Vis", "Club", "Stipendio", "Età"],
+  "ja": ["名前", "UID", "Acc", "Det", "Vis", "クラブ", "給与", "年齢"],
+  "ko": ["이름", "ID", "Acc", "Det", "Vis", "클럽", "급여", "나이"],
+  "nl": ["Naam", "UID", "Acc", "Det", "Vis", "Club", "Salaris", "Leeftijd"],
+  "no": ["Navn", "UID", "Acc", "Det", "Vis", "Klubb", "Lønn", "Alder"],
+  "pl": ["Nazwisko", "Szb", "Psp", "Pra", "Przg", "Klub", "Płaca", "Wiek"],
+  "pt": ["Nome", "IDU", "Acc", "Det", "Vis", "Clube", "Salário", "Idade"],
+  "ru": ["Имя", "УИН", "Acc", "Det", "Vis", "Клуб", "Зарплата", "Возраст"],
+  "sv": ["Namn", "UID", "Acc", "Det", "Vis", "Klubb", "Lön", "Ålder"],
+  "tr": ["İsim", "ÖID", "Acc", "Det", "Vis", "Kulüp", "Maaş", "Yaş"],
+  "zh": ["姓名", "编号", "Acc", "Det", "Vis", "俱乐部", "工资", "年龄"]
+}

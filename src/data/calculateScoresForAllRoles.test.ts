@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { calculateScoresForAllRolesData } from './calculateScoresForAllRoles';
 
+import type { StatDistribution } from './computeStatScore';
+
 function cleanValue(value: unknown) {
   if (value === null || value === undefined || value === '' || value === '-') {
     return null;
@@ -17,7 +19,7 @@ function cleanValue(value: unknown) {
 
 describe('calculateScoresForAllRolesData', () => {
   it('returns role scores per player and respects GK versus outfield role filtering', () => {
-    const statDistributionCache = new Map();
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
     const mergedData = [
       {
         UID: 'st-1',
@@ -110,16 +112,16 @@ describe('calculateScoresForAllRolesData', () => {
     expect(result.get('st-1')?.some((score) => score.role === 'STC')).toBe(true);
     expect(result.get('st-1')?.[0]).toEqual(
       expect.objectContaining({
-        attrScore: expect.any(Number),
-        statScore: expect.any(Number),
-        totalScore: expect.any(Number)
+        attrScore: expect.any(Number) as unknown,
+        statScore: expect.any(Number) as unknown,
+        totalScore: expect.any(Number) as unknown
       })
     );
     expect(statDistributionCache.size).toBeGreaterThan(0);
   });
 
   it('reuses cached stat distributions on repeated calls', () => {
-    const statDistributionCache = new Map();
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
     const mergedData = [
       {
         UID: 'st-1',

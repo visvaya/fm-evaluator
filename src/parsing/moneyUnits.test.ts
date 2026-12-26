@@ -10,20 +10,8 @@ import * as z from 'zod';
 
 import { parseNumber } from '../data/parseNumber';
 
-import { CurrencyParser } from './parsers/currencyParser.js';
-
-import '../schema/schemaRegistry.js';
-
-import './formatInspector.js';
-
-interface Inspector {
-  analyze: (
-    rows: string[][],
-    columnMap: Record<number, string>,
-    registry: { get: () => { type: string } },
-    fileId: string
-  ) => { thousandSeparator: null | string };
-}
+import { formatInspector } from './formatInspector';
+import { parseCurrency } from './parsers/currencyParser';
 
 const LANGUAGES_DIR = path.join(fileURLToPath(import.meta.url), '../../../public/config/languages');
 
@@ -70,15 +58,10 @@ const registry = { get: () => ({ type: 'currency' }) };
 const written = (number: string, word: string): string[] =>
   ['', ' '].flatMap((space) => AFTER.map((after) => `${number}${space}${word}${after}`));
 
-const money = (cell: string, config?: object): null | number =>
-  new CurrencyParser().parseCurrency(cell, FORMAT, config);
+const money = (cell: string, config?: object): null | number => parseCurrency(cell, FORMAT, config);
 
-const thousandSeparatorOf = (cell: string) => {
-  const FormatInspector = z
-    .custom<new () => Inspector>()
-    .parse(Reflect.get(window, 'FormatInspector'));
-  return new FormatInspector().analyze([[cell]], { 0: 'money' }, registry, 'f').thousandSeparator;
-};
+const thousandSeparatorOf = (cell: string) =>
+  formatInspector.analyze([[cell]], { 0: 'money' }, registry, 'f').thousandSeparator;
 
 // The cells that `read` does not give `expected` for.
 const misread = (cells: string[], read: (cell: string) => unknown, expected: unknown) =>

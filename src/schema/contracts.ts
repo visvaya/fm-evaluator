@@ -109,7 +109,6 @@ export const SchemaRegistrySchema = z.record(z.string(), SchemaEntrySchema);
 export type SchemaRegistryType = z.infer<typeof SchemaRegistrySchema>;
 
 export const AnchorNeighborSchema = z.object({
-  excludesCategory: z.string().trim().optional(),
   neighbors: z.array(z.string().trim()),
   target: z.string().trim()
 });

@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 const LANGUAGES_DIR = path.resolve(__dirname, '..', 'public', 'config', 'languages');
-const SCHEMA_KEYS_FILE = path.resolve(__dirname, '..', 'src', 'schema', 'schemaRegistry.js');
+const SCHEMA_KEYS_FILE = path.resolve(__dirname, '..', 'src', 'schema', 'schemaRegistry.ts');
 
 const REQUIRED_FIELDS = ['id', 'headers'];
 
@@ -20,17 +20,12 @@ function extractSchemaIds() {
   const content = fs.readFileSync(SCHEMA_KEYS_FILE, 'utf-8');
   const ids = new Set();
 
-  const matches = content.matchAll(/'([a-z_]+)':\s*\{/g);
-  for (const match of matches) {
-    if (
-      match[1] &&
-      (match[1].startsWith('basic_') ||
-        match[1].startsWith('attribute_') ||
-        match[1].startsWith('statistic_'))
-    ) {
-      ids.add(match[1]);
-    }
+  // The keys of the column table
+  for (const match of content.matchAll(/^ {2}((?:basic|attribute|statistic)_\w+):/gm)) {
+    ids.add(match[1]);
   }
+  // An empty set would turn every header into a warning and hide the unknown ones
+  if (ids.size === 0) throw new Error(`No schema IDs found in ${SCHEMA_KEYS_FILE}`);
 
   return ids;
 }

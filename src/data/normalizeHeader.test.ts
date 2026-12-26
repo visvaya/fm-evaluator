@@ -20,7 +20,7 @@ describe('normalizeHeader', () => {
   it('returns non-string input unchanged', () => {
     expect(normalizeHeader(null)).toBeNull();
     expect(normalizeHeader(undefined)).toBeUndefined();
-    expect(normalizeHeader(42 as any)).toBe(42);
+    expect(normalizeHeader(42)).toBe(42);
   });
 
   it('handles empty string', () => {

@@ -1,7 +1,7 @@
 import { parseNumber } from './parseNumber';
 import { splitRange } from './splitRange';
 
-type CleanValue = (val: unknown, isWage?: boolean) => any;
+type CleanValue = (val: unknown, isWage?: boolean) => unknown;
 
 export interface AttributeDetail {
   isMissing: boolean;
@@ -33,7 +33,7 @@ function detectRange(rawV: unknown): boolean {
 }
 
 export function computeAttributeScore(
-  player: Record<string, any>,
+  player: Readonly<Record<string, unknown>>,
   coeffs: Record<string, number>,
   cleanValue: CleanValue
 ): AttributeScoreResult {
@@ -64,7 +64,8 @@ export function computeAttributeScore(
 
   return {
     aD,
-    aScore: aW > 0 ? aSum / aW : 0,
+    // A negative weight must not push the score below the scale.
+    aScore: aW > 0 ? Math.max(0, aSum / aW) : 0,
     missingAttrCount,
     rangeAttrCount,
     totalAttrWeight: aW

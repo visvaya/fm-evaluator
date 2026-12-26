@@ -102,7 +102,7 @@ function makeParams(overrides: Partial<Parameters<typeof calculateScoresData>[0]
     mergedData: [],
     cleanValue: (v: unknown) => (typeof v === 'number' ? v : null),
     deriveStats: vi.fn(),
-    calculateScoresForAllRoles: vi.fn(() => ({})),
+    calculateScoresForAllRoles: vi.fn(() => new Map()),
     filterDistributionCache: new Map(),
     statDistributionCache: new Map(),
     isFirstCalculation: false,
@@ -326,7 +326,7 @@ describe('calculateScoresData', () => {
     // All players equal → 50th percentile = first element → threshold = 10
     // 10 >= 10 and 10 >= 10 → Kup
     const { calculatedScores } = calculateScoresData(makeParams({ mergedData: [makePlayer('A')] }));
-    expect(calculatedScores[0].suggestion).toBe('Kup');
+    expect(calculatedScores[0]?.suggestion).toBe('Kup');
   });
 
   // ── valueRating thresholds ────────────────────────────────────────────────
@@ -334,12 +334,12 @@ describe('calculateScoresData', () => {
   it('assigns null valueRating when scorePerValue is null', () => {
     // calculateMarketEfficiency returns empty Map → scorePerValue = null
     const { calculatedScores } = calculateScoresData(makeParams({ mergedData: [makePlayer('A')] }));
-    expect(calculatedScores[0].valueRating).toBeNull();
+    expect(calculatedScores[0]?.valueRating).toBeNull();
   });
 
   it('assigns null wageRating when scorePerWage is null', () => {
     const { calculatedScores } = calculateScoresData(makeParams({ mergedData: [makePlayer('A')] }));
-    expect(calculatedScores[0].wageRating).toBeNull();
+    expect(calculatedScores[0]?.wageRating).toBeNull();
   });
 
   // ── scorePerValue/Wage rating boundaries (direct unit tests on logic) ─────
@@ -356,13 +356,13 @@ describe('calculateScoresData', () => {
       new Map([[0, { expected: 1_000_000, ratio }]])
     );
     const { calculatedScores } = calculateScoresData(makeParams({ mergedData: [makePlayer('A')] }));
-    expect(calculatedScores[0].valueRating).toBe(expected);
+    expect(calculatedScores[0]?.valueRating).toBe(expected);
   });
 
   // ── BEST position ─────────────────────────────────────────────────────────
 
   it('calls calculateScoresForAllRoles once for BEST position', () => {
-    const calculateScoresForAllRoles = vi.fn(() => ({}));
+    const calculateScoresForAllRoles = vi.fn(() => new Map());
     calculateScoresData(
       makeParams({ position: 'BEST', calculateScoresForAllRoles, mergedData: [makePlayer('A')] })
     );
@@ -371,7 +371,7 @@ describe('calculateScoresData', () => {
   });
 
   it('calls calculateScoresForAllRoles once for non-BEST position', () => {
-    const calculateScoresForAllRoles = vi.fn(() => ({}));
+    const calculateScoresForAllRoles = vi.fn(() => new Map());
     calculateScoresData(
       makeParams({ position: 'GK', calculateScoresForAllRoles, mergedData: [makePlayer('A')] })
     );

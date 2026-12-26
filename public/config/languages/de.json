@@ -402,8 +402,7 @@
             "Pr Pässe",
             "Ps A",
             "Sprints/90"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         },
         "attribute_kicking": {
           "target": "attribute_kicking",
@@ -418,8 +417,7 @@
             "Kpf",
             "Spr",
             "WS"
-          ],
-          "excludesCategory": "statistic"
+          ]
         },
         "attribute_finishing": {
           "target": "attribute_finishing",
@@ -434,8 +432,7 @@
             "Hal",
             "Kpf",
             "Zie"
-          ],
-          "excludesCategory": "goalkeeper"
+          ]
         }
       }
     }

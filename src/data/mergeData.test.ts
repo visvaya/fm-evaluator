@@ -1,21 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
+import { schemaRegistry } from '@/schema/schemaRegistry';
+
 import { createCleanValue } from './cleanValue';
 import { deriveProcessorStats } from './deriveStats';
 import { mergeProcessorData } from './mergeData';
 
-import type { ColumnSchema } from './mergeStatRows';
-
-import '@/schema/schemaRegistry.js';
-
-declare global {
-  interface Window {
-    SchemaRegistry: new () => ColumnSchema;
-  }
-}
-
-const schemaRegistry = new window.SchemaRegistry();
+import type { PlayerRow } from './playerRow';
 
 const plainNumber = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;
@@ -23,14 +15,14 @@ const plainNumber = (value: unknown) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
-const mergeAttributeRows = (attributes: Record<string, unknown>[]): unknown[] =>
+const mergeAttributeRows = (attributes: PlayerRow[]): unknown[] =>
   mergeProcessorData(
     {
       attributes,
       cleanValue: plainNumber,
       fileStack: [],
       parseFeet: () => ({ left: 3, right: 4 }),
-      parsePositions: (position) => [position].filter(Boolean),
+      parsePositions: (position) => [position].filter(Boolean).map(String),
       schemaRegistry,
       stats: []
     },
@@ -60,7 +52,7 @@ describe('mergeProcessorData money range bounds', () => {
         cleanValue: plainNumber,
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [{ ...ranged, Mins: '900' }]
       },
@@ -92,7 +84,7 @@ describe('mergeProcessorData money range bounds', () => {
         cleanValue: plainNumber,
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [statRow(10_000), statRow(20_000), statRow(30_000)]
       },
@@ -111,7 +103,7 @@ describe('mergeProcessorData money range bounds', () => {
         cleanValue: plainNumber,
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [ranged]
       },
@@ -154,7 +146,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           {
@@ -204,7 +196,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           { UID: '9', Ast: '2', Mins: '90' },
@@ -228,7 +220,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           { 'OP-KP %': '10', 'OP-KP': '10', 'Pas A': '20', UID: '11' },
@@ -253,7 +245,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           // First file lacks 'Itc' entirely - it only shows up in file two.
@@ -283,7 +275,7 @@ describe('mergeProcessorData', () => {
         cleanValue: createCleanValue(new Map()),
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           { UID: '23', Division: 'Premier League', Mins: '90', 'Based In': 'ENG' },
@@ -309,7 +301,7 @@ describe('mergeProcessorData', () => {
         cleanValue: createCleanValue(new Map()),
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           { UID: '25', Mins: '90', 'Sv %': '' },
@@ -321,7 +313,7 @@ describe('mergeProcessorData', () => {
     );
 
     // Minutes-weighted average of the two real values: (80*90 + 60*90) / 180 = 70.00
-    expect(merged[0]['Sv %']).toBe('70.00');
+    expect(merged[0]?.['Sv %']).toBe('70.00');
   });
 
   it('does not let a "-"/"N/A" placeholder attribute value shadow a real value in a later row', () => {
@@ -345,7 +337,7 @@ describe('mergeProcessorData', () => {
         cleanValue: createCleanValue(new Map()),
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [{ UID: '29', Mins: '90' }]
       },
@@ -367,14 +359,14 @@ describe('mergeProcessorData', () => {
         cleanValue: createCleanValue(new Map()),
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [{ UID: '27', Mins: '90' }]
       },
       true
     );
 
-    expect(merged[0].Division).toBe('Serie A');
+    expect(merged[0]?.Division).toBe('Serie A');
   });
 
   it('picks up an attribute column (e.g. Division) that only appears in the second attribute file', () => {
@@ -391,7 +383,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [{ UID: '19', Mins: '90' }]
       },
@@ -418,7 +410,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           // 'Sv %' only present in the second row. Previously totalMins
@@ -432,7 +424,7 @@ describe('mergeProcessorData', () => {
     );
 
     // Weighted average over only the row that actually has 'Sv %': 80.
-    expect(merged[0]['Sv %']).toBe('80.00');
+    expect(merged[0]?.['Sv %']).toBe('80.00');
   });
 
   it('minute-weights Poss Won/90 instead of dropping it (no raw season total exists)', () => {
@@ -446,7 +438,7 @@ describe('mergeProcessorData', () => {
         },
         fileStack: [],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [
           { Mins: '90', 'Poss Won/90': '4.00', UID: '13' },
@@ -458,13 +450,13 @@ describe('mergeProcessorData', () => {
 
     // No raw "Poss Won" source exists, so this falls to the generic
     // minutes-weighted-average path: (4*90 + 6*90) / 180 = 5.00.
-    expect(merged[0]['Poss Won/90']).toBe('5.00');
+    expect(merged[0]?.['Poss Won/90']).toBe('5.00');
   });
 });
 
 const combine = (
-  stats: Record<string, unknown>[],
-  attributes: Record<string, unknown>[] = [],
+  stats: PlayerRow[],
+  attributes: PlayerRow[] = [],
   fileStack: Parameters<typeof mergeProcessorData>[0]['fileStack'] = []
 ) =>
   mergeProcessorData(
@@ -473,7 +465,7 @@ const combine = (
       cleanValue: createCleanValue(new Map()),
       fileStack,
       parseFeet: () => ({ left: 3, right: 4 }),
-      parsePositions: (position) => [position].filter(Boolean),
+      parsePositions: (position) => [position].filter(Boolean).map(String),
       schemaRegistry,
       stats
     },
@@ -610,7 +602,7 @@ const replaceMode = (
         type
       })),
       parseFeet: () => ({ left: 3, right: 4 }),
-      parsePositions: (position) => [position].filter(Boolean),
+      parsePositions: (position) => [position].filter(Boolean).map(String),
       schemaRegistry,
       stats: []
     },
@@ -653,7 +645,7 @@ describe('mergeProcessorData with a statistics file above an attribute file', ()
           { parsedData: [older], type: 'attr' }
         ],
         parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: (position) => [position].filter(Boolean),
+        parsePositions: (position) => [position].filter(Boolean).map(String),
         schemaRegistry,
         stats: [newer]
       },

@@ -405,8 +405,7 @@
             "Position",
             "Sec. Position",
             "UID"
-          ],
-          "excludesCategory": "physical"
+          ]
         },
         "attribute_natural_fitness": {
           "target": "attribute_natural_fitness",
@@ -421,8 +420,7 @@
             "Pac",
             "Pas",
             "Pen"
-          ],
-          "excludesCategory": "basic"
+          ]
         }
       }
     }

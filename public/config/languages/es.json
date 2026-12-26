@@ -402,8 +402,7 @@
             "Reg",
             "TaP",
             "xA"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -418,8 +417,7 @@
             "Res",
             "SAL",
             "Vel"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "Pases prog",
             "Pen",
             "Pen M"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -454,8 +451,7 @@
             "Lib",
             "Rem",
             "Tal"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -474,8 +470,7 @@
             "Pres C",
             "Pres Int",
             "Roj."
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_heading": {
           "target": "attribute_heading",
@@ -490,8 +485,7 @@
             "Sal",
             "Sq L",
             "Tal"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

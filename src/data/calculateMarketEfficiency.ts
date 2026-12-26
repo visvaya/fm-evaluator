@@ -5,16 +5,18 @@ interface EfficiencyEntry {
   ratio: null | number;
 }
 
-export function calculateMarketEfficiency(
-  sortedPlayers: any[],
+export function calculateMarketEfficiency<
+  T extends Readonly<Record<string, unknown>> & { readonly tempIndex?: number }
+>(
+  sortedPlayers: readonly T[],
   valueKey: string,
   windowSize = 40,
   scoreKey = 'totalScore',
-  filterFn: ((p: any) => boolean) | null = null
+  filterFn: ((p: T) => boolean) | null = null
 ): Map<number, EfficiencyEntry> {
   const validData = sortedPlayers.filter((p) => {
     const val = getNumericValue(p[valueKey], true, valueKey === 'Wage');
-    const score = p[scoreKey] || 0;
+    const score = Number(p[scoreKey] || 0);
     const passesCustomFilter = filterFn ? filterFn(p) : true;
     return val !== null && val > 0 && score > 0 && passesCustomFilter;
   });
@@ -27,17 +29,17 @@ export function calculateMarketEfficiency(
     const neighbors = validData.slice(start, end);
 
     const neighborValues = neighbors
-      .map((n: any) => getNumericValue(n[valueKey], true, valueKey === 'Wage'))
+      .map((n) => getNumericValue(n[valueKey], true, valueKey === 'Wage'))
       .filter((v): v is number => v !== null && v > 0)
-      .sort((a: number, b: number) => a - b);
+      .sort((a, b) => a - b);
 
     let medianVal = 0;
     if (neighborValues.length > 0) {
       const mid = Math.floor(neighborValues.length / 2);
       medianVal =
         neighborValues.length % 2 === 0
-          ? (neighborValues[mid - 1] + neighborValues[mid]) / 2
-          : neighborValues[mid];
+          ? ((neighborValues[mid - 1] ?? 0) + (neighborValues[mid] ?? 0)) / 2
+          : (neighborValues[mid] ?? 0);
     }
 
     const actualVal = Math.max(
@@ -46,7 +48,8 @@ export function calculateMarketEfficiency(
     );
     const ratio = actualVal > 0 && medianVal > 0 ? medianVal / actualVal : null;
 
-    results.set(player.tempIndex as number, {
+    if (player.tempIndex === undefined) return;
+    results.set(player.tempIndex, {
       expected: medianVal > 0 ? medianVal : null,
       ratio
     });

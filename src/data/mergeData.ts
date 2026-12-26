@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/prefer-for-of, no-restricted-globals, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function */
+/* eslint-disable no-restricted-globals, sonarjs/cognitive-complexity */
 
 import { getFeetStars } from '@/utils/helpers';
 
@@ -11,28 +11,25 @@ import {
   type ColumnSchema
 } from './mergeStatRows';
 
-interface MergeRow {
-  [key: string]: unknown;
-  UID?: unknown;
-}
+import type { CellValue, PlayerRow } from './playerRow';
 
 interface FileMeta {
   columnMap?: Record<number, null | string>;
   headers?: readonly string[];
   html?: string;
-  parsedData?: MergeRow[];
+  parsedData?: PlayerRow[];
   type?: string;
 }
 
 interface MergeDataDependencies {
-  attributes: any[];
-  cleanValue: (value: any) => any;
+  attributes: PlayerRow[];
+  cleanValue: (value: unknown) => unknown;
   defaultPossession?: number;
   fileStack: FileMeta[];
-  parseFeet: (player: any) => { left: number; right: number };
-  parsePositions: (position: string) => any;
+  parseFeet: (player: PlayerRow) => { left: number; right: number };
+  parsePositions: (position: unknown) => string[];
   schemaRegistry: ColumnSchema;
-  stats: any[];
+  stats: PlayerRow[];
 }
 
 // A row "has" a key meaningfully only if cleanValue doesn't consider it a
@@ -40,7 +37,11 @@ interface MergeDataDependencies {
 // 'N/A', 'Unknown', 'Nieznana' etc. as absent, not just '' - so a plain
 // trim()-based emptiness check would still let those placeholders shadow a
 // real value arriving in a later file.
-function hasMeaningfulValue(row: any, key: string, cleanValue: (value: any) => any): boolean {
+function hasMeaningfulValue(
+  row: PlayerRow,
+  key: string,
+  cleanValue: MergeDataDependencies['cleanValue']
+): boolean {
   if (!(key in row)) {
     return false;
   }
@@ -61,8 +62,8 @@ function hasOnlyBasicColumns({ columnMap }: FileMeta, schema: ColumnSchema): boo
 const companionsOf = (key: string): string[] => [`${key}_low`, `${key}_high`, `${key}_display`];
 
 // Lays rows over each other, the lowest in the list first.
-function layOver(rows: readonly (object | undefined)[]): Record<string, unknown> {
-  let result: Record<string, unknown> = {};
+function layOver(rows: readonly (PlayerRow | undefined)[]): PlayerRow {
+  let result: PlayerRow = {};
   for (const row of rows) {
     const keys = Object.keys(row ?? {});
     const stale = new Set(keys.flatMap(companionsOf).filter((key) => !keys.includes(key)));
@@ -76,10 +77,10 @@ function layOver(rows: readonly (object | undefined)[]): Record<string, unknown>
 
 // Lays the filled cells of a basic-only row over a data row.
 function overlayRow(
-  target: Record<string, unknown>,
-  row: Record<string, unknown>,
+  target: PlayerRow,
+  row: PlayerRow,
   cleanValue: MergeDataDependencies['cleanValue']
-): Record<string, unknown> {
+): PlayerRow {
   const filled = Object.fromEntries(
     Object.entries(row).filter(([key]) => hasMeaningfulValue(row, key, cleanValue))
   );
@@ -87,7 +88,7 @@ function overlayRow(
 }
 
 // Collections hold the rows of the files, so the place of a row in the list gives its age.
-function oldestFirst(fileStack: readonly FileMeta[]): (rows: readonly MergeRow[]) => MergeRow[] {
+function oldestFirst(fileStack: readonly FileMeta[]): (rows: readonly PlayerRow[]) => PlayerRow[] {
   const ages = new Map(
     fileStack
       .toReversed()
@@ -101,11 +102,11 @@ function oldestFirst(fileStack: readonly FileMeta[]): (rows: readonly MergeRow[]
 // or placeholder cell in a newer file does not hide a real value. A statistic comes from the newest
 // row with the column, so that it stays next to the minutes of the same file.
 function newestColumns(
-  rows: readonly MergeRow[],
+  rows: readonly PlayerRow[],
   isSkipped: (key: string) => boolean,
   kindOf: (key: string) => ColumnKind,
   cleanValue: MergeDataDependencies['cleanValue']
-): Record<string, unknown> {
+): PlayerRow {
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const companions = new Set(keys.flatMap(companionsOf));
   const entries = keys
@@ -121,6 +122,28 @@ function newestColumns(
   return Object.fromEntries(entries);
 }
 
+function groupByUid(rows: readonly PlayerRow[]): Map<CellValue, PlayerRow[]> {
+  return Map.groupBy(
+    rows.filter((row) => row.UID),
+    (row) => row.UID
+  );
+}
+
+/** The columns every merged player gets from its positions and feet. */
+function setDerivedColumns(
+  player: PlayerRow,
+  parsePositions: MergeDataDependencies['parsePositions'],
+  parseFeet: MergeDataDependencies['parseFeet']
+) {
+  player.positionArray = parsePositions(player.Position || '');
+  player.pos2Array = parsePositions(player['Sec. Position'] || '');
+  const { left, right } = parseFeet(player);
+  player.leftFootStars = getFeetStars(left);
+  player.rightFootStars = getFeetStars(right);
+  player.leftFootValue = left;
+  player.rightFootValue = right;
+}
+
 export function mergeProcessorData(
   {
     attributes,
@@ -132,40 +155,20 @@ export function mergeProcessorData(
     stats
   }: MergeDataDependencies,
   mergeMode = false
-): any[] {
+): PlayerRow[] {
   if (mergeMode) {
     const byAge = oldestFirst(fileStack);
-    const attrGroups = new Map<string, any[]>();
-    const statGroups = new Map<string, any[]>();
-
-    for (let i = 0; i < attributes.length; i += 1) {
-      const attr = attributes[i];
-      if (attr.UID) {
-        if (!attrGroups.has(attr.UID)) {
-          attrGroups.set(attr.UID, []);
-        }
-        attrGroups.get(attr.UID).push(attr);
-      }
-    }
-
-    for (let i = 0; i < stats.length; i += 1) {
-      const stat = stats[i];
-      if (stat.UID) {
-        if (!statGroups.has(stat.UID)) {
-          statGroups.set(stat.UID, []);
-        }
-        statGroups.get(stat.UID).push(stat);
-      }
-    }
+    const attrGroups = groupByUid(attributes);
+    const statGroups = groupByUid(stats);
 
     const allUIDs = new Set([...attrGroups.keys(), ...statGroups.keys()]);
-    const mergedData = [];
+    const mergedData: PlayerRow[] = [];
     const kindOf = createColumnKind(schemaRegistry, fileStack);
 
     for (const uid of allUIDs) {
-      const attrList = attrGroups.get(uid) || [];
-      const statList = statGroups.get(uid) || [];
-      const merged = { UID: uid } as any;
+      const attrList = attrGroups.get(uid) ?? [];
+      const statList = statGroups.get(uid) ?? [];
+      const merged: PlayerRow = { UID: uid };
       const statKeys = new Set<string>(statList.flatMap((row) => Object.keys(row)));
 
       const isStatisticsOwned = (key: string) => statKeys.has(key) && isStatisticKind(kindOf(key));
@@ -188,31 +191,23 @@ export function mergeProcessorData(
         merged.basic_wage_display ??= merged.Wage || merged['Płaca'];
       }
 
-      merged.positionArray = parsePositions(merged.Position || '');
-      merged.pos2Array = parsePositions(merged['Sec. Position'] || '');
-      const { left, right } = parseFeet(merged);
-      merged.leftFootStars = getFeetStars(left);
-      merged.rightFootStars = getFeetStars(right);
-      merged.leftFootValue = left;
-      merged.rightFootValue = right;
+      setDerivedColumns(merged, parsePositions, parseFeet);
       mergedData.push(merged);
     }
 
     return mergedData;
   }
 
-  const attrMap = new Map();
-  const statMap = new Map();
+  const attrMap = new Map<CellValue, PlayerRow>();
+  const statMap = new Map<CellValue, PlayerRow>();
   // Players whose attribute row stands higher in the list than their statistics row.
-  const attrOnTop = new Set<unknown>();
+  const attrOnTop = new Set<CellValue>();
   // Rows of basic-only files for players no data file has (so far).
-  const basicMap = new Map<unknown, Record<string, unknown>>();
+  const basicMap = new Map<CellValue, PlayerRow>();
 
-  const addRow = (fileMeta: FileMeta, row: MergeRow, basicOnly: boolean) => {
+  const addRow = (fileMeta: FileMeta, row: PlayerRow, basicOnly: boolean) => {
     if (basicOnly) {
-      const dataMaps: Map<unknown, MergeRow>[] = [attrMap, statMap].filter((map) =>
-        map.has(row.UID)
-      );
+      const dataMaps = [attrMap, statMap].filter((map) => map.has(row.UID));
       for (const map of dataMaps.length > 0 ? dataMaps : [basicMap]) {
         map.set(row.UID, overlayRow(map.get(row.UID) ?? {}, row, cleanValue));
       }
@@ -271,34 +266,28 @@ export function mergeProcessorData(
   }
 
   if (fileStack.length === 0) {
-    for (let i = 0; i < attributes.length; i += 1) {
-      if (attributes[i].UID) {
-        attrMap.set(attributes[i].UID, attributes[i]);
-        attrOnTop.add(attributes[i].UID);
+    for (const row of attributes) {
+      if (row.UID) {
+        attrMap.set(row.UID, row);
+        attrOnTop.add(row.UID);
       }
     }
-    for (let i = 0; i < stats.length; i += 1) {
-      if (stats[i].UID) {
-        statMap.set(stats[i].UID, stats[i]);
+    for (const row of stats) {
+      if (row.UID) {
+        statMap.set(row.UID, row);
       }
     }
   }
 
   const allUIDs = new Set([...attrMap.keys(), ...statMap.keys(), ...basicMap.keys()]);
-  const mergedData = [];
+  const mergedData: PlayerRow[] = [];
   for (const uid of allUIDs) {
     const attr = attrMap.get(uid);
     const stat = statMap.get(uid);
     const dataRows = attrOnTop.has(uid) ? [stat, attr] : [attr, stat];
     // A data file replaces what a basic-only file below it said.
-    const merged = { ...layOver([basicMap.get(uid), ...dataRows]), UID: uid } as any;
-    merged.positionArray = parsePositions(merged.Position || '');
-    merged.pos2Array = parsePositions(merged['Sec. Position'] || '');
-    const { left, right } = parseFeet(merged);
-    merged.leftFootStars = getFeetStars(left);
-    merged.rightFootStars = getFeetStars(right);
-    merged.leftFootValue = left;
-    merged.rightFootValue = right;
+    const merged: PlayerRow = { ...layOver([basicMap.get(uid), ...dataRows]), UID: uid };
+    setDerivedColumns(merged, parsePositions, parseFeet);
     mergedData.push(merged);
   }
 

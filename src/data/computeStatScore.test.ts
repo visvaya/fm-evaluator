@@ -25,7 +25,7 @@ const DIST_FLAT: Record<string, StatDistribution> = {
   'xGP/90': { iqr: 1, median: 1, p50: 1, range: 2 }
 };
 
-const BASE_PLAYER: Record<string, any> = {
+const BASE_PLAYER: Record<string, unknown> = {
   Mins: 2000,
   Gls: 10,
   'Gls/90': 0.45,
@@ -265,5 +265,19 @@ describe('isSkippedStat – rates without attempts', () => {
     ['Duels Win %', 'Hdrs A']
   ])('keeps a 0 %s with attempts as a value', (name, attempts) => {
     expect(isSkippedStat(name, { [name]: '0', [attempts]: 4 }, cleanValue)).toBe(false);
+  });
+});
+
+describe('computeStatScore – a statistic without a pool distribution', () => {
+  it('counts from 0 in steps of 1', () => {
+    // 10 + (1 - 0) / 1 * 5
+    const { sScore } = computeStatScore(
+      { 'xA/90': 1 },
+      ['xA/90'],
+      { isLow: false, position: 'AMC', statDist: {} },
+      cleanValue
+    );
+
+    expect(sScore).toBe(15);
   });
 });

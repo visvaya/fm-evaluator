@@ -11,6 +11,8 @@ import {
   resolveTotalScore
 } from './scorePostProcessing';
 
+import type { PlayerRow } from './playerRow';
+
 /** The worked examples of docs/domain/scoring.md, computed by hand from the rules there. */
 
 const cleanValue = createCleanValue(new Map());
@@ -36,7 +38,7 @@ function scoreStats(
 
 const poolOf = (key: string, values: number[]) => values.map((value) => ({ [key]: value }));
 
-const derive = (player: Record<string, unknown>) =>
+const derive = (player: PlayerRow) =>
   deriveProcessorStats({
     cleanValue,
     defaultPossession: 50,
@@ -114,6 +116,37 @@ describe('one statistic', () => {
   });
 });
 
+describe('a small pool', () => {
+  it.each([[[]], [[0.3]]])('has median 0 and spread 1 (pool %j)', (values) => {
+    expect(scoreStats(['xA/90'], { 'xA/90': 1 }, poolOf('xA/90', values)).sScore).toBe(15);
+  });
+
+  it('has a percentage range from 0 to 100 with the middle at 0', () => {
+    expect(scoreStats(['Pas %'], { 'Pas %': 75 }, [], 'GK').sScore).toBeCloseTo(13.75);
+  });
+
+  it('takes its quartiles from the sorted values', () => {
+    // Median 5, quartiles 3 and 7: 10 + (9 - 5) / 4 * 5
+    const pool = poolOf('xA/90', [8, 7, 6, 5, 4, 3, 2, 1]);
+
+    expect(scoreStats(['xA/90'], { 'xA/90': 9 }, pool).sScore).toBe(15);
+  });
+
+  it('counts a player with exactly the minimum minutes', () => {
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
+    ensureRoleDistributions({
+      cleanValue,
+      keyStats: ['xA/90'],
+      mergedData: [1, 2, 3].map((value) => ({ Mins: 500 + value - 1, 'xA/90': value })),
+      role: 'AMC',
+      statDistributionCache,
+      threshold: 500
+    });
+
+    expect(statDistributionCache.get('AMC')?.['xA/90']?.median).toBe(2);
+  });
+});
+
 describe('several statistics', () => {
   const pool = [1, 2, 3, 4, 5].map((step) => ({
     'Drb/90': step,
@@ -126,6 +159,33 @@ describe('several statistics', () => {
   it('weighs the first statistic of a role most', () => {
     // Weights 1.5 and 1, scores 12.5 and 7.5.
     expect(scoreStats(['xA/90', 'Drb/90'], player, pool).sScore).toBeCloseTo(10.5);
+  });
+
+  it('weighs the prevented goals of a goalkeeper 1.2 times', () => {
+    // xGP/90 scores 12.5 with weight 1.5 * 1.2, Pas % scores 7.5 with weight 1.
+    const gkPool = [1, 2, 3, 4, 5].map((step) => ({
+      'Pas %': 50 + step * 10,
+      Position: 'GK',
+      'xGP/90': step / 10
+    }));
+    const keeper = { 'Pas %': 65, Position: 'GK', Svh: 3, 'xGP/90': 0.4 };
+    const result = scoreStats(['xGP/90', 'Pas %'], keeper, gkPool, 'GK');
+    const [prevented, passing] = result.sD;
+
+    expect(result.sScore).toBeCloseTo(
+      ((prevented?.score ?? 0) * 1.8 + (passing?.score ?? 0)) / 2.8
+    );
+    expect(prevented?.score).not.toBeCloseTo(passing?.score ?? 0);
+  });
+
+  it.each([
+    [{}, false],
+    [{ Svh: 0, Svp: 0, Svt: 0 }, true],
+    [{ Svh: 0, Svp: 2, Svt: 0 }, false]
+  ])('leaves prevented goals out only where the saves %o show no shot', (saves, skipped) => {
+    const result = scoreStats(['xGP/90'], { Position: 'GK', 'xGP/90': 0.4, ...saves }, [], 'GK');
+
+    expect(result.sD[0]?.skipped ?? false).toBe(skipped);
   });
 
   it('leaves a missing statistic out', () => {
@@ -144,14 +204,14 @@ describe('several statistics', () => {
   });
 });
 
-const shooter = (shots: number): Record<string, unknown> => ({
+const shooter = (shots: number): PlayerRow => ({
   Mins: 900,
   statistic_goals: 0,
   statistic_shots: shots,
   statistic_shots_outside_box_per_90: shots / 10
 });
 
-const shtsIn = (player: Record<string, unknown>) =>
+const shtsIn = (player: PlayerRow) =>
   buildFilterResults({ cleanValue, filters: { 'Shts In %': 30 }, player: { ...player, uid: '1' } })
     .filterResults[0];
 
@@ -177,7 +237,7 @@ describe('gaps and zeros', () => {
   });
 
   it('needs 10 headers and 10 tackles for a duel win rate', () => {
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 900,
       Hdrs: 5,
       'Hdrs A': 9,
@@ -194,12 +254,58 @@ describe('gaps and zeros', () => {
 
     expect(duels).toMatchObject({ skipped: true, val: '-' });
   });
+
+  it('rebuilds some shares from the counts of an import and keeps the others', () => {
+    // An import names every column by its schema id and by its English header.
+    const player: PlayerRow = {
+      Mins: 900,
+      statistic_passes_attempted: 10,
+      'Pas A': 10,
+      statistic_passes_completed: 9,
+      'Ps C': 9,
+      'Pas %': '80',
+      statistic_headers_attempted: 10,
+      'Hdrs A': 10,
+      statistic_headers_won: 4,
+      Hdrs: 4,
+      'Hdr %': '50',
+      statistic_saves_held: 2,
+      Svh: 2,
+      statistic_saves_parried: 3,
+      Svp: 3,
+      statistic_saves_tipped: 5,
+      Svt: 5,
+      statistic_goals_conceded: 5,
+      Conc: 5,
+      'Sv %': '71',
+      statistic_shots: 10,
+      Shots: 10,
+      statistic_shots_outside_box_per_90: '0.40',
+      'Shots Outside Box/90': '0.40',
+      'Shts In %': '99'
+    };
+    derive(player);
+
+    expect(player).toMatchObject({
+      'Hdr %': '50',
+      'Pas %': '90.0',
+      'Shts In %': '60.00',
+      'Sv %': '66.7'
+    });
+  });
+
+  it('derives a share of the whole', () => {
+    const player: PlayerRow = { Mins: 900, 'Ps C': 10, 'Pas A': 10 };
+    derive(player);
+
+    expect(player['Pas %']).toBe('100.00');
+  });
 });
 
 describe('counts rebuilt from rounded rates', () => {
   it('rounds shots from outside the box to whole shots', () => {
     // 4 shots in 1234 minutes are 0.29 per 90, which rebuilds to 3.98.
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 1234,
       statistic_goals: 0,
       statistic_shots: 4,
@@ -214,7 +320,7 @@ describe('counts rebuilt from rounded rates', () => {
 
   it('rounds tackle attempts rebuilt from a success rate', () => {
     // 20 of 30 is 67%, which rebuilds to 29.85 attempts.
-    const player: Record<string, unknown> = { Mins: 1234, 'Tck C': 20, 'Tck R': 67 };
+    const player: PlayerRow = { Mins: 1234, 'Tck C': 20, 'Tck R': 67 };
 
     derive(player);
 
@@ -222,18 +328,31 @@ describe('counts rebuilt from rounded rates', () => {
   });
 
   it('rebuilds no attempts from a rate of zero', () => {
-    const player: Record<string, unknown> = { Mins: 1234, 'Tck C': 0, 'Tck R': 0 };
+    const player: PlayerRow = { Mins: 1234, 'Tck C': 0, 'Tck R': 0 };
 
     derive(player);
 
     expect(player['Tck A/90']).toBeUndefined();
+  });
+
+  it('rounds a rebuilt count in the minutes of the files that carry the total', () => {
+    const player: PlayerRow = {
+      Mins: 1100,
+      statMinutes: { statistic_shots: 1000 },
+      statistic_shots: 4,
+      statistic_shots_outside_box_per_90: 0.36
+    };
+
+    derive(player);
+
+    expect(player['Shts In %']).toBe('0.00');
   });
 });
 
 describe('combined files', () => {
   it('sums a total as imported and divides each input by its own minutes', () => {
     // 8 xG over 1800 minutes, 2 xA from the file that has 900 of them.
-    const player: Record<string, unknown> = {
+    const player: PlayerRow = {
       Mins: 1800,
       statMinutes: { xA: 900 },
       xA: 2,
@@ -270,6 +389,7 @@ describe('attributes', () => {
 
     expect(result.aScore).toBeCloseTo(13.33);
     expect(result.missingAttrCount).toBe(1);
+    expect(result.aD[1]).toMatchObject({ isMissing: true, score: 0, val: 0 });
   });
 
   it('counts an unreadable or empty cell as missing, but not a zero', () => {
@@ -283,6 +403,16 @@ describe('attributes', () => {
     const result = computeAttributeScore({ Acc: '-' }, coeffs, cleanValue);
 
     expect(result).toMatchObject({ aScore: 0, totalAttrWeight: 0 });
+  });
+
+  it('never gives a score below 0', () => {
+    const goalkeeping = { Han: 0.009, TRO: -0.004 };
+
+    expect(computeAttributeScore({ TRO: 15 }, goalkeeping, cleanValue).aScore).toBe(0);
+    // (13 * 0.009 - 13 * 0.004) / 0.013
+    expect(computeAttributeScore({ Han: 13, TRO: 13 }, goalkeeping, cleanValue).aScore).toBeCloseTo(
+      5
+    );
   });
 });
 
@@ -326,5 +456,54 @@ describe('total score and data category', () => {
       dataCategory: 'Brak/mało atrybutów',
       hasManyMissing: true
     });
+  });
+});
+
+const inScale = (score: number) => score >= 0 && score <= 20;
+const ascending = (scores: number[]) => scores.toSorted((a, b) => a - b);
+
+describe('invariants of a score', () => {
+  it.each([
+    { pool: [0.1, 0.2, 0.3, 0.4, 0.5], position: 'AMC', stat: 'xA/90' },
+    { pool: [0.3, 0.3, 0.3, 0.3, 0.5], position: 'AMC', stat: 'xA/90' },
+    { pool: [0.3], position: 'AMC', stat: 'xA/90' },
+    { pool: [60, 65, 70, 75, 80], position: 'GK', stat: 'Pas %' },
+    { pool: [70, 70, 70, 70], position: 'GK', stat: 'Pas %' }
+  ])('more $stat never lowers the score (pool $pool)', ({ pool, position, stat }) => {
+    const scores = [0, 0.1, 0.3, 0.31, 1, 50, 70, 75, 100].map(
+      (value) =>
+        scoreStats([stat], { [stat]: value, Mins: 900 }, poolOf(stat, pool), position).sScore
+    );
+
+    expect(scores).toEqual(ascending(scores));
+    expect(scores.every(inScale)).toBe(true);
+  });
+
+  it.each([[[10, 12, 14, 16, 18]], [[14, 14, 14, 14]]])(
+    'less of a statistic where less is better never lowers the score (pool %j)',
+    (pool) => {
+      const scores = [30, 18, 14.1, 14, 12, 1, 0].map(
+        (value) =>
+          scoreStats(
+            ['Poss Lost/90'],
+            { 'Poss Lost/90': value, Mins: 900 },
+            poolOf('Poss Lost/90', pool)
+          ).sScore
+      );
+
+      expect(scores).toEqual(ascending(scores));
+      expect(scores.every(inScale)).toBe(true);
+    }
+  );
+
+  it('a higher attribute never lowers the attribute score, where its weight is positive', () => {
+    const scores = Array.from(
+      { length: 20 },
+      (_, i) =>
+        computeAttributeScore({ Acc: i + 1, Pac: 8 }, { Acc: 1, Pac: 0.5 }, cleanValue).aScore
+    );
+
+    expect(scores).toEqual(ascending(scores));
+    expect(scores.every(inScale)).toBe(true);
   });
 });

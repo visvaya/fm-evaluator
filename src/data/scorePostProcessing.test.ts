@@ -93,7 +93,7 @@ describe('scorePostProcessing', () => {
       statScore: 13,
       totalScore: 15
     });
-    expect((calculatedScores[0] as any).filters).toEqual([
+    expect(calculatedScores[0]).toHaveProperty('filters', [
       { limit: 'min 10', name: 'Conv %', passed: false, skipped: true, val: '-' },
       { limit: 'max 11', name: 'Pace', passed: true, skipped: false, val: '10.00' }
     ]);

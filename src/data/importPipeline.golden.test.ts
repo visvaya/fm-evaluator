@@ -273,6 +273,7 @@ async function runCase(goldenCase: GoldenCase) {
       totalFiles: goldenCase.files.length
     });
     const [stackEntry] = processor.fileStack;
+    if (!stackEntry) throw new Error(`No file entry for ${name}`);
     imports.push({
       columnMap: stackEntry.columnMap,
       detectedLanguage: stackEntry.detectedLanguage,
@@ -323,7 +324,7 @@ describe('import pipeline goldens', () => {
     vi.doUnmock('@/workerBridge/parserBridge');
     // vi.resetModules() does not reset jsdom's window: without this, a worker
     // case would leave window.WorkerParser for the fallback cases after it.
-    delete (window as any).WorkerParser;
+    delete window.WorkerParser;
   });
 
   it.each(CASES)(

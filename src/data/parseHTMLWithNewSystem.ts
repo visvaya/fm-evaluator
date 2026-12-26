@@ -1,8 +1,8 @@
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
 import { t } from '../lib/i18nBridge';
-import { NormalizationConfig } from '../parsing/normalizationConfig.js';
-import { WageParser } from '../parsing/parsers/wageParser.js';
+import { createNormalizationConfig } from '../parsing/normalizationConfig';
+import { parseWageRange } from '../parsing/parsers/wageParser';
 import { compareCodeUnits } from '../utils/compareCodeUnits';
 
 import { calculateMissingColumns } from './calculateMissingColumns';
@@ -18,15 +18,10 @@ import { readImportedRows, type CutCellCount } from './importedCellText';
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
-import type { FormatContext } from '../parsing/parserTypes';
-
-const wageParser = new WageParser();
-
-export interface ParseSchemaRegistry {
-  get: (schemaId: unknown) => { type?: unknown } | undefined;
-  getAllIds: () => string[];
-  getLegacyHeaderName: (schemaId: unknown) => null | string;
-}
+import type { FormatContext, NormalizationConfig } from '../parsing/parserTypes';
+import type { LanguageConfig } from '../schema/contracts';
+import type { SchemaRegistry } from '../schema/schemaRegistry';
+import type { PlayerRow } from './playerRow';
 
 export interface ParseSessionState {
   bulkFormatSettings: FormatSettings | null;
@@ -40,18 +35,18 @@ export interface ParseHTMLWithNewSystemDeps {
   formatInspector: any;
   html: string;
   languageConfigLoader: any;
-  preMappedColumnMap?: any;
+  preMappedColumnMap?: null | Record<string, string>;
   progressCallback?: ((stage: string, details?: any) => void) | null;
-  schemaRegistry: ParseSchemaRegistry;
+  schemaRegistry: Pick<SchemaRegistry, 'get' | 'getAllIds' | 'getLegacyHeaderName'>;
   sessionState: ParseSessionState;
   smartHeaderMapper: any;
   universalParser: any;
 }
 
 export interface ParseHTMLWithNewSystemResult {
-  columnMap: Record<string, any>;
+  columnMap: Record<string, null | string>;
   cutCells: CutCellCount[];
-  data: any[];
+  data: PlayerRow[];
   detectedLanguage: string;
   detectedType: string;
   formatContext: any;
@@ -111,7 +106,7 @@ export async function parseHTMLWithNewSystemData(
 
   updateProgress('mapping', { stage: 'loading_config' });
   console.log(`[DataProcessor] Loading language config for: ${detectedLanguage}`);
-  let languageConfig: any;
+  let languageConfig: LanguageConfig;
   try {
     languageConfig = await languageConfigLoader.loadLanguageConfig(detectedLanguage);
     console.log(`[DataProcessor] Language config loaded successfully`);
@@ -120,7 +115,7 @@ export async function parseHTMLWithNewSystemData(
     throw new Error(t('import_language_config_failed', 'ui', { language: detectedLanguage }));
   }
 
-  let columnMap: Record<string, any>;
+  let columnMap: Record<string, string>;
   let unmappedHeaders: any[] = [];
   let ambiguousHeaders: any[] = [];
 
@@ -334,7 +329,8 @@ export async function parseHTMLWithNewSystemData(
     rows: tableRows.slice(1)
   });
 
-  let formatContext: any = null;
+  // The detected format, with the settings the user corrected
+  let formatContext: (FormatSettings & Omit<FormatContext, 'dateFormat'>) | null = null;
   let normalizationConfig: NormalizationConfig | null = null;
   let skipFormatModal = false;
 
@@ -366,7 +362,7 @@ export async function parseHTMLWithNewSystemData(
   if (sessionState.bulkFormatSettings) {
     console.log('[DataProcessor] Using bulk format settings');
     formatContext = applyFormatCorrections(detected, sessionState.bulkFormatSettings);
-    normalizationConfig = NormalizationConfig.fromSettings(sessionState.bulkFormatSettings);
+    normalizationConfig = createNormalizationConfig(sessionState.bulkFormatSettings);
   } else {
     formatContext = detected;
     console.log(
@@ -384,7 +380,7 @@ export async function parseHTMLWithNewSystemData(
           // Only the user's corrections: an entry with every format of one file is ignored.
           if (settings.formatCorrections) {
             formatContext = applyFormatCorrections(detected, settings.formatCorrections);
-            normalizationConfig = NormalizationConfig.fromSettings(settings.formatCorrections);
+            normalizationConfig = createNormalizationConfig(settings.formatCorrections);
             skipFormatModal = true;
             console.log(
               `[DataProcessor] Using saved format settings for structure hash ${structureHash} (confidence < 0.9)`
@@ -469,7 +465,7 @@ export async function parseHTMLWithNewSystemData(
         }
 
         formatContext = { ...formatContext, ...userChoices };
-        normalizationConfig = NormalizationConfig.fromSettings(userChoices);
+        normalizationConfig = createNormalizationConfig(userChoices);
 
         const hashForSave = computeStructureHash(headers);
         const settingsToSave = {
@@ -482,11 +478,11 @@ export async function parseHTMLWithNewSystemData(
       } else {
         // Only the optional dialog has "Skip", which keeps the detected formats.
         console.log('[DataProcessor] Optional modal skipped - using detected formats');
-        normalizationConfig = new NormalizationConfig();
+        normalizationConfig = createNormalizationConfig();
       }
     } else {
       if (!normalizationConfig) {
-        normalizationConfig = new NormalizationConfig();
+        normalizationConfig = createNormalizationConfig();
       }
     }
   }
@@ -509,7 +505,7 @@ export async function parseHTMLWithNewSystemData(
     const schemaInfo = schemaRegistry.get(schemaId);
     if (!schemaInfo) continue;
 
-    const columnValues = fileData.map((row: any) => {
+    const columnValues = fileData.map((row) => {
       const val = row[colIdx];
       return val !== undefined && val !== null ? val : '';
     });
@@ -530,7 +526,11 @@ export async function parseHTMLWithNewSystemData(
             '[DataProcessor] WorkerParser not found, falling back to synchronous parser'
           );
           results = columnValues.map((v: any) =>
-            universalParser.parse(v, schemaInfo, formatContext, normalizationConfig, languageConfig)
+            universalParser.parse(v, schemaInfo, {
+              formatContext,
+              languageConfig,
+              normalizationConfig
+            })
           );
         }
         parsedColumns.set(schemaId, results);
@@ -547,7 +547,7 @@ export async function parseHTMLWithNewSystemData(
   // A localized header equal to the English key of another field (Polish "Str" is Long Shots,
   // English "Str" is Strength) is not written, so it cannot pose as that field.
   const legacyNames = new Map<string, null | string>(
-    Object.values(columnMap).map((schemaId: string) => [
+    Object.values(columnMap).map((schemaId) => [
       schemaId,
       schemaRegistry.getLegacyHeaderName(schemaId)
     ])
@@ -559,7 +559,7 @@ export async function parseHTMLWithNewSystemData(
       .filter(Boolean)
   );
 
-  const data: any[] = [];
+  const data: PlayerRow[] = [];
   for (const [i, row] of fileData.entries()) {
     const obj: Record<string, any> = {};
 
@@ -575,15 +575,14 @@ export async function parseHTMLWithNewSystemData(
       const parsedValue = colResults ? colResults[i] : null;
 
       // Dates: the schema field gets the ISO string, displayed columns keep the FM text.
-      const schema: { supportsFrequency?: boolean; type?: unknown } | undefined =
-        schemaRegistry.get(schemaId);
-      const schemaType: unknown = schema?.type;
+      const schema = schemaRegistry.get(schemaId);
+      const schemaType = schema?.type;
       const isDate = schemaType === 'date';
       const displayValue =
         !isDate && parsedValue !== null && parsedValue !== undefined ? parsedValue : rawValue;
 
       const originalHeader = headers[colIdx];
-      const legacyName = legacyNames.get(String(schemaId)) ?? null;
+      const legacyName = legacyNames.get(schemaId) ?? null;
       if (originalHeader && (originalHeader === legacyName || !canonicalKeys.has(originalHeader))) {
         obj[originalHeader] = displayValue;
       }
@@ -607,7 +606,7 @@ export async function parseHTMLWithNewSystemData(
       const wagePeriod = schema?.supportsFrequency ? normalizationConfig : null;
       const bounds =
         schemaType === 'currency'
-          ? wageParser.parseRangeBounds(rawValue, formatContext, wagePeriod, languageConfig)
+          ? parseWageRange(rawValue, formatContext, wagePeriod, languageConfig)
           : null;
       if (bounds) {
         obj[`${schemaId}_low`] = bounds.low;
