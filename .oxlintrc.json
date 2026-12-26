@@ -9,7 +9,7 @@
     "eslint-plugin-regexp",
     "eslint-plugin-fp",
     "./scripts/oxlint/naming-plugin.mjs",
-    "./scripts/oxlint/comments-plugin.mjs"
+    "./scripts/oxlint/language-plugin.mjs"
   ],
   "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
@@ -289,7 +289,7 @@
         "properties": false
       }
     ], // Variables and functions: camelCase, PascalCase or UPPER_CASE (stands in for typescript-eslint naming-convention).
-    "comments/english-only": "error", // Code comments in English: Polish letters in a comment fail (local plugin).
+    "language/english-comments": "error", // Code comments in English: Polish letters in a comment fail (local plugin).
     "naming/naming-convention": "error", // Types, enum members, type parameters and parameters: the rest of naming-convention (local plugin).
     "no-useless-assignment": "error", // Nursery rule kept from eslint:recommended (findings match ESLint).
     "import/named": "error",
@@ -931,6 +931,14 @@
           }
         ]
       }
+    },
+    {
+      // Polish text belongs in the message catalogs, also when plain modules build it (the JSX rule
+      // above does not see those). Existing findings are frozen and may only shrink.
+      // constants.ts is out: its Polish country, foot and rating names are data read from exports.
+      "files": ["src/**"],
+      "excludeFiles": ["**/*.test.{ts,tsx}", "src/config/constants.ts"],
+      "rules": { "language/no-polish-text": "error" }
     },
     {
       // Layer boundary: logic (computing, parsing, processing, mapping, schema, data) stays free of
