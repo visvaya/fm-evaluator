@@ -20,19 +20,23 @@ import {
 } from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import english from '../../public/config/languages/en.json';
 import { createCleanValue } from '../data/cleanValue';
 import { readImportedCellText } from '../data/importedCellText';
 import { mergeProcessorData } from '../data/mergeData';
+import { parseFeet } from '../data/parseFeet';
 import { parseNumber } from '../data/parseNumber';
 import { splitRange } from '../data/splitRange';
+import { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import { schemaRegistry } from '../schema/schemaRegistry';
 
 import { formatInspector } from './formatInspector';
+import { wageMultiplier } from './normalizationConfig';
 import { parseAttribute } from './parsers/attributeParser';
 import { parseCurrency } from './parsers/currencyParser';
 import { parseDate } from './parsers/dateParser';
 import { parseStatistic } from './parsers/statisticParser';
-import { parseWage } from './parsers/wageParser';
+import { parseWage, parseWageRange } from './parsers/wageParser';
 import { universalParser } from './universalParser';
 configureGlobal({ numRuns: 100, seed: 20_260_101 });
 
@@ -374,6 +378,129 @@ describe('row order', () => {
         expect(merged(olderShuffled, newerShuffled, combine)).toEqual(
           merged(older, newer, combine)
         );
+      })
+    );
+  });
+});
+
+const foldHeader = (header: string) => header.toLowerCase().replaceAll(/[\s.]/g, '');
+
+// Headers that one column alone lists, also when case, spaces and dots are ignored.
+function plainHeaders(): [schemaId: string, header: string][] {
+  const listed = Object.entries(english.headers).flatMap(([schemaId, headers]) =>
+    [headers].flat().map((header): [string, string] => [schemaId, header])
+  );
+  return listed.filter(
+    ([schemaId, header]) =>
+      schemaRegistry.has(schemaId) &&
+      listed.every(([other, name]) => other === schemaId || foldHeader(name) !== foldHeader(header))
+  );
+}
+
+describe('headers', () => {
+  const rewrite = constantFrom<((header: string) => string)[]>(
+    (header) => header.toUpperCase(),
+    (header) => header.toLowerCase(),
+    (header) => ` ${header} `,
+    (header) => `${header}.`,
+    (header) => header.split('').join('.')
+  );
+
+  it('maps a header whatever its case, spaces and dots', async () => {
+    await assertProperty(
+      property(constantFrom(...plainHeaders()), rewrite, ([schemaId, header], write) => {
+        const { columnMap } = smartHeaderMapper.mapHeaders(
+          [write(header)],
+          english,
+          schemaRegistry
+        );
+        expect(columnMap).toEqual({ 0: schemaId });
+      })
+    );
+  });
+});
+
+const period = constantFrom('weekly', 'monthly', 'yearly');
+
+describe('wage periods and ranges', () => {
+  it('converts back to the same wage', async () => {
+    await assertProperty(
+      property(period, period, (from, to) => {
+        const there = wageMultiplier({ targetWageFrequency: to }, from);
+        const back = wageMultiplier({ targetWageFrequency: from }, to);
+        expect(there * back).toBeCloseTo(1, 9);
+      })
+    );
+  });
+
+  it('keeps a wage between the bounds of its range in every period', async () => {
+    const thousands = integer({ max: 999, min: 1 });
+    await assertProperty(
+      property(thousands, thousands, period, (first, second, target) => {
+        const [low, high] = [Math.min(first, second), Math.max(first, second)];
+        const raw = `${low}K ${EURO} - ${high}K ${EURO} p/w`;
+        const config = { targetWageFrequency: target };
+        const bounds = parseWageRange(raw, {}, config);
+        const wage = parseWage(raw, {}, config);
+        expect(wage).toBeCloseTo(((bounds?.low ?? 0) + (bounds?.high ?? 0)) / 2, 6);
+        expect(wage).toBeGreaterThanOrEqual(bounds?.low ?? Infinity);
+        expect(wage).toBeLessThanOrEqual(bounds?.high ?? -Infinity);
+      })
+    );
+  });
+});
+
+describe('attributes, percentages, missing values and feet', () => {
+  it('never reads a larger attribute as a smaller one', async () => {
+    const written = integer({ max: 1000, min: 0 });
+    await assertProperty(
+      property(written, written, (first, second) => {
+        const [low, high] = [Math.min(first, second), Math.max(first, second)];
+        const [read, larger] = [parseAttribute(String(low)), parseAttribute(String(high))];
+        expect(read).toBeGreaterThanOrEqual(1);
+        expect(larger).toBeGreaterThanOrEqual(read ?? Infinity);
+        expect(larger).toBeLessThanOrEqual(20);
+      })
+    );
+  });
+
+  it('reads a percentage as its number', async () => {
+    await assertProperty(
+      property(cents, locale, (value, format) => {
+        const raw = `${writeNumber(value, 2, format)}%`;
+        expect(parseStatistic(raw, contextOf(format))).toBe(value);
+      })
+    );
+  });
+
+  it('reads no value from a missing one in any column', async () => {
+    await assertProperty(
+      property(constantFrom('', '-', 'N/A'), locale, (cell, format) => {
+        const context = contextOf(format);
+        expect([
+          parseAttribute(cell),
+          parseCurrency(cell, context),
+          parseDate(cell, context),
+          parseStatistic(cell, context),
+          parseWage(cell, context)
+        ]).toEqual([null, null, null, null, null]);
+      })
+    );
+  });
+
+  it('keeps foot strengths from 0 to 5 and prefers them to the preferred foot', async () => {
+    const label = constantFrom('Either', 'Left', 'Right Only', 'Strong', 'Weak', 'Prawa', '', 'x');
+    await assertProperty(
+      property(label, label, label, (leftFoot, rightFoot, preferred) => {
+        const strengths = { 'Left Foot': leftFoot, 'Right Foot': rightFoot };
+        const feet = parseFeet(strengths);
+        const both = parseFeet({ ...strengths, 'Preferred Foot': preferred });
+        for (const strength of [both.left, both.right]) {
+          expect(strength).toBeGreaterThanOrEqual(0);
+          expect(strength).toBeLessThanOrEqual(5);
+        }
+        const named = feet.left > 0 || feet.right > 0;
+        expect(both).toEqual(named ? feet : parseFeet({ 'Preferred Foot': preferred }));
       })
     );
   });
