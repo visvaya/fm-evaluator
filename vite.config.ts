@@ -109,6 +109,7 @@ export default defineConfig(
   mergeConfig(createSharedViteConfig(), {
     build: {
       emptyOutDir: true,
+      license: { fileName: 'licenses.md' },
       outDir: 'dist',
       rollupOptions: {
         input: path.resolve(currentDirectory, 'index.html')

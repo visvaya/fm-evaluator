@@ -1,6 +1,8 @@
 // Finds files under public/ that nothing references. knip follows imports only, and public/ files
 // are loaded by URL, so an unused one would otherwise ship and be precached unnoticed.
 
+import { LICENSE_TEXTS } from './license-texts.mjs';
+
 // Files loaded by a path built at runtime (a language code, a locale), not written out anywhere.
 export const RUNTIME_LOADED_PATTERNS = [
   /^i18n\/messages\/[a-z-]+\.json$/,
@@ -8,8 +10,9 @@ export const RUNTIME_LOADED_PATTERNS = [
   /^vendor\/tesseract\/langs\/[a-z_]+\.traineddata$/
 ];
 
-// Entry files the browser or the build looks up by a fixed name.
-export const ENTRY_FILES = new Set(['manifest.webmanifest', 'service-worker.js']);
+// Entry files the browser or the build looks up by a fixed name, and the licence texts, which
+// ship for people and are guarded by check:dist.
+export const ENTRY_FILES = new Set(['manifest.webmanifest', 'service-worker.js', ...LICENSE_TEXTS]);
 
 // Characters that may precede a file name in a URL, an import, a CSS url() or a string.
 const NAME_BOUNDARY = new Set(['/', '"', "'", '`', '(', ' ', '\t', '\n', '\r', '=']);
