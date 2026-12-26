@@ -199,17 +199,19 @@ function fillDerivedStats({
     const shotsTotal = getV('statistic_shots');
     const shotsOutside90 = getV('statistic_shots_outside_box_per_90');
 
-    if (glsTotal !== null && glsOutside !== null && glsTotal > 0) {
-      const glsInside = glsTotal - glsOutside;
+    // Without a goal none came from inside the box either, whatever the export says about outside.
+    let glsInside = glsTotal === 0 ? 0 : null;
+    if (glsTotal > 0 && glsOutside !== null) {
+      glsInside = glsTotal - glsOutside;
       player['Gls In Box %'] = ((glsInside / glsTotal) * 100).toFixed(2);
+    }
 
-      if (shotsTotal !== null && shotsOutside90 !== null && mins > 0) {
-        const rawShotsOutside = shotsOutside90 * (mins / 90);
-        const shotsInside = Math.max(0, shotsTotal - rawShotsOutside);
-        if (shotsInside > 0) {
-          player['In Box Conv %'] = ((glsInside / shotsInside) * 100).toFixed(2);
-          player['Shts In %'] = ((shotsInside / shotsTotal) * 100).toFixed(2);
-        }
+    if (shotsTotal > 0 && shotsOutside90 !== null) {
+      const rawShotsOutside = shotsOutside90 * (mins / 90);
+      const shotsInside = Math.max(0, shotsTotal - rawShotsOutside);
+      player['Shts In %'] = ((shotsInside / shotsTotal) * 100).toFixed(2);
+      if (shotsInside > 0 && glsInside !== null) {
+        player['In Box Conv %'] = ((glsInside / shotsInside) * 100).toFixed(2);
       }
     }
   }

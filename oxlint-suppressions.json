@@ -1733,17 +1733,8 @@
     "typescript/no-explicit-any": {
       "count": 17
     },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
     "typescript/no-unsafe-assignment": {
-      "count": 10
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
+      "count": 8
     },
     "typescript/no-unsafe-return": {
       "count": 2

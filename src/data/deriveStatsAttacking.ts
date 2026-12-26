@@ -158,7 +158,7 @@ export function applyAttackingDerivations({
   if (!hasValue('In Box Conv %')) {
     // 1. Compute the number of goals inside the box
     const goalsTotal = getV('Gls');
-    let goalsOutside = getV('Gls Out');
+    let goalsOutside = goalsTotal === 0 ? 0 : getV('Gls Out');
 
     // If Gls Out is missing, check for Goals Outside Box/90
     if (goalsOutside === null) {

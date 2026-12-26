@@ -1,5 +1,5 @@
 {
-  "total": 613,
+  "total": 612,
   "byCode": {
     "TS18046": 1,
     "TS18047": 41,
@@ -18,7 +18,7 @@
     "TS2564": 8,
     "TS2722": 1,
     "TS2769": 2,
-    "TS4111": 165,
+    "TS4111": 164,
     "TS4114": 2,
     "TS7006": 33,
     "TS7017": 9,
@@ -149,7 +149,7 @@
     "src/ui/possessionOCRDisplay.ts": 3,
     "src/ui/possessionOCRPipeline.test.ts": 3,
     "src/ui/possessionOCRPipeline.ts": 3,
-    "src/ui/statPercentiles.ts": 3,
+    "src/ui/statPercentiles.ts": 2,
     "src/ui/table.test.ts": 3,
     "src/ui/table.ts": 8,
     "src/ui/tableOrchestrator.test.ts": 3,

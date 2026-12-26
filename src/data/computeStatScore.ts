@@ -6,6 +6,11 @@ import { splitRange } from './splitRange';
 
 type CleanValue = (val: unknown, isWage?: boolean) => unknown;
 
+/** The smallest spread of a distribution; a spread this small says nothing about the pool. */
+export const MIN_STAT_SPREAD = 0.01;
+
+const POINTS_PER_STEP = 5;
+
 export interface StatDetail {
   isLow?: boolean;
   isRange: boolean;
@@ -67,6 +72,33 @@ const RATE_ATTEMPTS: Record<string, readonly string[]> = {
   'Tck R': ['Tck A'],
   'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
 };
+
+/** Rates whose sources are parts of the attempts, not other names for the same number. */
+const SUMMED_ATTEMPTS: Record<string, readonly string[]> = {
+  'Duels Win %': ['Hdrs A', 'Tck A'],
+  'Sv %': ['Svh', 'Svt', 'Svp', 'Conc']
+};
+
+function attemptsOf(k: string, player: Record<string, unknown>, cleanValue: CleanValue): number {
+  const summed = SUMMED_ATTEMPTS[k];
+  if (summed) {
+    return summed.reduce((total, source) => total + numOf(player[source], cleanValue), 0);
+  }
+  return Math.max(0, ...(RATE_ATTEMPTS[k] ?? []).map((s) => numOf(player[s], cleanValue)));
+}
+
+// Where the pool has no spread to measure a difference by, it is measured in events.
+function eventsBetween(
+  k: string,
+  difference: number,
+  player: Record<string, unknown>,
+  cleanValue: CleanValue
+): number {
+  const { Mins } = player;
+  if (k.endsWith('/90')) return (difference * (numOf(Mins, cleanValue) || 90)) / 90;
+  const attempts = k.includes('%') ? attemptsOf(k, player, cleanValue) : 0;
+  return attempts > 0 ? (difference / 100) * attempts : Math.sign(difference);
+}
 
 // A rate without attempts is undefined, so its 0 or absence is a gap. Every other 0 is a value.
 function lacksAttempts(
@@ -168,14 +200,16 @@ export function computeStatScore(
       missingStatCount++;
     } else {
       const dist = statDist[k] ?? { iqr: 1, median: 0, p50: 0, range: 1 };
-      let raw: number;
-      if ((position === 'GK' && k === 'Pas %') || k === 'OP-KP %') {
-        raw = (v - dist.p50) / dist.range;
-      } else {
-        raw = (v - dist.median) / dist.iqr;
-        if ((NEGATIVE_STATS as readonly string[]).includes(k)) raw = -raw;
-      }
-      const sc = Math.max(0, Math.min(20, 10 + raw * 5));
+      const usesRange = (position === 'GK' && k === 'Pas %') || k === 'OP-KP %';
+      const difference = v - (usesRange ? dist.p50 : dist.median);
+      const spread = usesRange ? dist.range : dist.iqr;
+      // The tolerance covers the rounding of a difference such as 90.01 - 90.
+      const steps =
+        spread <= MIN_STAT_SPREAD + 1e-9
+          ? eventsBetween(k, difference, player, cleanValue)
+          : difference / spread;
+      const isNegative = (NEGATIVE_STATS as readonly string[]).includes(k);
+      const sc = Math.max(0, Math.min(20, 10 + (isNegative ? -steps : steps) * POINTS_PER_STEP));
       sSum += sc * w;
       sW += w;
       sD.push({

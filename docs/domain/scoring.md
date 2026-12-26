@@ -1,0 +1,80 @@
+# Player scoring
+
+Status: Active  
+Scope: Attribute, statistic and total scores, gaps in the data  
+Owner: Project documentation  
+Last Reviewed: 2026-12-26  
+See also: `docs/domain/ldc.md`
+
+The rules below are the contract of `src/data/`. Every example is a test in `src/data/scoring.spec.test.ts`; a change of a rule changes both.
+
+## 1. Gaps and zeros
+
+- A zero in the data is a value.
+- A rate without attempts is a gap: a shooting rate without a shot, a header rate without a header.
+- A missing value is a gap. A filter shows it as "-", never as 0.
+- A duel win rate is derived only from at least 10 headers and 10 tackles. Below that it is a gap.
+
+Examples: 4 shots, all from outside the box, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
+
+## 2. Comparison pool
+
+Statistics are compared within a pool: goalkeepers with goalkeepers, outfield players with outfield players. Players below the minimum minutes do not shape the pool and get no statistic score. The minimum is the value from the settings. Without one it is 30% of the most minutes in the import, kept between 135 and 540.
+
+## 3. Score of one statistic
+
+The score runs from 0 to 20 and is clamped to that range.
+
+`score = 10 + (value - median) / spread * 5`
+
+- The spread is the upper quartile minus the lower quartile, at least 0.01. With `n` sorted values the median is value `floor(n / 2)` and the quartiles are values `floor(n / 4)` and `floor(n * 0.75)`, counted from 0.
+- `Pas %` of goalkeepers and `OP-KP %` use the 50th percentile as the middle and the range from the 10th to the 90th percentile as the spread.
+- Where less is better (for example `Poss Lost/90`), the difference counts the other way.
+
+Examples: the pool 0.1, 0.2, 0.3, 0.4, 0.5 of `xA/90` has median 0.3 and spread 0.2. A value of 0.4 scores 12.5, a value of 1.5 scores 20. In the pool 10, 12, 14, 16, 18 of `Poss Lost/90` (median 14, spread 4), 16 scores 7.5. In the goalkeeper pool 60, 65, 70, 75, 80 of `Pas %` (10th percentile 60, middle 70, 90th percentile 80), 75 scores 11.25.
+
+### No spread in the pool
+
+With a spread of 0.01 or less the difference is counted in events, 5 points each:
+
+`score = 10 + events * 5`
+
+- Per-90 statistic: `events = (value - median) * minutes / 90`.
+- Percentage: `events = (value - median) / 100 * attempts` of the player.
+- Otherwise, or without known attempts: one event up or down.
+
+Examples: nobody in the pool has an interception; 0.1 `Int/90` over 900 minutes is one and scores 15. Everybody wins 50% of headers; 75% of 4 headers scores 15, 25% of 4 scores 5 and 75% of 8 scores 20. Everybody has a `Tck Qual` of 2; 9 scores 15.
+
+## 4. Statistic score of a role
+
+The score is the weighted mean of the role's statistics. In a list of `N` statistics the one at position `i` (from 0) weighs `1 + (N - 1 - i) / N`. The `xGP/90` weight of a goalkeeper is multiplied by 1.2.
+
+A missing statistic is left out, the other weights decide, and the score is marked approximate. With more than half of the weight missing there is no statistic score.
+
+Examples: two statistics scoring 12.5 and 7.5 weigh 1.5 and 1, so the score is 10.5. With three statistics, a missing second one leaves the other two, both at 12.5, so the score is 12.5. With two statistics and the first one missing there is no score.
+
+## 5. Attribute score
+
+The score is the weighted mean of the role's attributes that are present, with the weights of the chosen engine. A range such as `10-15` counts as its middle. A missing or ranged attribute marks the score approximate. Without any of the role's attributes there is no attribute score.
+
+Examples: weights `Acc` 1, `Pac` 1, `Str` 0.5 with `Acc` 10, `Str` 20 and no `Pac` give `(10 + 10) / 1.5 = 13.33`. With none of them there is no score.
+
+## 6. Total score
+
+The total is the mean of the parts that exist: both, the attribute score alone or the statistic score alone. Attributes 12 and statistics 14 give 13. Attributes 12 without a statistic score give 12.
+
+The settings can then rescale each kind of score within a role to the range 0 to 20.
+
+## 7. Data category
+
+The first matching line applies.
+
+| Category | Condition |
+| -------- | --------- |
+| No data | no key attribute and no key statistic |
+| Missing or incomplete statistics | attributes present, any key statistic missing |
+| Few attributes | key statistics present, at least half of the key attributes missing |
+| Ranges or incomplete attributes | a key attribute ranged or missing |
+| Full data | everything else |
+
+Example: with 4 key attributes, 1 missing is "incomplete attributes" and 2 missing is "few attributes". Players with few attributes are left out of the value and wage ratios of the total and attribute scores.

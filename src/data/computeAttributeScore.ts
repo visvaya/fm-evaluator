@@ -49,11 +49,14 @@ export function computeAttributeScore(
     const isMissing = rawV === undefined || rawV === null || rawV === '' || rawV === '-';
     const isRange = !isMissing && detectRange(rawV);
 
-    if (isMissing) missingAttrCount++;
-    else if (isRange) rangeAttrCount++;
-
-    aSum += v * w;
-    aW += Math.abs(w);
+    if (isMissing) {
+      missingAttrCount++;
+    } else {
+      // Only the attributes present decide the mean.
+      if (isRange) rangeAttrCount++;
+      aSum += v * w;
+      aW += Math.abs(w);
+    }
     aD.push({ isMissing, isRange, name: a, rawValue: rawV, score: v * w, val: v, weight: w });
   }
 

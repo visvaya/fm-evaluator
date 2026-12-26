@@ -166,6 +166,49 @@ describe('deriveProcessorStats', () => {
   });
 });
 
+describe('deriveProcessorStats shooting rates of a player without a goal', () => {
+  it('reads real zeros from the imported totals', () => {
+    const player: Record<string, unknown> = {
+      Mins: '900',
+      statistic_goals: 0,
+      statistic_shots: 8,
+      statistic_shots_outside_box_per_90: 0.2
+    };
+
+    derive(player);
+
+    expect(player).toMatchObject({ 'In Box Conv %': '0.00', 'Shts In %': '75.00' });
+    expect(player['Gls In Box %']).toBeUndefined();
+  });
+
+  it('reads a real zero in the box without a column of goals from outside', () => {
+    const player: Record<string, unknown> = {
+      Gls: '0',
+      Mins: '900',
+      Shots: '8',
+      'Shots Outside Box/90': '0.2'
+    };
+
+    derive(player);
+
+    expect(player['In Box Conv %']).toBe('0.00');
+  });
+
+  it('leaves the rates empty without a shot', () => {
+    const player: Record<string, unknown> = {
+      Mins: '900',
+      statistic_goals: 0,
+      statistic_shots: 0,
+      statistic_shots_outside_box_per_90: 0
+    };
+
+    derive(player);
+
+    expect(player['In Box Conv %']).toBeUndefined();
+    expect(player['Shts In %']).toBeUndefined();
+  });
+});
+
 describe('deriveProcessorStats on a merged player', () => {
   it('divides a total by the minutes of the files that carry it', () => {
     const player: Record<string, unknown> = {
