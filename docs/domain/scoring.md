@@ -12,6 +12,7 @@ The rules below are the contract of `src/data/`. Every example is a test in `src
 
 - A zero in the data is a value.
 - A rate without attempts is a gap: a shooting rate without a shot, a header rate without a header.
+- A share or rate that the file gives is kept; it is derived only where the file has none.
 - A missing value is a gap; a cell such as `N/A` or `brak` is missing. A filter shows it as "-", never as 0.
 - A duel win rate is derived only from at least 10 headers and 10 tackles. Below that it is a gap.
 
@@ -39,6 +40,7 @@ The score runs from 0 to 20 and is clamped to that range.
 
 - The spread is the upper quartile minus the lower quartile. A spread above 0 and below 0.01 counts as 0.01. With `n` sorted values the median is value `floor(n / 2)` and the quartiles are values `floor(n / 4)` and `floor(n * 0.75)`, counted from 0.
 - `Pas %` of goalkeepers and `OP-KP %` use the 50th percentile as the middle and the range from the 10th to the 90th percentile as the spread.
+- A pool with fewer than two values has median 0 and spread 1; for the two statistics above it has middle 0 and spread 100.
 - Where less is better (for example `Poss Lost/90`), the difference counts the other way.
 
 Examples: the pool 0.1, 0.2, 0.3, 0.4, 0.5 of `xA/90` has median 0.3 and spread 0.2. A value of 0.4 scores 12.5, a value of 1.5 scores 20. In the pool 10, 12, 14, 16, 18 of `Poss Lost/90` (median 14, spread 4), 16 scores 7.5. In the goalkeeper pool 60, 65, 70, 75, 80 of `Pas %` (10th percentile 60, middle 70, 90th percentile 80), 75 scores 11.25.

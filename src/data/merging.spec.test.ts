@@ -90,6 +90,35 @@ describe('identity of a player', () => {
   });
 });
 
+describe('rates without a divisor', () => {
+  it('takes the rate of the highest file when no file has minutes', () => {
+    expect(
+      played([
+        { 'Int/90': '2.00', Mins: 0 },
+        { 'Int/90': '1.00', Mins: 0 }
+      ])
+    ).toMatchObject({ 'Int/90': '2.00' });
+  });
+
+  it('derives no percentage from zero attempts', () => {
+    const merged = played([
+      { Mins: 900, 'Pas %': '-', 'Pas A': 0, 'Ps C': 0 },
+      { Mins: 900, 'Pas %': '-', 'Pas A': 0, 'Ps C': 0 }
+    ]);
+
+    expect(merged?.['Pas %']).not.toBe('NaN');
+  });
+
+  it('counts completed passes only where the attempts are known', () => {
+    expect(
+      played([
+        { Mins: 900, 'Pas %': '50', 'Pas A': 20, 'Ps C': 10 },
+        { Mins: 900, 'Pas %': '-', 'Pas A': '-', 'Ps C': 5 }
+      ])
+    ).toMatchObject({ 'Pas %': '50.0' });
+  });
+});
+
 describe('overwrite mode', () => {
   it('replaces the whole row of a lower file of the same kind', () => {
     const [merged] = merge('overwrite', [

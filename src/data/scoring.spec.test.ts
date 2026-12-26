@@ -116,6 +116,37 @@ describe('one statistic', () => {
   });
 });
 
+describe('a small pool', () => {
+  it.each([[[]], [[0.3]]])('has median 0 and spread 1 (pool %j)', (values) => {
+    expect(scoreStats(['xA/90'], { 'xA/90': 1 }, poolOf('xA/90', values)).sScore).toBe(15);
+  });
+
+  it('has a percentage range from 0 to 100 with the middle at 0', () => {
+    expect(scoreStats(['Pas %'], { 'Pas %': 75 }, [], 'GK').sScore).toBeCloseTo(13.75);
+  });
+
+  it('takes its quartiles from the sorted values', () => {
+    // Median 5, quartiles 3 and 7: 10 + (9 - 5) / 4 * 5
+    const pool = poolOf('xA/90', [8, 7, 6, 5, 4, 3, 2, 1]);
+
+    expect(scoreStats(['xA/90'], { 'xA/90': 9 }, pool).sScore).toBe(15);
+  });
+
+  it('counts a player with exactly the minimum minutes', () => {
+    const statDistributionCache = new Map<string, Record<string, StatDistribution>>();
+    ensureRoleDistributions({
+      cleanValue,
+      keyStats: ['xA/90'],
+      mergedData: [1, 2, 3].map((value) => ({ Mins: 500 + value - 1, 'xA/90': value })),
+      role: 'AMC',
+      statDistributionCache,
+      threshold: 500
+    });
+
+    expect(statDistributionCache.get('AMC')?.['xA/90']?.median).toBe(2);
+  });
+});
+
 describe('several statistics', () => {
   const pool = [1, 2, 3, 4, 5].map((step) => ({
     'Drb/90': step,
@@ -128,6 +159,23 @@ describe('several statistics', () => {
   it('weighs the first statistic of a role most', () => {
     // Weights 1.5 and 1, scores 12.5 and 7.5.
     expect(scoreStats(['xA/90', 'Drb/90'], player, pool).sScore).toBeCloseTo(10.5);
+  });
+
+  it('weighs the prevented goals of a goalkeeper 1.2 times', () => {
+    // xGP/90 scores 12.5 with weight 1.5 * 1.2, Pas % scores 7.5 with weight 1.
+    const gkPool = [1, 2, 3, 4, 5].map((step) => ({
+      'Pas %': 50 + step * 10,
+      Position: 'GK',
+      'xGP/90': step / 10
+    }));
+    const keeper = { 'Pas %': 65, Position: 'GK', Svh: 3, 'xGP/90': 0.4 };
+    const result = scoreStats(['xGP/90', 'Pas %'], keeper, gkPool, 'GK');
+    const [prevented, passing] = result.sD;
+
+    expect(result.sScore).toBeCloseTo(
+      ((prevented?.score ?? 0) * 1.8 + (passing?.score ?? 0)) / 2.8
+    );
+    expect(prevented?.score).not.toBeCloseTo(passing?.score ?? 0);
   });
 
   it('leaves a missing statistic out', () => {
@@ -195,6 +243,16 @@ describe('gaps and zeros', () => {
     }).filterResults;
 
     expect(duels).toMatchObject({ skipped: true, val: '-' });
+  });
+
+  it('keeps a share the file gives, and derives a share of the whole', () => {
+    const given: PlayerRow = { Mins: 900, 'Pas %': '80', 'Ps C': 9, 'Pas A': 10 };
+    const all: PlayerRow = { Mins: 900, 'Ps C': 10, 'Pas A': 10 };
+    derive(given);
+    derive(all);
+
+    expect(given['Pas %']).toBe('80');
+    expect(all['Pas %']).toBe('100.00');
   });
 });
 
@@ -285,6 +343,7 @@ describe('attributes', () => {
 
     expect(result.aScore).toBeCloseTo(13.33);
     expect(result.missingAttrCount).toBe(1);
+    expect(result.aD[1]).toMatchObject({ isMissing: true, score: 0, val: 0 });
   });
 
   it('counts an unreadable or empty cell as missing, but not a zero', () => {
