@@ -924,7 +924,7 @@
   },
   "src/config/featureFlags.test.ts": {
     "typescript/no-misused-spread": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
@@ -937,38 +937,29 @@
     }
   },
   "src/config/featureFlags.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-classes-per-file": {
       "count": 1
     },
     "no-console": {
       "count": 3
     },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/use-type-alias": {
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
+      "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 5
+      "count": 2
     },
     "typescript/no-unsafe-member-access": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 3
     }
   },
   "src/config/languageConfigLoader.js": {
@@ -1908,7 +1899,7 @@
       "count": 5
     },
     "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 9
     }
   },
   "src/features/playerDetails/marketValueModel.test.ts": {
@@ -3487,9 +3478,6 @@
     }
   },
   "src/ui/healthCheck.ts": {
-    "language/no-polish-text": {
-      "count": 35
-    },
     "no-console": {
       "count": 1
     },
@@ -3497,19 +3485,13 @@
       "count": 2
     },
     "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
       "count": 1
     },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
     "typescript/no-unsafe-member-access": {
-      "count": 4
+      "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "typescript/require-await": {
       "count": 3

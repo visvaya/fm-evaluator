@@ -49,6 +49,13 @@
       integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir"
       crossorigin="anonymous"
     ></script>
+
+    <!-- Offers a reload when the entry script below does not load. -->
+    <script
+      src="/bootGuard.js"
+      integrity="sha384-aq6E+ZqywYS/N1YkdlLZzr9UEksxpiaTS2bRKpeih7+t3Ilue+vMubOZd7DCRzSo"
+      crossorigin="anonymous"
+    ></script>
   </head>
   <body class="min-h-screen bg-background">
     <div id="root">
@@ -60,13 +67,16 @@
           class="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent"
         ></output>
         <div id="app-load-failed" role="alert" class="flex flex-col items-center gap-3" hidden>
-          <p>The app could not load. <span lang="pl">Nie udało się wczytać aplikacji.</span></p>
+          <p>
+            <span lang="en">The app has not loaded yet.</span>
+            <span lang="pl">Aplikacja jeszcze się nie wczytała.</span>
+          </p>
           <button
             id="app-reload"
             type="button"
             class="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text-primary"
           >
-            Reload · <span lang="pl">Odśwież</span>
+            <span lang="en">Reload</span><span lang="zxx"> · </span><span lang="pl">Odśwież</span>
           </button>
         </div>
       </div>
