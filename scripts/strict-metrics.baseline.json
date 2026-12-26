@@ -1,5 +1,5 @@
 {
-  "total": 517,
+  "total": 515,
   "byCode": {
     "TS18047": 41,
     "TS18048": 80,
@@ -18,7 +18,6 @@
     "TS2722": 1,
     "TS2769": 2,
     "TS4111": 130,
-    "TS4114": 2,
     "TS7017": 9
   },
   "byFile": {
@@ -27,7 +26,6 @@
     "src/components/ColumnFilterPopover.tsx": 3,
     "src/components/DiagnosticsShell.test.tsx": 1,
     "src/components/DiagnosticsShell.tsx": 7,
-    "src/components/ErrorBoundary.tsx": 2,
     "src/components/FileManagerModal.test.ts": 1,
     "src/components/FileManagerModal.tsx": 1,
     "src/computing/ldc.test.ts": 30,
