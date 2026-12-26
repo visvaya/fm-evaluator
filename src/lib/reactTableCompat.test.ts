@@ -6,6 +6,17 @@ import { useTableStore } from '@/store/useTableStore';
 
 import { getReactTableRows, requestTableSync } from './reactTableCompat';
 
+// A money cell of an export can be a range; the import keeps its midpoint and bounds as numbers.
+const imported = (name: string, low: number, high: number) => ({
+  basic_transfer_value: (low + high) / 2,
+  basic_transfer_value_high: high,
+  basic_transfer_value_low: low,
+  name,
+  uid: name,
+  value: `${low / 1000}K - ${high / 1000}K`
+});
+const importedRange = [imported('dear', 100_000, 120_000), imported('cheap', 8000, 12_000)];
+
 describe('reactTableCompat', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -61,5 +72,18 @@ describe('reactTableCompat', () => {
     );
 
     expect(rows.map((row) => row.name)).toEqual(['Alpha', 'Bravo']);
+  });
+
+  it('sorts imported money ranges by their numbers', () => {
+    legacyTableStore.currentSort = { col: 'value', dir: 'asc' };
+
+    expect(getReactTableRows(importedRange, '').map((row) => row.name)).toEqual(['cheap', 'dear']);
+  });
+
+  it('filters imported money ranges by their bounds', () => {
+    legacyTableStore.activeFilters = { value: { max: 50_000 } };
+
+    expect(getReactTableRows(importedRange, '').map((row) => row.name)).toEqual(['cheap']);
+    legacyTableStore.activeFilters = {};
   });
 });

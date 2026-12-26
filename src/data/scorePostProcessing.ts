@@ -284,8 +284,8 @@ function textOrNumber(cell: unknown): number | string | undefined {
   return typeof cell === 'number' || typeof cell === 'string' ? cell : undefined;
 }
 
-/** The cells a player shows under one name; an absent one stays missing. */
-function resolvePlayerColumns(player: PlayerRow, cleanValue: (value: unknown) => unknown) {
+/** The cells a ranked and an imported player show under one name; an absent one stays missing. */
+export function resolvePlayerColumns(player: PlayerRow, cleanValue: (value: unknown) => unknown) {
   const mins = cleanValue(player.Mins);
   const foot = player.basic_preferred_foot || player['Preferred Foot'];
   return {

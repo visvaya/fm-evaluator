@@ -1921,10 +1921,10 @@
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/uiBridge.ts": {
@@ -2525,10 +2525,10 @@
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 8
     },
     "typescript/no-unsafe-return": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3
@@ -2539,13 +2539,13 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 13
+      "count": 11
     },
     "typescript/no-unsafe-argument": {
       "count": 4
     },
     "typescript/no-unsafe-assignment": {
-      "count": 11
+      "count": 10
     },
     "typescript/no-unsafe-call": {
       "count": 6
@@ -2554,7 +2554,7 @@
       "count": 24
     },
     "typescript/no-unsafe-return": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3

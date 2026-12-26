@@ -187,6 +187,19 @@ function getNumericCleanValue(
   return typeof cleanedValue === 'number' && !Number.isNaN(cleanedValue) ? cleanedValue : null;
 }
 
+/** A money range filter reads the bounds the import kept, else the text of the cell. */
+export function matchesMoneyColumn(
+  runtime: ReturnType<typeof getFilterRuntime>,
+  player: Record<string, unknown>,
+  key: 'value' | 'wage',
+  filterValue: { max?: number; min?: number }
+): boolean {
+  const bounds = importedBounds(player, key === 'wage');
+  return bounds
+    ? boundsMatch(bounds, filterValue)
+    : matchesMoneyRange(runtime, player[key], filterValue, key === 'wage');
+}
+
 // A ranked player without minutes or age shows a gap; filters and sorting count it as 0.
 function rankedCell(column: string, cell: unknown): unknown {
   return column === 'mins' || column === 'age' ? (cell ?? 0) : cell;
@@ -201,10 +214,7 @@ function matchesRangeFilter(
   const value = rankedCell(key, player[key]);
 
   if (key === 'value' || key === 'wage') {
-    const bounds = importedBounds(player as Record<string, unknown>, key === 'wage');
-    return bounds
-      ? boundsMatch(bounds, filterValue)
-      : matchesMoneyRange(runtime, value, filterValue, key === 'wage');
+    return matchesMoneyColumn(runtime, player as Record<string, unknown>, key, filterValue);
   }
 
   if (key === 'leftFootStars' || key === 'rightFootStars') {
@@ -367,13 +377,13 @@ function normalizeSortValue(
   return value;
 }
 
-export function getSortedData(data: any[]): any[] {
+export function getSortedData<Row extends Record<string, unknown>>(data: readonly Row[]): Row[] {
   const runtime = getFilterRuntime();
   if (data.length <= 1) {
     return [...data];
   }
 
-  return data.toSorted((left: Record<string, unknown>, right: Record<string, unknown>) => {
+  return data.toSorted((left, right) => {
     const leftValue = normalizeSortValue(runtime, left, store.currentSort.col);
     const rightValue = normalizeSortValue(runtime, right, store.currentSort.col);
 

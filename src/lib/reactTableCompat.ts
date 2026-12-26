@@ -1,6 +1,7 @@
+import { getFilterRuntime } from '@/lib/filterRuntime';
 import { store as legacyTableStore } from '@/store/tableStore';
 import { useTableStore } from '@/store/useTableStore';
-import { getFilteredData, getSortedData } from '@/ui/filterData';
+import { getFilteredData, getSortedData, matchesMoneyColumn } from '@/ui/filterData';
 
 import type { Player, SortState } from '@/ui/types';
 
@@ -30,6 +31,10 @@ function applyGlobalSearch(rows: Player[], searchQuery: string): Player[] {
 function sortFallbackRows(rows: Player[], sortState: SortState): Player[] {
   if (rows.length <= 1) {
     return [...rows];
+  }
+  // A money cell can be a range; the ranking's sort reads the number the import kept for it.
+  if (sortState.col === 'value' || sortState.col === 'wage') {
+    return getSortedData(rows);
   }
 
   return [...rows].toSorted((left, right) => {
@@ -103,6 +108,13 @@ function matchesFilterValue(rowValue: unknown, filterValue: unknown): boolean {
   return true;
 }
 
+function matchesColumn(player: Player, columnId: string, filterValue: unknown): boolean {
+  if ((columnId === 'value' || columnId === 'wage') && typeof filterValue === 'object') {
+    return matchesMoneyColumn(getFilterRuntime(), player, columnId, filterValue ?? {});
+  }
+  return matchesFilterValue(player[columnId], filterValue);
+}
+
 function applyCompatColumnFilters(rows: Player[]): Player[] {
   const activeFilters = legacyTableStore.activeFilters;
   if (Object.keys(activeFilters).length === 0) {
@@ -111,8 +123,7 @@ function applyCompatColumnFilters(rows: Player[]): Player[] {
 
   return rows.filter((player) => {
     for (const [columnId, filterValue] of Object.entries(activeFilters)) {
-      const rowValue = player[columnId];
-      if (!matchesFilterValue(rowValue, filterValue)) {
+      if (!matchesColumn(player, columnId, filterValue)) {
         return false;
       }
     }
@@ -128,7 +139,7 @@ export function getReactTableRows(sourceRows: Player[], searchQuery: string): Pl
   const searchedRows = applyGlobalSearch(filteredRows, searchQuery);
 
   return hasAnalyzedRows()
-    ? (getSortedData(searchedRows) as Player[])
+    ? getSortedData(searchedRows)
     : sortFallbackRows(searchedRows, legacyTableStore.currentSort);
 }
 
