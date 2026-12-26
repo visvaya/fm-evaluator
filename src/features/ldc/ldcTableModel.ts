@@ -3,6 +3,7 @@
 import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import {
   createLeagueIdentityKey,
+  getEffectiveMappings,
   loadLeagueMappings,
   resolveMappingTargetLeague
 } from '@/computing/ldcMappings';
@@ -214,7 +215,7 @@ export function buildLdcLeagueRows(
   );
   const mappings = loadLeagueMappings();
   const mappedLeagueKeys = new Set(
-    Object.values(mappings)
+    Object.values(getEffectiveMappings(mappings))
       .filter((target) => target.nation.trim().length > 0)
       .map((target) => createLeagueIdentityKey(target.name, target.nation))
   );

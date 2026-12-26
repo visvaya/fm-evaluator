@@ -21,6 +21,13 @@ describe('ldcModalHelpers', () => {
     expect(dialog?.querySelector('h3')?.textContent).toBe(`Usuń "${HOSTILE}"`);
     expect(dialog?.querySelector('p')?.textContent?.trim()).toBe(HOSTILE);
   });
+  it('labels the buttons from the message catalog', () => {
+    showConfirmModal('Title', 'Message');
+
+    const labels = [...document.querySelectorAll('button')].map((b) => b.textContent.trim());
+
+    expect(labels).toEqual(['ldc_dialog_cancel', 'ldc_dialog_ok']);
+  });
   it('dismisses a confirmation on Escape', () => {
     const onCancel = vi.fn();
     showConfirmModal('Title', 'Message', vi.fn(), onCancel);

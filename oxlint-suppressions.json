@@ -958,10 +958,10 @@
   },
   "src/computing/ldcMappings.ts": {
     "no-restricted-globals": {
-      "count": 12
+      "count": 8
     },
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-argument": {
       "count": 2
@@ -970,13 +970,13 @@
       "count": 1
     },
     "typescript/no-unsafe-call": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "src/computing/ldcNameNormalization.ts": {
@@ -994,7 +994,7 @@
       "count": 1
     },
     "language/no-polish-text": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-explicit-any": {
       "count": 1
@@ -2099,9 +2099,6 @@
     },
     "fp/no-mutation": {
       "count": 7
-    },
-    "language/no-polish-text": {
-      "count": 17
     }
   },
   "src/features/ldc/ldcPersistence.ts": {
@@ -2127,11 +2124,6 @@
     },
     "fp/no-mutation": {
       "count": 5
-    }
-  },
-  "src/features/ldc/ldcValidation.ts": {
-    "language/no-polish-text": {
-      "count": 1
     }
   },
   "src/features/ldc/missingLeaguesModel.ts": {
@@ -3924,17 +3916,14 @@
     }
   },
   "src/ui/ldcModalBindings.ts": {
-    "language/no-polish-text": {
-      "count": 10
-    },
     "typescript/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-call": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -3960,11 +3949,8 @@
     }
   },
   "src/ui/ldcModalImportExport.ts": {
-    "language/no-polish-text": {
-      "count": 16
-    },
     "typescript/no-explicit-any": {
-      "count": 4
+      "count": 2
     },
     "typescript/no-unsafe-argument": {
       "count": 2
@@ -3973,7 +3959,7 @@
       "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
+      "count": 1
     }
   },
   "src/ui/ldcModalMappings.ts": {

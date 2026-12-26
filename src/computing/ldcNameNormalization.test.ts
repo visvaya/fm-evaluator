@@ -14,6 +14,20 @@ describe('normalizeLeagueNameForGrouping', () => {
     expect(normalizeLeagueNameForGrouping('IV Liga (łódzka)')).toBe('IV Liga');
   });
 
+  it.each([
+    ['Polska V liga (kujawsko-pomorska I)', 'Polska V liga'],
+    ['Polska V liga (kujawsko-pomorska II)', 'Polska V liga'],
+    ['Polska V liga (opolska)', 'Polska V liga'],
+    ['Polska V liga (lubuska Zielona Góra)', 'Polska V liga'],
+    ['Polska IV Liga - opolska', 'Polska IV Liga'],
+    ['Polska IV Liga - lubuska', 'Polska IV Liga'],
+    ['Polska IV Liga (łódzka - grupa 1)', 'Polska IV Liga'],
+    ['Polska 4. Liga (śląska)', 'Polska IV Liga'],
+    ['Betclic 2. Liga', 'Betclic 2. Liga']
+  ])('groups %s as %s', (name, grouped) => {
+    expect(normalizeLeagueNameForGrouping(name)).toBe(grouped);
+  });
+
   it('only collapses whitespace in a name longer than the limit', () => {
     const name = `${'x'.repeat(IMPORT_LIMITS.leagueNameLengthChars)}  -  Grupa 1`;
 
