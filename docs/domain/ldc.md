@@ -57,6 +57,7 @@ Leagues with equal stars form a tier. The stars decide the tier; the rank only o
 - The top tier starts at 100. Its lowest league sits one width and one gap below. The next tier starts one more gap below that.
 - Leagues in a tier are spread evenly from its top to its bottom. A tier of one league sits at its top.
 - The lowest tier reaches down to 4 points (5 above 20 leagues, 7 above 50).
+- When its top would be at or below that floor, the top moves up to the floor plus `max(10, leagues / 2)`, but stays 0.1 under the bottom of the tier above.
 - When the tiers do not fit in 100 points, widths and gaps shrink so that the lowest tier keeps 10 points.
 
 | Leagues (stars, in rank order) | Scores | Multipliers, base first |
@@ -65,6 +66,14 @@ Leagues with equal stars form a tier. The stars decide the tier; the rank only o
 | A 5, D without stars | 100, 45 | 1, 0.2025 |
 | A 5, C 3, E 3 | 100, 70, 4 | 1, 0.49, 0.0016 |
 | A 3, B 5 (base B) | A 70, B 100 | A 0.49, B 1 |
+
+Longer lists, by the score of the last league:
+
+| Tiers (stars: number of leagues) | Last score | Why |
+| --- | --- | --- |
+| 5: 200, 3: 1 | 60 | the top tier is 20 points wide |
+| one league each at 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5 | 10 | the tiers are shrunk to fit |
+| 5: 410, 1: 1, 0.5: 1 | 6.4 | its top would be 4, so it stays 0.1 under the tier above |
 
 ### Equal coefficients
 

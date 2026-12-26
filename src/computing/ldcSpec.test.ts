@@ -1,6 +1,6 @@
 // The hand-computed examples and invariants of docs/domain/ldc.md.
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_LDC_SETTINGS, ldcMappingState, ldcSettings } from '../config/ldcConfig';
 
@@ -87,6 +87,25 @@ describe('simple model', () => {
     expect(leagues[2]?.ldcRaw).toBe(0.11111111);
   });
 
+  it('takes the alpha of its own model', () => {
+    ldcSettings.alphaSimple = 1;
+
+    expect(compute('simple', SIMPLE).map((league) => league.ldcRaw)).toEqual([1, 0.75, 0.5, 0.25]);
+    expect(compute('basket', SIMPLE, 'B')[1]?.ldcRaw).toBe(1);
+  });
+
+  it('scores a rank past the end of the list as 1 point', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const leagues = compute('simple', [
+      ['A', 1, null],
+      ['B', 3, null]
+    ]);
+
+    expect(leagues[1]?.ldcRaw).toBe(0.0001);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
   it('reports leagues that share a rank', () => {
     compute('simple', [
       ['A', 1, null],
@@ -165,6 +184,26 @@ describe('tier model', () => {
     ]);
 
     expect(leagues[1]?.inputScore).toBe(85);
+  });
+
+  /** `count` five-star leagues and one league at each of the other star values, in rank order. */
+  const tiers = (count: number, ...stars: number[]): Entry[] => [
+    ['A', 1, 5],
+    ...Array.from({ length: count - 1 }, (_, index): Entry => [`L${index}`, index + 2, 5]),
+    ...stars.map((value, index): Entry => [`T${index}`, count + index + 1, value])
+  ];
+
+  it.each([
+    ['a tier of 200 leagues 20 points wide', tiers(200, 3), 60],
+    // 9 spans of 15 points do not fit: everything shrinks by 90 / 135.
+    ['ten tiers shrunk to fit', tiers(1, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5), 10],
+    // The two upper spans take 99.5 + 15 points, so the second lowest would end below 1 point.
+    ['tiers shrunk once one would end below 1 point', tiers(595, 1, 0.5), 10],
+    // Its top would be 4, the floor, so it moves up to 14 and stays 0.1 under the tier above.
+    ['a lowest tier that would start at its floor', tiers(410, 1, 0.5), 6.4],
+    ['a lowest tier that would start below zero', tiers(1, 4.5, 4, 3.5, 3, 2, 1), 4.9]
+  ])('places the lowest league of %s', (_case, entries, score) => {
+    expect(compute('basket', entries).at(-1)?.inputScore).toBeCloseTo(score, 9);
   });
 
   it.each([

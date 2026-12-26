@@ -47,6 +47,23 @@ describe('loadPersistedLdcSettings', () => {
     expect(payload?.baseLeagueNation).toBe('Anglia');
     expect(payload?.leagues[0]?.nation).toBe('Anglia');
   });
+  it('rounds saved stars into range and onto half steps without a notice', async () => {
+    const stored = [7, 0, 3.3].map((stars, index) => ({
+      name: `League ${index}`,
+      rank: index + 1,
+      stars
+    }));
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce({ leagues: stored });
+    const onRepaired = vi.fn();
+    const onUnreadable = vi.fn();
+
+    const payload = await loadPersistedLdcSettings({ onRepaired, onUnreadable });
+
+    expect(payload?.leagues.map((league) => league.stars)).toEqual([5, 0.5, 3.5]);
+    expect(onRepaired).not.toHaveBeenCalled();
+    expect(onUnreadable).not.toHaveBeenCalled();
+  });
+
   it('keeps a copy of stored settings it cannot read and reports them', async () => {
     const stored = { leagues: 'none' };
     vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce(stored);
