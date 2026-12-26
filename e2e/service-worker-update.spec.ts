@@ -44,12 +44,13 @@ const hasWaitingWorker = (page: Page) =>
 test('an update waits for the user, reloads once and can be rolled back', async ({ page }) => {
   // Outside the test output, which CI scans and uploads.
   const site = mkdtempSync(path.join(tmpdir(), 'fm-site-'));
-  cpSync(DIST, site, { recursive: true });
-  const server = await serveBuild(site);
+  let server: Awaited<ReturnType<typeof serveBuild>> | undefined;
   const release = page.locator('meta[name="e2e-release"]');
   const openDiagnostics = () => page.locator('#toggle-diagnostics-panel').click();
 
   try {
+    cpSync(DIST, site, { recursive: true });
+    server = await serveBuild(site);
     await page.goto(server.url);
     await expect
       .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state))
@@ -90,7 +91,7 @@ test('an update waits for the user, reloads once and can be rolled back', async 
     await expect(page.locator('#drop-area')).toBeVisible();
     await expect(release).toHaveCount(0);
   } finally {
-    await server.close();
+    await server?.close();
     rmSync(site, { force: true, recursive: true });
   }
 });
