@@ -1664,7 +1664,7 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 32
+      "count": 31
     },
     "typescript/no-unsafe-argument": {
       "count": 3

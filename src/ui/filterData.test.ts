@@ -154,19 +154,14 @@ describe('filterData', () => {
     ).toEqual(['string', 'object']);
   });
 
-  it.each(['value', 'wage'])('sorts %s ranges by the bounds read at import', (col) => {
+  it.each(['value', 'wage'])('sorts %s ranges by the number the row holds', (col) => {
     installProcessor();
     const field = col === 'wage' ? 'basic_wage' : 'basic_transfer_value';
     // Spanish "m" is a thousand, so the displayed text alone would read as millions.
     const rows = [
-      {
-        name: 'range',
-        text: '900m \u20AC - 950m \u20AC',
-        [`${field}_high`]: 950_000,
-        [`${field}_low`]: 900_000
-      },
-      { name: 'single', text: 2_000_000 }
-    ].map(({ text, ...row }) => ({ ...row, [col]: text }));
+      { amount: 925_000, name: 'range', text: '900m \u20AC - 950m \u20AC' },
+      { amount: 2_000_000, name: 'single', text: 2_000_000 }
+    ].map(({ amount, name, text }) => ({ [col]: text, [field]: amount, name }));
 
     store.currentSort = { col, dir: 'desc' };
     const names = getSortedData(rows).map((player: { name: string }) => player.name);

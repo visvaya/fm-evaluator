@@ -2,7 +2,7 @@ import { IMPORT_LIMITS } from '@/config/importLimits';
 
 import { t } from '../lib/i18nBridge';
 import { NormalizationConfig } from '../parsing/normalizationConfig.js';
-import { CurrencyParser } from '../parsing/parsers/currencyParser.js';
+import { WageParser } from '../parsing/parsers/wageParser.js';
 import { compareCodeUnits } from '../utils/compareCodeUnits';
 
 import { calculateMissingColumns } from './calculateMissingColumns';
@@ -20,7 +20,7 @@ import { normalizeHeader } from './normalizeHeader';
 
 import type { FormatContext } from '../parsing/parserTypes';
 
-const moneyParser = new CurrencyParser();
+const wageParser = new WageParser();
 
 export interface ParseSchemaRegistry {
   get: (schemaId: unknown) => { type?: unknown } | undefined;
@@ -335,7 +335,7 @@ export async function parseHTMLWithNewSystemData(
   });
 
   let formatContext: any = null;
-  let normalizationConfig: any = null;
+  let normalizationConfig: NormalizationConfig | null = null;
   let skipFormatModal = false;
 
   if (!sessionState.bulkFormatSettings) {
@@ -575,7 +575,9 @@ export async function parseHTMLWithNewSystemData(
       const parsedValue = colResults ? colResults[i] : null;
 
       // Dates: the schema field gets the ISO string, displayed columns keep the FM text.
-      const schemaType: unknown = schemaRegistry.get(schemaId)?.type;
+      const schema: { supportsFrequency?: boolean; type?: unknown } | undefined =
+        schemaRegistry.get(schemaId);
+      const schemaType: unknown = schema?.type;
       const isDate = schemaType === 'date';
       const displayValue =
         !isDate && parsedValue !== null && parsedValue !== undefined ? parsedValue : rawValue;
@@ -600,10 +602,12 @@ export async function parseHTMLWithNewSystemData(
       }
 
       // A money range keeps its bounds for the value and wage filters (lower bound for a
-      // minimum, upper bound for a maximum), read here with the export language's units.
+      // minimum, upper bound for a maximum), read here with the export language's units. Wage
+      // bounds are in the period of the wage itself; other amounts have no period.
+      const wagePeriod = schema?.supportsFrequency ? normalizationConfig : null;
       const bounds =
         schemaType === 'currency'
-          ? moneyParser.parseRangeBounds(rawValue, formatContext, languageConfig)
+          ? wageParser.parseRangeBounds(rawValue, formatContext, wagePeriod, languageConfig)
           : null;
       if (bounds) {
         obj[`${schemaId}_low`] = bounds.low;

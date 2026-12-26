@@ -351,11 +351,13 @@ function normalizeSortValue(
     return value !== null && !Number.isNaN(Number(value)) ? value : null;
   }
   if (columnId === 'value' || columnId === 'wage') {
-    // A range sorts by the bounds read at import, in the units of its export language.
+    // The import read the number with the units of its language and, for a wage, its period;
+    // a range has its midpoint there. The displayed text alone says neither.
     const isWage = columnId === 'wage';
-    const bounds = importedBounds(player, isWage);
-    if (bounds) return (bounds.low + bounds.high) / 2;
-    return runtime.getNumericValue(value, !isWage, isWage);
+    const imported = player[isWage ? 'basic_wage' : 'basic_transfer_value'];
+    return typeof imported === 'number'
+      ? imported
+      : runtime.getNumericValue(value, !isWage, isWage);
   }
   return value;
 }
