@@ -120,11 +120,14 @@ export function SettingsShell() {
     <div
       ref={modalRef}
       id="settings-modal"
+      aria-labelledby="settings-title"
       className="hidden fixed inset-0 z-[130] flex items-center justify-center bg-background/70 px-4"
     >
       <div className="w-full max-w-2xl rounded-2xl border border-border bg-background p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-border pb-4">
-          <h2 className="text-lg font-semibold text-text-primary">Settings</h2>
+          <h2 id="settings-title" className="text-lg font-semibold text-text-primary">
+            Settings
+          </h2>
           <button
             id="close-settings"
             type="button"
