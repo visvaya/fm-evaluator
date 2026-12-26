@@ -1572,10 +1572,10 @@
       "count": 11
     },
     "typescript/no-unsafe-assignment": {
-      "count": 17
+      "count": 15
     },
     "typescript/no-unsafe-member-access": {
-      "count": 45
+      "count": 43
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2

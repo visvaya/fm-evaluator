@@ -180,12 +180,12 @@ export function mergeProcessorData(
         }
       }
 
+      // A range keeps the text of its file; a single amount shows the value itself.
       if (merged['Transfer Value'] || merged['Wartość'] || merged.basic_transfer_value) {
-        merged.basic_transfer_value_display =
-          merged['Transfer Value'] || merged['Wartość'] || merged.basic_transfer_value_display;
+        merged.basic_transfer_value_display ??= merged['Transfer Value'] || merged['Wartość'];
       }
       if (merged.Wage || merged['Płaca'] || merged.basic_wage) {
-        merged.basic_wage_display = merged.Wage || merged['Płaca'] || merged.basic_wage_display;
+        merged.basic_wage_display ??= merged.Wage || merged['Płaca'];
       }
 
       merged.positionArray = parsePositions(merged.Position || '');
