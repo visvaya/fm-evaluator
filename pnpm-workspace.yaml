@@ -12,10 +12,6 @@ allowBuilds:
 # pnpm/action-setup.
 pmOnFail: ignore
 
-# recheck (check:redos) uses its native binary; its Java backend (23 MB) is never needed.
-ignoredOptionalDependencies:
-  - recheck-jar
-
 # Direct dependencies use exact versions: package.json shows what runs, and every change arrives
 # as a reviewed pull request. `pnpm add` writes them exact too.
 saveExact: true
@@ -27,6 +23,8 @@ minimumReleaseAge: 10080
 # peer so pnpm does not install it (and its dependency tree) just to satisfy the declaration.
 overrides:
   'eslint:peer': '-'
+  # recheck (check:redos) uses its native binary; its Java backend (23 MB) is never needed.
+  'recheck-jar:optional': '-'
   # GHSA-g3hv-75wg-m249 (moderate, development only): fixed only in minimatch 11. eslint-plugin-sonarjs
   # still asks for ^10. Remove when it accepts 11.
   'minimatch@<11.0.1': '^11.0.1'

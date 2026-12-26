@@ -46,13 +46,18 @@ const patterns = files.flatMap((file) => {
   return collectPatterns(program, text).map((pattern) => ({ file, ...pattern }));
 });
 
-const results = await Promise.all(
-  patterns.map(async (pattern) => {
-    if (pattern.dynamic) return pattern;
-    const verdict = await check(pattern.source, pattern.flags, RECHECK_OPTIONS);
-    return { ...pattern, status: verdict.status, complexity: verdict.complexity?.summary };
-  })
-);
+const judge = async (pattern) => {
+  if (pattern.dynamic) return pattern;
+  const verdict = await check(pattern.source, pattern.flags, RECHECK_OPTIONS);
+  return { ...pattern, status: verdict.status, complexity: verdict.complexity?.summary };
+};
+
+// The timeout is wall-clock time and all patterns start at once, so on a busy machine a safe one
+// can be flagged. A flagged pattern is checked again on its own, and that verdict counts.
+const results = await Promise.all(patterns.map(judge));
+for (const [index, result] of results.entries()) {
+  if (!result.dynamic && result.status !== 'safe') results[index] = await judge(result);
+}
 
 const accepted = JSON.parse(fs.readFileSync(path.join(appDir, ACCEPTED_FILE), 'utf-8'));
 const { dynamic, unaccepted, stale } = judgeResults({ results, accepted });
