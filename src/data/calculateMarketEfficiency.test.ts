@@ -64,7 +64,7 @@ describe('calculateMarketEfficiency', () => {
       { tempIndex: 0, 'Transfer Value': 1_000_000, totalScore: 50, isLow: true },
       { tempIndex: 1, 'Transfer Value': 2_000_000, totalScore: 60, isLow: false }
     ];
-    const filterFn = (p: any) => !p.isLow;
+    const filterFn = (p: (typeof players)[number]) => !p.isLow;
     const result = calculateMarketEfficiency(players, 'Transfer Value', 40, 'totalScore', filterFn);
     expect(result.has(0)).toBe(false);
     expect(result.has(1)).toBe(true);

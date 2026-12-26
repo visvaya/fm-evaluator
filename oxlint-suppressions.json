@@ -961,17 +961,6 @@
       "count": 1
     }
   },
-  "src/data/calculateMarketEfficiency.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "unicorn/consistent-function-scoping": {
-      "count": 1
-    }
-  },
   "src/data/calculateMarketEfficiency.ts": {
     "max-params": {
       "count": 1
@@ -1101,18 +1090,6 @@
     },
     "no-restricted-imports": {
       "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 2
     }
   },
   "src/data/importRuntime.test.ts": {
@@ -1152,11 +1129,6 @@
     },
     "language/no-polish-text": {
       "count": 4
-    }
-  },
-  "src/data/parseHTMLWithNewSystem.keys.test.ts": {
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
     }
   },
   "src/data/parseHTMLWithNewSystem.ts": {
