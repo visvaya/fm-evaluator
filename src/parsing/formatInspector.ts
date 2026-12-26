@@ -10,7 +10,7 @@
  * first appear far down the file. Only confidence and the currency symbol use a small sample.
  */
 import { unitAt } from './moneyUnits';
-import { DAY_MONTH_DATE, stripTrailingParenthetical } from './parsers/dateParser';
+import { stripTrailingParenthetical } from './parsers/dateParser';
 import { splitFrequency } from './parsers/wageParser';
 
 import type { FormatContext, WageFrequency } from './parserTypes';
@@ -47,6 +47,8 @@ interface SeparatorCounts {
 
 const SAMPLE_SIZE = 10;
 const CURRENCY_SYMBOL = /[€$£¥zł]/;
+// The day or the month first; the year has four digits or two.
+const DAY_MONTH_DATE = /^\d{1,2}[/\-.]\d{1,2}[/\-.](?:\d{4}|\d{2})$/;
 
 const YEAR_FIRST_DATE = /^\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}/;
 const NUMERIC_TYPES = new Set(['currency', 'integer', 'statistic']);
@@ -92,7 +94,7 @@ function detectDateFormat(sample: readonly Item[]): FormatContext['dateFormat'] 
   if (last === undefined) return formatWithoutDayMonthDates(sample);
 
   const parts = dates.map((date) => date.split(/[/\-.]/).map((part) => parseInt(part, 10)));
-  const dayFirst = parts.filter(([first = 0]) => first > 12).length;
+  const dayFirst = parts.filter(([first = 0]) => first > 12 && first <= 31).length;
   const monthFirst = parts.filter(([first = 0, second = 0]) => first <= 12 && second > 12).length;
   const separator = dateSeparatorOf(last);
 

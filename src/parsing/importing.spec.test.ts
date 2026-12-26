@@ -104,6 +104,18 @@ describe('dates', () => {
     expect(parseDate(cell, detected('date', file))).toBe(read);
   });
 
+  it.each(['3/4/99.', '3 / 4 / 99', '3/4/1999.'])(
+    'reads %s day first where the file cannot tell the order',
+    (cell) => {
+      expect(parseDate(cell, detected('date', ['1/2/99', cell]))).toBe('1999-04-03');
+    }
+  );
+
+  it('takes no order from a two digit year in front', () => {
+    const file = detected('date', ['99/1/17', '98/2/18', '4/15/1990']);
+    expect(parseDate('6/11/1990', file)).toBe('1990-06-11');
+  });
+
   it.each([
     ['25.1.2006 (18 l.)', '2006-01-25'],
     ['31/02/2000', null],
