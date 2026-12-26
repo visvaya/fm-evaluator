@@ -169,6 +169,37 @@ describe('gaps and zeros', () => {
   });
 });
 
+describe('combined files', () => {
+  it('sums a total as imported and divides each input by its own minutes', () => {
+    // 8 xG over 1800 minutes, 2 xA from the file that has 900 of them.
+    const player: Record<string, unknown> = {
+      Mins: 1800,
+      statMinutes: { xA: 900 },
+      xA: 2,
+      xG: 8
+    };
+
+    derive(player);
+
+    expect(player).toMatchObject({ xGC: '10.00', 'xGC/90': '0.60' });
+  });
+
+  it('keeps a real zero rate from imported totals', () => {
+    const player = {
+      'Hdr %': 0,
+      uid: '1',
+      statistic_headers_attempted: 4
+    };
+    const [header] = buildFilterResults({
+      cleanValue,
+      filters: { 'Hdr %': 40 },
+      player
+    }).filterResults;
+
+    expect(header).toMatchObject({ skipped: false, val: '0.00' });
+  });
+});
+
 describe('attributes', () => {
   const coeffs = { Acc: 1, Pac: 1, Str: 0.5 };
 

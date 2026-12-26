@@ -487,8 +487,8 @@ function fillDerivedStats({
     }
   }
 
-  if (!hasValue('Pas C/90') && getV('Pas C') !== null) {
-    player['Pas C/90'] = (getV('Pas C') * factor90).toFixed(2);
+  if (!hasValue('Pas C/90') && getV('Ps C') !== null) {
+    player['Pas C/90'] = (getV('Ps C') * factor90).toFixed(2);
   }
 
   applyGoalkeepingDerivations({ factor90, getN, getV, hasValue, mins, player });
@@ -553,8 +553,8 @@ function fillDerivedStats({
     player['Int/90'] = (getV('Itc') * factor90).toFixed(2);
   if (!hasValue('Blk/90') && getV('Blk') !== null)
     player['Blk/90'] = (getV('Blk') * factor90).toFixed(2);
-  if (!hasValue('Clr/90') && getV('Clr') !== null)
-    player['Clr/90'] = (getV('Clr') * factor90).toFixed(2);
+  if (!hasValue('Clr/90') && getV('Clear') !== null)
+    player['Clr/90'] = (getV('Clear') * factor90).toFixed(2);
 
   // 15. Tck W % (Tackle Completion %) = (Tck C / Tck A) * 100
   if (!hasValue('Tck W %')) {
@@ -596,7 +596,11 @@ function fillDerivedStats({
 
   applyAttackingDerivations({ factor90, getN, getV, hasValue, isRawEmpty, mins, player });
 
-  applyTailDerivations({ factor90, getN, getV, hasValue, mins, player });
+  const getRaw = (k: string) => {
+    const value: unknown = cleanValue(player[k]);
+    return typeof value === 'number' ? value : null;
+  };
+  applyTailDerivations({ factor90, getN, getRaw, getV, hasValue, mins, player });
 
   // Last: possession adjustment reads per-90 values that the steps above derive.
   if (useSettingsStore.getState().settings.pAdjEnabled) {

@@ -1403,16 +1403,16 @@
       "count": 3
     },
     "typescript/no-unsafe-argument": {
-      "count": 6
+      "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 92
+      "count": 65
     },
     "typescript/no-unsafe-call": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 5
+      "count": 1
     }
   },
   "src/data/detectFileType.test.ts": {

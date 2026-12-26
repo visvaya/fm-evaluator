@@ -227,3 +227,57 @@ describe('deriveProcessorStats on a merged player', () => {
     expect(player).toMatchObject({ 'Pas A/90': '90.00', statistic_passes_attempted: 900 });
   });
 });
+
+describe('deriveProcessorStats input names and totals', () => {
+  it('reads the columns under the names imported rows carry', () => {
+    const player: Record<string, unknown> = {
+      Ast: 5,
+      Clear: 20,
+      'Goals Outside Box': 1,
+      Gls: 4,
+      Mins: 900,
+      'Ps C': 450
+    };
+
+    derive(player);
+
+    expect(player).toMatchObject({
+      'Clr/90': '2.00',
+      'Gls In Box %': '75.00',
+      'Goal Contributions': '9',
+      'Minutes/Assist': '180.0',
+      'Non-pen Goal Contributions': '9',
+      'Pas C/90': '45.00'
+    });
+  });
+
+  it('keeps totals from the files that carry their inputs', () => {
+    const player: Record<string, unknown> = {
+      Ast: 5,
+      Gls: 4,
+      Hdrs: 30,
+      'Hdrs A': 50,
+      Mins: 1800,
+      statMinutes: { Ast: 900, Hdrs: 900, 'Hdrs A': 900 }
+    };
+
+    derive(player);
+
+    expect(player).toMatchObject({
+      'Goal Contributions': '9',
+      'Goal Contributions/90': '0.70',
+      'Headers Lost': '20',
+      'Headers Lost %': '40.00',
+      'Headers Lost/90': '2.00'
+    });
+  });
+
+  it('leaves a total without any input empty', () => {
+    const player: Record<string, unknown> = { Mins: 900 };
+
+    derive(player);
+
+    expect(player['Goal Contributions']).toBeUndefined();
+    expect(player['Non-pen Goal Contributions']).toBeUndefined();
+  });
+});

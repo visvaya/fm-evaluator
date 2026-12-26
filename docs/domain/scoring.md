@@ -17,6 +17,12 @@ The rules below are the contract of `src/data/`. Every example is a test in `src
 
 Examples: 4 shots, all from outside the box, give `Shts In %` 0.00. No shot gives "-". 9 headers and 30 tackles give no `Duels Win %`.
 
+### Totals of combined files
+
+Not every file carries every column. A derived total (goal contributions, `xGC`, their non-penalty forms, headers lost) adds its inputs as imported. Its per-90 value divides each input by the minutes of the files that carry it. A total without any of its inputs is a gap.
+
+Example: 1800 minutes, 8 `xG`, and 2 `xA` from a file with 900 of those minutes give `xGC` 10.00 and `xGC/90` 0.60, which is 0.40 of `xG` plus 0.20 of `xA`.
+
 ## 2. Comparison pool
 
 Statistics are compared within a pool: goalkeepers with goalkeepers, outfield players with outfield players. Players below the minimum minutes do not shape the pool and get no statistic score. The minimum is the value from the settings. Without one it is 30% of the most minutes in the import, kept between 135 and 540.

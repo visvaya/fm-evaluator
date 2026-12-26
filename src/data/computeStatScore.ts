@@ -56,7 +56,7 @@ const RATE_ATTEMPTS: Record<string, readonly string[]> = {
   'Dist/90': ['Distance', 'Dist', 'Distance Covered'],
   'Duels Win %': ['Hdrs A', 'Tck A', 'Tackles Attempted'],
   'Gls In Box %': ['Gls', 'statistic_goals'],
-  'Hdr %': ['Hdrs A'],
+  'Hdr %': ['Hdrs A', 'statistic_headers_attempted'],
   'In Box Conv %': SHOTS,
   'NP-xG/Shot': SHOTS,
   'OP-Crs C %': ['OP-Crs A'],
@@ -67,9 +67,18 @@ const RATE_ATTEMPTS: Record<string, readonly string[]> = {
   'Save Efficiency': ['Svh', 'Svt', 'Svp'],
   'ShT %': SHOTS,
   'Shts In %': SHOTS,
-  'Sv %': ['Svh', 'Svt', 'Svp', 'Conc'],
+  'Sv %': [
+    'Svh',
+    'Svt',
+    'Svp',
+    'Conc',
+    'statistic_saves_held',
+    'statistic_saves_tipped',
+    'statistic_saves_parried',
+    'statistic_goals_conceded'
+  ],
   'Tck Qual': ['Tck A'],
-  'Tck R': ['Tck A'],
+  'Tck R': ['Tck A', 'statistic_tackles_attempted'],
   'Tck W %': ['Tck A', 'Tackles Attempted', 'statistic_tackles_attempted']
 };
 
