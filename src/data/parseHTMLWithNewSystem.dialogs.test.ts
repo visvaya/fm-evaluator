@@ -168,7 +168,8 @@ describe('parse dialogs', () => {
     setConfidence(0.5);
     modal.resolve({ applyToAll: true, decimalSeparator: '.' });
     await load('one.html');
-    await load('two.html');
+    // Other columns, so that no settings saved for the first file's columns spare the question.
+    await load('two.html', HTML.replace('Pace', 'Finishing'));
 
     expect(modal.show).toHaveBeenCalledTimes(1);
     expect(processor.fileStack).toHaveLength(2);
@@ -261,7 +262,8 @@ describe('parse dialogs', () => {
   it('takes the columns the header dialog returns, and drops the skipped ones', async () => {
     stubMapping();
     const modal = stubModal('HeaderMappingModal');
-    modal.resolve({ 2: null, 3: 'attribute_passing', 9: 'attribute_agility' });
+    // The file has four columns: 4 is the first index it does not have.
+    modal.resolve({ 2: null, 3: 'attribute_passing', 4: 'attribute_agility' });
     await load('answered.html', table('UID', 'Name', 'Pac', 'Zzz'));
 
     expect(processor.fileStack[0]?.columnMap).toEqual({
