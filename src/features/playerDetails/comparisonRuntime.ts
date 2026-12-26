@@ -1,6 +1,11 @@
 import { POSITION_FILTERS } from '@/config/scoreConfig';
 import { processor } from '@/data/dataProcessor';
 import { useSettingsStore } from '@/store/useSettingsStore';
+import { calculatePercentile } from '@/ui/statPercentiles';
+
+import { getPeerValues } from './peerValues';
+
+import type { PlayerMetricBreakdownRow } from './modelTypes';
 
 export type ComparisonKind = 'attribute' | 'filter' | 'stat';
 
@@ -92,6 +97,22 @@ export function getComparisonContextData({
     const mins = Number(runtime.cleanValue(candidate.Mins) || 0);
     return mins >= runtime.minMins;
   });
+}
+
+/** Null where the comparison chart of the row is unavailable. */
+export function getComparisonPercentile(
+  { chartValue, isLow, isMissing, sourceKey }: PlayerMetricBreakdownRow,
+  options: ComparisonContextDataOptions
+): null | number {
+  if (isLow || isMissing || chartValue === null) return null;
+
+  const peers = getPeerValues(
+    sourceKey,
+    getComparisonContextData(options),
+    options.runtime.cleanValue
+  );
+  const percentile = calculatePercentile(chartValue, peers);
+  return percentile === null ? null : Number(percentile.toFixed(1));
 }
 
 export function getFilterDistribution(

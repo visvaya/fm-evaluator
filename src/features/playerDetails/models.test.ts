@@ -7,9 +7,7 @@ describe('getPlayerDetailsModel', () => {
   it('maps legacy player data into a rich React details model', () => {
     const model = getPlayerDetailsModel({
       age: 21,
-      attrDetails: [
-        { isMissing: false, name: 'Acc', percentile: 79.8, score: 0.17, val: 12, weight: 0.0145 }
-      ],
+      attrDetails: [{ isMissing: false, name: 'Acc', score: 0.17, val: 12, weight: 0.0145 }],
       attrScore: 17,
       bestRole: {
         attrRole: 'AMLR',
@@ -35,7 +33,6 @@ describe('getPlayerDetailsModel', () => {
           isLow: false,
           missing: false,
           name: 'NP-xG/90',
-          percentile: 93.1,
           score: 17,
           val: 0.23,
           weight: 1.85

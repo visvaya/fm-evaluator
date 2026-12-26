@@ -2158,7 +2158,7 @@
       "count": 5
     },
     "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 9
     }
   },
   "src/features/playerDetails/marketValueModel.test.ts": {

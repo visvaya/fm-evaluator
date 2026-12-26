@@ -1,8 +1,9 @@
 import { scaleLinear } from '@visx/scale';
 import { useMemo } from 'react';
 
-import { isSkippedStat } from '@/data/computeStatScore';
 import { cn } from '@/lib/utils';
+
+import { getPeerValues } from './peerValues';
 
 import type { ComparisonCleanValue } from './comparisonRuntime';
 
@@ -156,17 +157,11 @@ export function buildBeeswarmChartModel({
     return getFallbackModel('non_numeric_player');
   }
 
-  const peerValues = contextData
-    .filter((candidate) => !isSkippedStat(statName, candidate, cleanValue))
-    .map((candidate, index) => ({
-      id: `peer-${index}`,
-      type: 'peer' as const,
-      value: cleanValue(candidate[statName])
-    }))
-    .filter(
-      (point): point is { id: string; type: 'peer'; value: number } =>
-        typeof point.value === 'number'
-    );
+  const peerValues = getPeerValues(statName, contextData, cleanValue).map((value, index) => ({
+    id: `peer-${index}`,
+    type: 'peer' as const,
+    value
+  }));
 
   const allPoints = [
     ...peerValues,

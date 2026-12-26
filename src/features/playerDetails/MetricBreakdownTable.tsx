@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
+
 import { useUiText } from '@/hooks/useUiText';
 
+import { getComparisonPercentile } from './comparisonRuntime';
 import { PlayerMetricComparison } from './PlayerMetricComparison';
 
 import type { PlayerDetailsComparisonRuntime } from './comparisonRuntime';
@@ -24,6 +27,13 @@ export function MetricBreakdownTable({
   testId
 }: Readonly<MetricBreakdownTableProps>) {
   const t = useUiText();
+  const percentiles = useMemo(
+    () =>
+      rows.map((row) =>
+        getComparisonPercentile(row, { currentPosition, kind, runtime: comparisonRuntime })
+      ),
+    [comparisonRuntime, currentPosition, kind, rows]
+  );
 
   return (
     <div data-testid={testId} className="overflow-hidden rounded-2xl border border-border">
@@ -43,7 +53,7 @@ export function MetricBreakdownTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <tr
               key={`${row.label}-${row.rawValue}`}
               className="border-t border-border/60 align-top"
@@ -51,7 +61,7 @@ export function MetricBreakdownTable({
               <td className="px-3 py-2 font-semibold text-text-primary">{row.label}</td>
               <td className="px-3 py-2 text-right font-mono text-text-primary">{row.rawValue}</td>
               <td className="px-3 py-2 text-right font-mono text-text-secondary">
-                {row.percentile === null ? '–' : `${row.percentile}%`}
+                {percentiles[index] === null ? '–' : `${percentiles[index]}%`}
               </td>
               <td className="px-3 py-2 text-right font-mono text-text-secondary">{row.weight}</td>
               <td className="px-3 py-2 text-right font-mono font-semibold text-text-primary">

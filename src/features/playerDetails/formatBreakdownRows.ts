@@ -1,13 +1,5 @@
 import type { PlayerMetricBreakdownRow } from './modelTypes';
 
-function formatPercentile(value: unknown): null | number {
-  if (typeof value !== 'number' || Number.isNaN(value)) {
-    return null;
-  }
-
-  return Number(value.toFixed(1));
-}
-
 function getChartValue(value: unknown): null | number {
   if (value === null || value === undefined || value === '' || value === '-') {
     return null;
@@ -60,7 +52,6 @@ export function formatBreakdownRows(rows: any[] | undefined): PlayerMetricBreakd
     isMissing: row.isMissing || row.missing,
     isRange: row.isRange,
     label: row.name,
-    percentile: formatPercentile(row.percentile),
     rawValue: getRawValue(row),
     score: getScoreValue(row.score),
     sourceKey: row.name,
