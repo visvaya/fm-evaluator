@@ -1,29 +1,19 @@
-// @vitest-environment jsdom
 /**
- * Tests for SchemaRegistry
- *
- * SchemaRegistry is a legacy JS class that attaches to window.SchemaRegistry.
- * It defines internal column IDs, data types, categories, and legacy mappings.
+ * Tests for the column registry: internal IDs, data types, categories and legacy names.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import './schemaRegistry.js';
-
-let registry: any;
-
-beforeAll(() => {
-  registry = new (window as any).SchemaRegistry();
-});
+import { schemaRegistry as registry } from './schemaRegistry';
 
 describe('SchemaRegistry', () => {
   describe('get', () => {
     it('should return schema info for known IDs', () => {
       const name = registry.get('basic_name');
       expect(name).not.toBeNull();
-      expect(name.id).toBe('basic_name');
-      expect(name.type).toBe('string');
-      expect(name.required).toBe(true);
-      expect(name.category).toBe('basic');
+      expect(name?.id).toBe('basic_name');
+      expect(name?.type).toBe('string');
+      expect(name?.required).toBe(true);
+      expect(name?.category).toBe('basic');
     });
 
     it('should return null for unknown IDs', () => {
@@ -31,23 +21,23 @@ describe('SchemaRegistry', () => {
     });
 
     it('should have correct types for different categories', () => {
-      expect(registry.get('attribute_pace').type).toBe('attribute');
-      expect(registry.get('statistic_goals').type).toBe('statistic');
-      expect(registry.get('basic_wage').type).toBe('currency');
-      expect(registry.get('basic_dob').type).toBe('date');
-      expect(registry.get('basic_position').type).toBe('enum');
-      expect(registry.get('basic_personality').type).toBe('string_pass_through');
+      expect(registry.get('attribute_pace')?.type).toBe('attribute');
+      expect(registry.get('statistic_goals')?.type).toBe('statistic');
+      expect(registry.get('basic_wage')?.type).toBe('currency');
+      expect(registry.get('basic_dob')?.type).toBe('date');
+      expect(registry.get('basic_position')?.type).toBe('enum');
+      expect(registry.get('basic_personality')?.type).toBe('string_pass_through');
     });
 
     it('should mark wage as supportsFrequency', () => {
       const wage = registry.get('basic_wage');
-      expect(wage.supportsFrequency).toBe(true);
+      expect(wage?.supportsFrequency).toBe(true);
     });
 
     it('should mark currency fields as canBeNegative=false', () => {
-      expect(registry.get('basic_transfer_value').canBeNegative).toBe(false);
-      expect(registry.get('basic_wage').canBeNegative).toBe(false);
-      expect(registry.get('basic_asking_price').canBeNegative).toBe(false);
+      expect(registry.get('basic_transfer_value')?.canBeNegative).toBe(false);
+      expect(registry.get('basic_wage')?.canBeNegative).toBe(false);
+      expect(registry.get('basic_asking_price')?.canBeNegative).toBe(false);
     });
   });
 
@@ -196,23 +186,23 @@ describe('SchemaRegistry', () => {
 
   describe('schema integrity', () => {
     it('should have required fields marked as required', () => {
-      expect(registry.get('basic_name').required).toBe(true);
-      expect(registry.get('basic_uid').required).toBe(true);
+      expect(registry.get('basic_name')?.required).toBe(true);
+      expect(registry.get('basic_uid')?.required).toBe(true);
     });
 
     it('should have optional fields marked as not required', () => {
-      expect(registry.get('attribute_pace').required).toBe(false);
-      expect(registry.get('statistic_goals').required).toBe(false);
-      expect(registry.get('basic_club').required).toBe(false);
+      expect(registry.get('attribute_pace')?.required).toBe(false);
+      expect(registry.get('statistic_goals')?.required).toBe(false);
+      expect(registry.get('basic_club')?.required).toBe(false);
     });
 
     it('every schema entry should have id, type, and category', () => {
       const ids = registry.getAllIds();
       for (const id of ids) {
         const info = registry.get(id);
-        expect(info.id).toBe(id);
-        expect(typeof info.type).toBe('string');
-        expect(typeof info.category).toBe('string');
+        expect(info?.id).toBe(id);
+        expect(typeof info?.type).toBe('string');
+        expect(typeof info?.category).toBe('string');
       }
     });
 

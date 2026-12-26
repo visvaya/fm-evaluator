@@ -154,18 +154,23 @@ describe('filterData', () => {
     ).toEqual(['string', 'object']);
   });
 
-  it.each(['value', 'wage'])('sorts %s ranges by the number the row holds', (col) => {
+  // The displayed text reads "900m" as millions for a value and as 900 for a wage, so each
+  // column needs a neighbour on the side that reading would get wrong.
+  it.each([
+    { col: 'value', single: 2_000_000, sorted: ['single', 'range'] },
+    { col: 'wage', single: 500_000, sorted: ['range', 'single'] }
+  ])('sorts $col ranges by the number the row holds', ({ col, single, sorted }) => {
     installProcessor();
     const field = col === 'wage' ? 'basic_wage' : 'basic_transfer_value';
-    // Spanish "m" is a thousand, so the displayed text alone would read as millions.
+    // Spanish "m" is a thousand.
     const rows = [
       { amount: 925_000, name: 'range', text: '900m \u20AC - 950m \u20AC' },
-      { amount: 2_000_000, name: 'single', text: 2_000_000 }
+      { amount: single, name: 'single', text: single }
     ].map(({ amount, name, text }) => ({ [col]: text, [field]: amount, name }));
 
     store.currentSort = { col, dir: 'desc' };
     const names = getSortedData(rows).map((player: { name: string }) => player.name);
-    expect(names).toEqual(['single', 'range']);
+    expect(names).toEqual(sorted);
   });
 
   it('prefers table store rows over legacy calculatedScores when filtering', () => {

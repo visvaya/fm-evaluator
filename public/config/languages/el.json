@@ -402,8 +402,7 @@
             "Σουτ ΕΦ",
             "Σπριντ/90",
             "ΣτΕ"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -418,8 +417,7 @@
             "ΤΧΕ",
             "Ταχ",
             "Φυσ"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "ΣΠ-ΚΡ",
             "ΣημΠ",
             "Σπριντ/90"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -454,8 +451,7 @@
             "Σεν",
             "Ταλ",
             "Τελ"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

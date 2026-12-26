@@ -442,8 +442,7 @@
             "Podania dP",
             "Spa",
             "Sprinty/90"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_dribbling": {
           "target": "attribute_dribbling",
@@ -458,8 +457,7 @@
             "RzR",
             "RzW",
             "Wyk"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -478,8 +476,7 @@
             "Spa",
             "Sprinty/90",
             "StS/90"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_passing": {
           "target": "attribute_passing",
@@ -494,8 +491,7 @@
             "Szb",
             "Ust",
             "WPK"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -514,8 +510,7 @@
             "Str Płk/90",
             "Ud Pres",
             "ŻK"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_heading": {
           "target": "attribute_heading",
@@ -530,8 +525,7 @@
             "Str",
             "Wkp",
             "Wyk"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -550,8 +544,7 @@
             "Wślizgi",
             "Zaw Br",
             "xGUn"
-          ],
-          "excludesCategory": "mental"
+          ]
         },
         "attribute_leadership": {
           "target": "attribute_leadership",
@@ -566,8 +559,7 @@
             "Sko",
             "Str",
             "Wkp"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

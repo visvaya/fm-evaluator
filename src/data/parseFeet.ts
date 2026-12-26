@@ -5,56 +5,30 @@ export interface FeetResult {
   right: number;
 }
 
-export function parseFeet(player: null | Record<string, unknown> | undefined): FeetResult {
+// Strength of the left and right foot where an export names only the preferred one.
+const PREFERRED_FOOT: ReadonlyMap<string, FeetResult> = new Map(
+  [
+    { left: 5, names: ['Either', 'Obie'], right: 5 },
+    { left: 5, names: ['Left', 'Lewa'], right: 1 },
+    { left: 5, names: ['Left Only', 'Tylko lewa'], right: 0 },
+    { left: 1, names: ['Prawa', 'Right'], right: 5 },
+    { left: 0, names: ['Right Only', 'Tylko prawa'], right: 5 }
+  ].flatMap(({ left, names, right }) => names.map((name) => [name, { left, right }] as const))
+);
+
+const strengthOf = (label: unknown): number =>
+  typeof label === 'string' ? (FEET_MAPPING[label] ?? 0) : 0;
+
+export function parseFeet(
+  player: null | Readonly<Record<string, unknown>> | undefined
+): FeetResult {
   if (!player) return { left: 0, right: 0 };
 
-  const lKey = (player['Left Foot'] || player.basic_left_foot) as string | undefined;
-  const rKey = (player['Right Foot'] || player.basic_right_foot) as string | undefined;
+  const left = strengthOf(player['Left Foot'] || player.basic_left_foot);
+  const right = strengthOf(player['Right Foot'] || player.basic_right_foot);
+  if (left !== 0 || right !== 0) return { left, right };
 
-  let left: number = FEET_MAPPING[lKey] ?? 0;
-  let right: number = FEET_MAPPING[rKey] ?? 0;
-
-  if (left === 0 && right === 0) {
-    const pref = (player['Preferred Foot'] || player.Noga || player.basic_preferred_foot) as
-      | string
-      | undefined;
-    if (pref) {
-      const p = pref.toString().trim();
-      switch (p) {
-        case 'Either':
-        case 'Obie': {
-          left = 5;
-          right = 5;
-          break;
-        }
-        case 'Left':
-        case 'Lewa': {
-          left = 5;
-          right = 1;
-          break;
-        }
-        case 'Left Only':
-        case 'Tylko lewa': {
-          left = 5;
-          right = 0;
-          break;
-        }
-        case 'Prawa':
-        case 'Right': {
-          left = 1;
-          right = 5;
-          break;
-        }
-        case 'Right Only':
-        case 'Tylko prawa': {
-          left = 0;
-          right = 5;
-          break;
-        }
-        // No default
-      }
-    }
-  }
-
-  return { left, right };
+  const preferred = player['Preferred Foot'] || player.Noga || player.basic_preferred_foot;
+  const known = typeof preferred === 'string' ? PREFERRED_FOOT.get(preferred.trim()) : undefined;
+  return known ? { ...known } : { left, right };
 }

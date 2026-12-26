@@ -402,8 +402,7 @@
             "Удары",
             "Удары из-за штрафной/90",
             "Удары со штр."
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -418,8 +417,7 @@
             "Ркц",
             "СВВ",
             "Скр"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -438,8 +436,7 @@
             "ФПр",
             "Фол",
             "ЯГМ"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_crossing": {
           "target": "attribute_crossing",
@@ -454,8 +451,7 @@
             "Смб",
             "Угл",
             "Экц"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     },
@@ -474,8 +470,7 @@
             "Прес П",
             "ФПр",
             "Фол"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_heading": {
           "target": "attribute_heading",
@@ -490,8 +485,7 @@
             "Прг",
             "Рук",
             "Штр"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

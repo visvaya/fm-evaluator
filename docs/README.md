@@ -57,6 +57,7 @@ Also true today:
 | Frontend architecture | `docs/ui/code.md` | `docs/ui/react-functional-parity-matrix.md` | Current vs target architecture and refactor direction |
 | Legacy bridge reduction | `docs/workflows/extract-module.md` | `docs/ui/code.md`, `goldens/README.md` | Procedure for replacing one `window.*` bridge at a time |
 | League difficulty coefficient (LDC) | `docs/domain/ldc.md` | `src/computing/ldcStatApplication.ts` | Domain contract for every LDC change |
+| Reading an export | `docs/domain/importing.md` | `src/parsing/importing.spec.test.ts` | Rules of headers, numbers and dates, tested examples |
 | Player scoring | `docs/domain/scoring.md` | `src/data/scoring.spec.test.ts` | Rules of scores and gaps, tested examples |
 | Merging files | `docs/domain/merging.md` | `src/data/merging.spec.test.ts` | Which file wins, totals and rates, tested examples |
 | Quality and enforcement | `docs/quality-and-guardrails.md` | `.oxlintrc.json`, `.github/workflows/ci.yml` | Testing, linting, verification, enforcement map |
@@ -73,6 +74,7 @@ Also true today:
 - `docs/ui/code.md`: active architecture and refactor direction.
 - `docs/ui/react-functional-parity-matrix.md`: React parity checklist for legacy features.
 - `docs/domain/ldc.md`: league difficulty coefficient contract.
+- `docs/domain/importing.md`: rules of reading an export, with worked examples.
 - `docs/domain/scoring.md`: scoring rules with worked examples.
 - `docs/domain/merging.md`: merging rules with worked examples.
 - `docs/workflows/extract-module.md`: procedure for extracting a legacy module.

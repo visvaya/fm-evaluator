@@ -402,8 +402,7 @@
             "Skott utanför box/90",
             "Str M",
             "xA"
-          ],
-          "excludesCategory": "technical"
+          ]
         },
         "attribute_penalty_taking": {
           "target": "attribute_penalty_taking",
@@ -418,8 +417,7 @@
             "Rfl",
             "SuB",
             "Uth"
-          ],
-          "excludesCategory": "statistic"
+          ]
         }
       }
     }

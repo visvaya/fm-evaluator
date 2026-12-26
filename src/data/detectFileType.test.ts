@@ -23,7 +23,7 @@ describe('detectFileType', () => {
   // ── empty / null input ────────────────────────────────────────────────────
 
   it('keeps both kinds for null columnMap', () => {
-    const result = detectFileType(null as any, ATTR_REGISTRY);
+    const result = detectFileType(null, ATTR_REGISTRY);
     expect(result.type).toBe('both');
     expect(result.totalCount).toBe(0);
   });
@@ -100,16 +100,14 @@ describe('detectFileType', () => {
     // 7 attrs, 2 stats = 77.7% / 22.2%; registry has extra unmapped IDs to prevent 'complete'
     const mappedIds = [...[...Array.from({ length: 7 }).keys()].map((i) => `a${i}`), 's0', 's1'];
     const allIds = [...mappedIds, 'extra_unmapped'];
-    const types: Record<string, any> = {};
-    for (let i = 0; i < 7; i++) types[`a${i}`] = { type: 'attribute', category: 'player' };
-    types.s0 = { type: 'statistic', category: 'player' };
-    types.s1 = { type: 'statistic', category: 'player' };
-    types.extra_unmapped = { type: 'attribute', category: 'player' };
+    const types = Object.fromEntries(
+      allIds.map((id) => [
+        id,
+        { category: 'player', type: id.startsWith('s') ? 'statistic' : 'attribute' }
+      ])
+    );
     const reg = makeRegistry(allIds, types);
-    const col: Record<string, any> = {};
-    mappedIds.forEach((id, i) => {
-      col[i] = id;
-    });
+    const col = Object.fromEntries(mappedIds.map((id, i) => [i, id]));
     const result = detectFileType(col, reg);
     expect(result.type).toBe('attr');
   });

@@ -20,47 +20,31 @@ import {
 } from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import english from '../../public/config/languages/en.json';
 import { createCleanValue } from '../data/cleanValue';
 import { readImportedCellText } from '../data/importedCellText';
 import { mergeProcessorData } from '../data/mergeData';
+import { parseFeet } from '../data/parseFeet';
 import { parseNumber } from '../data/parseNumber';
 import { splitRange } from '../data/splitRange';
+import { smartHeaderMapper } from '../mapping/smartHeaderMapper';
+import { schemaRegistry } from '../schema/schemaRegistry';
 
-import { AttributeParser } from './parsers/attributeParser.js';
-import { CurrencyParser } from './parsers/currencyParser.js';
-import { DateParser } from './parsers/dateParser.js';
-import { StatisticParser } from './parsers/statisticParser.js';
-import { WageParser } from './parsers/wageParser.js';
-import { UniversalParser } from './universalParser.js';
+import { formatInspector } from './formatInspector';
+import { wageMultiplier } from './normalizationConfig';
+import { parseAttribute } from './parsers/attributeParser';
+import { parseCurrency } from './parsers/currencyParser';
+import { parseDate } from './parsers/dateParser';
+import { parseStatistic } from './parsers/statisticParser';
+import { parseWage, parseWageRange } from './parsers/wageParser';
+import { universalParser } from './universalParser';
 
-import type { ColumnSchema } from '../data/mergeStatRows';
 import type { PlayerRow } from '../data/playerRow';
-
-import '../schema/schemaRegistry.js';
-
-import './formatInspector.js';
-
 configureGlobal({ numRuns: 100, seed: 20_260_101 });
 
 interface Separators {
   decimalSeparator: string;
   thousandSeparator: null | string;
-}
-
-interface Inspector {
-  analyze: (
-    rows: string[][],
-    columnMap: Record<number, string>,
-    registry: { get: () => { type: string } },
-    fileId: string
-  ) => Separators;
-}
-
-declare global {
-  interface Window {
-    FormatInspector: new () => Inspector;
-    SchemaRegistry: new () => ColumnSchema;
-  }
 }
 
 const NBSP = String.fromCodePoint(0xa0);
@@ -157,7 +141,7 @@ function writeMoney({ tenths, unit: [unit, multiplier], wrap }: Amount, format: 
 }
 
 const parseMoney = (raw: string, format: Separators): null | number =>
-  new CurrencyParser().parseCurrency(raw, contextOf(format), { multipliers: MULTIPLIERS });
+  parseCurrency(raw, contextOf(format), { multipliers: MULTIPLIERS });
 
 // Relative, because an amount in billions has no exact decimal places: 1 for the same amount.
 const ratio = (actual: null | number, expected: number) => (actual ?? Number.NaN) / expected;
@@ -167,7 +151,7 @@ describe('number round trips', () => {
     await assertProperty(
       property(cents, locale, (value, format) => {
         const raw = writeNumber(value, 2, format);
-        expect(new StatisticParser().parse(raw, contextOf(format))).toBe(value);
+        expect(parseStatistic(raw, contextOf(format))).toBe(value);
       })
     );
   });
@@ -176,7 +160,7 @@ describe('number round trips', () => {
     await assertProperty(
       property(integer({ max: 1e9, min: 0 }), locale, (value, format) => {
         const raw = writeNumber(value, 0, format);
-        expect(new UniversalParser().parseInt(raw, contextOf(format))).toBe(value);
+        expect(universalParser.parseInt(raw, contextOf(format))).toBe(value);
       })
     );
   });
@@ -250,13 +234,11 @@ describe('money and wage round trips', () => {
 
   it('converts a wage of any period to a year', async () => {
     const periods = constantFrom(['p/w', 52], ['p/m', 12], ['p/a', 1], ['p/tyg', 52], ['tyg.', 52]);
-    const config = {
-      getWageMultiplier: (period: string) => ({ monthly: 12, weekly: 52 })[period] ?? 1
-    };
+    const config = { targetWageFrequency: 'yearly' } as const;
     await assertProperty(
       property(money, periods, locale, (amount, [token, perYear], format) => {
         const { raw, value } = writeMoney(amount, format);
-        const wage = new WageParser().parse(`${raw} ${token}`, contextOf(format), config, {
+        const wage = parseWage(`${raw} ${token}`, contextOf(format), config, {
           multipliers: MULTIPLIERS
         });
         expect(ratio(wage, value * perYear)).toBeCloseTo(1, 9);
@@ -282,7 +264,7 @@ describe('dates, attributes and detected separators', () => {
           ]);
           const written = orders.get(order) ?? [year, month, day];
           const raw = `${written.join(separator)}${suffix}`;
-          expect(new DateParser().parse(raw, { dateFormat: { format: order } })).toBe(iso);
+          expect(parseDate(raw, { dateFormat: { format: order } })).toBe(iso);
         }
       )
     );
@@ -292,8 +274,8 @@ describe('dates, attributes and detected separators', () => {
     const attribute = integer({ max: 20, min: 1 });
     await assertProperty(
       property(attribute, attribute, (low, high) => {
-        expect(new AttributeParser().parse(String(low))).toBe(low);
-        expect(new AttributeParser().parse(`${low}-${high}`)).toBe(Math.round((low + high) / 2));
+        expect(parseAttribute(String(low))).toBe(low);
+        expect(parseAttribute(`${low}-${high}`)).toBe(Math.round((low + high) / 2));
       })
     );
   });
@@ -306,7 +288,7 @@ describe('dates, attributes and detected separators', () => {
       property(amounts, suffix, grouping, (values, currency, format) => {
         const rows = values.map((value) => [`${writeNumber(value, 0, format)}${currency}`]);
         const registry = { get: () => ({ type: 'currency' }) };
-        const detected = new window.FormatInspector().analyze(rows, { 0: 'money' }, registry, 'f');
+        const detected = formatInspector.analyze(rows, { 0: 'money' }, registry, 'f');
         expect(rows.map(([raw = '']) => parseMoney(raw, detected))).toEqual(values);
       })
     );
@@ -358,8 +340,27 @@ interface Row extends PlayerRow {
   UID: string;
 }
 
+// A set, because the order of the merged rows is not part of the result.
+function merged(older: Row[], newer: Row[], combine: boolean): Set<unknown> {
+  const result: unknown[] = mergeProcessorData(
+    {
+      attributes: [],
+      cleanValue: createCleanValue(new Map()),
+      fileStack: [
+        { parsedData: newer, type: 'stats' },
+        { parsedData: older, type: 'stats' }
+      ],
+      parseFeet: () => ({ left: 3, right: 4 }),
+      parsePositions: () => [],
+      schemaRegistry,
+      stats: [...newer, ...older]
+    },
+    combine
+  );
+  return new Set(result);
+}
+
 describe('row order', () => {
-  const schema = new window.SchemaRegistry();
   const rows = uniqueArray(
     record({
       Gls: nat(40),
@@ -368,26 +369,6 @@ describe('row order', () => {
     }),
     { maxLength: 8, minLength: 2, selector: (row) => row.UID }
   );
-
-  // A set, because the order of the merged rows is not part of the result.
-  function merged(older: Row[], newer: Row[], combine: boolean): Set<unknown> {
-    const result: unknown[] = mergeProcessorData(
-      {
-        attributes: [],
-        cleanValue: createCleanValue(new Map()),
-        fileStack: [
-          { parsedData: newer, type: 'stats' },
-          { parsedData: older, type: 'stats' }
-        ],
-        parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: () => [],
-        schemaRegistry: schema,
-        stats: [...newer, ...older]
-      },
-      combine
-    );
-    return new Set(result);
-  }
 
   const files = tuple(rows, rows).chain(([older, newer]) =>
     tuple(constant(older), constant(newer), shuffled(older), shuffled(newer))
@@ -399,6 +380,129 @@ describe('row order', () => {
         expect(merged(olderShuffled, newerShuffled, combine)).toEqual(
           merged(older, newer, combine)
         );
+      })
+    );
+  });
+});
+
+const foldHeader = (header: string) => header.toLowerCase().replaceAll(/[\s.]/g, '');
+
+// Headers that one column alone lists, also when case, spaces and dots are ignored.
+function plainHeaders(): [schemaId: string, header: string][] {
+  const listed = Object.entries(english.headers).flatMap(([schemaId, headers]) =>
+    [headers].flat().map((header): [string, string] => [schemaId, header])
+  );
+  return listed.filter(
+    ([schemaId, header]) =>
+      schemaRegistry.has(schemaId) &&
+      listed.every(([other, name]) => other === schemaId || foldHeader(name) !== foldHeader(header))
+  );
+}
+
+describe('headers', () => {
+  const rewrite = constantFrom<((header: string) => string)[]>(
+    (header) => header.toUpperCase(),
+    (header) => header.toLowerCase(),
+    (header) => ` ${header} `,
+    (header) => `${header}.`,
+    (header) => header.split('').join('.')
+  );
+
+  it('maps a header whatever its case, spaces and dots', async () => {
+    await assertProperty(
+      property(constantFrom(...plainHeaders()), rewrite, ([schemaId, header], write) => {
+        const { columnMap } = smartHeaderMapper.mapHeaders(
+          [write(header)],
+          english,
+          schemaRegistry
+        );
+        expect(columnMap).toEqual({ 0: schemaId });
+      })
+    );
+  });
+});
+
+const period = constantFrom('weekly', 'monthly', 'yearly');
+
+describe('wage periods and ranges', () => {
+  it('converts back to the same wage', async () => {
+    await assertProperty(
+      property(period, period, (from, to) => {
+        const there = wageMultiplier({ targetWageFrequency: to }, from);
+        const back = wageMultiplier({ targetWageFrequency: from }, to);
+        expect(there * back).toBeCloseTo(1, 9);
+      })
+    );
+  });
+
+  it('keeps a wage between the bounds of its range in every period', async () => {
+    const thousands = integer({ max: 999, min: 1 });
+    await assertProperty(
+      property(thousands, thousands, period, (first, second, target) => {
+        const [low, high] = [Math.min(first, second), Math.max(first, second)];
+        const raw = `${low}K ${EURO} - ${high}K ${EURO} p/w`;
+        const config = { targetWageFrequency: target };
+        const bounds = parseWageRange(raw, {}, config);
+        const wage = parseWage(raw, {}, config);
+        expect(wage).toBeCloseTo(((bounds?.low ?? 0) + (bounds?.high ?? 0)) / 2, 6);
+        expect(wage).toBeGreaterThanOrEqual(bounds?.low ?? Infinity);
+        expect(wage).toBeLessThanOrEqual(bounds?.high ?? -Infinity);
+      })
+    );
+  });
+});
+
+describe('attributes, percentages, missing values and feet', () => {
+  it('never reads a larger attribute as a smaller one', async () => {
+    const written = integer({ max: 1000, min: 0 });
+    await assertProperty(
+      property(written, written, (first, second) => {
+        const [low, high] = [Math.min(first, second), Math.max(first, second)];
+        const [read, larger] = [parseAttribute(String(low)), parseAttribute(String(high))];
+        expect(read).toBeGreaterThanOrEqual(1);
+        expect(larger).toBeGreaterThanOrEqual(read ?? Infinity);
+        expect(larger).toBeLessThanOrEqual(20);
+      })
+    );
+  });
+
+  it('reads a percentage as its number', async () => {
+    await assertProperty(
+      property(cents, locale, (value, format) => {
+        const raw = `${writeNumber(value, 2, format)}%`;
+        expect(parseStatistic(raw, contextOf(format))).toBe(value);
+      })
+    );
+  });
+
+  it('reads no value from a missing one in any column', async () => {
+    await assertProperty(
+      property(constantFrom('', '-', 'N/A'), locale, (cell, format) => {
+        const context = contextOf(format);
+        expect([
+          parseAttribute(cell),
+          parseCurrency(cell, context),
+          parseDate(cell, context),
+          parseStatistic(cell, context),
+          parseWage(cell, context)
+        ]).toEqual([null, null, null, null, null]);
+      })
+    );
+  });
+
+  it('keeps foot strengths from 0 to 5 and prefers them to the preferred foot', async () => {
+    const label = constantFrom('Either', 'Left', 'Right Only', 'Strong', 'Weak', 'Prawa', '', 'x');
+    await assertProperty(
+      property(label, label, label, (leftFoot, rightFoot, preferred) => {
+        const strengths = { 'Left Foot': leftFoot, 'Right Foot': rightFoot };
+        const feet = parseFeet(strengths);
+        const both = parseFeet({ ...strengths, 'Preferred Foot': preferred });
+        for (const strength of [both.left, both.right]) {
+          expect(strength).toBeGreaterThanOrEqual(0);
+          expect(strength).toBeLessThanOrEqual(5);
+        }
+        const named = feet.left > 0 || feet.right > 0;
+        expect(both).toEqual(named ? feet : parseFeet({ 'Preferred Foot': preferred }));
       })
     );
   });

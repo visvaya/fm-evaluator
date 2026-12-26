@@ -1,22 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
+import { schemaRegistry } from '@/schema/schemaRegistry';
+
 import { createCleanValue } from './cleanValue';
 import { deriveProcessorStats } from './deriveStats';
 import { mergeProcessorData } from './mergeData';
 
-import type { ColumnSchema } from './mergeStatRows';
 import type { PlayerRow } from './playerRow';
-
-import '@/schema/schemaRegistry.js';
-
-declare global {
-  interface Window {
-    SchemaRegistry: new () => ColumnSchema;
-  }
-}
-
-const schemaRegistry = new window.SchemaRegistry();
 
 const plainNumber = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;

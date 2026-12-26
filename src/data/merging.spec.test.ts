@@ -1,25 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
+import { schemaRegistry } from '@/schema/schemaRegistry';
+
 import { createCleanValue } from './cleanValue';
 import { mergeProcessorData } from './mergeData';
 import { parseFeet } from './parseFeet';
 import { parsePositions } from './parsePositions';
 
-import type { ColumnSchema } from './mergeStatRows';
 import type { PlayerRow } from './playerRow';
-
-import '@/schema/schemaRegistry.js';
-
-/** The worked examples of docs/domain/merging.md, computed by hand from the rules there. */
-
-declare global {
-  interface Window {
-    SchemaRegistry: new () => ColumnSchema;
-  }
-}
-
-const schemaRegistry = new window.SchemaRegistry();
 
 type FileType = 'attr' | 'both' | 'stats';
 interface ListedFile {
