@@ -173,6 +173,7 @@ describe('restoreBackup', () => {
     await restoreBackup(record);
 
     expect(browser.location.reload).not.toHaveBeenCalled();
+    expect(browser.alert).toHaveBeenCalledWith('restore_backup_failed');
     expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('broken');
   });
 });

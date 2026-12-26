@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { loadLdcSettingsDb, loadUIStateDb, restoreDbBackup } from './db';
+import { loadLdcSettingsDb, loadUIStateDb, pruneAutomaticBackups, restoreDbBackup } from './db';
 import { clearAllState, loadUIState, restoreState, saveUIState } from './state';
 
 // Mock the Dexie db module – we test localStorage path only (sync)
@@ -9,6 +9,7 @@ vi.mock('./db', () => ({
   clearAll: vi.fn(() => Promise.resolve()),
   loadLdcMappingsDb: vi.fn(() => Promise.resolve(null)),
   loadLdcSettingsDb: vi.fn(() => Promise.resolve(null)),
+  pruneAutomaticBackups: vi.fn(() => Promise.resolve()),
   restoreDbBackup: vi.fn(() => Promise.resolve()),
   loadUIStateDb: vi.fn(() => Promise.resolve(null)),
   saveUIStateDb: vi.fn(() => Promise.resolve())
@@ -135,6 +136,17 @@ describe('storage/state', () => {
       await expect(restoreState(record)).resolves.toBeUndefined();
 
       expect(restoreDbBackup).toHaveBeenCalledWith(record);
+    });
+
+    it('deletes old automatic backups only after a successful restore', async () => {
+      vi.mocked(pruneAutomaticBackups).mockClear();
+      vi.mocked(restoreDbBackup).mockRejectedValueOnce(new Error('broken'));
+
+      await expect(restoreState(record)).rejects.toThrow('broken');
+      expect(pruneAutomaticBackups).not.toHaveBeenCalled();
+
+      await restoreState(record);
+      expect(pruneAutomaticBackups).toHaveBeenCalledOnce();
     });
 
     it('keeps the copies when the restore fails', async () => {

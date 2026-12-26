@@ -7,6 +7,7 @@ import {
   loadLdcMappingsDb,
   loadLdcSettingsDb,
   loadUIStateDb,
+  pruneAutomaticBackups,
   restoreDbBackup,
   saveUIStateDb
 } from './db';
@@ -91,6 +92,10 @@ export async function restoreState(record: BackupRecord) {
       console.warn(`[State] Cannot remove ${key}`, error);
     }
   });
+  // Only now, because an earlier prune could delete the backup being restored.
+  await pruneAutomaticBackups().catch((error: unknown) =>
+    console.warn('[State] Cannot delete old automatic backups', error)
+  );
 }
 
 export function loadUIState() {

@@ -78,15 +78,20 @@ type PrimitiveMap = Record<string, any>;
 
 const DB_NAME = 'fm-evaluator';
 const DB_VERSION = 5;
+const AUTOMATIC_BACKUPS_KEPT = 3;
 const BROADCAST_CHANNEL = 'fm-evaluator-dexie';
 const broadcastChannel =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(BROADCAST_CHANNEL);
 
-type DbEventHandler = (message: {
+interface DbEvent {
   at: number;
   event: string;
+  fromOtherTab?: boolean;
   payload?: PrimitiveMap | undefined;
-}) => void;
+  source: string;
+}
+
+type DbEventHandler = (message: DbEvent) => void;
 
 // A channel does not deliver to itself, so subscribers in this tab are called directly.
 const localHandlers = new Set<DbEventHandler>();
@@ -248,9 +253,22 @@ export async function getDbHealth(): Promise<DbHealthReport> {
   };
 }
 
-export async function listDbBackups(limit = 5): Promise<BackupRecord[]> {
-  if (!db.backups) return [];
-  return db.backups.orderBy('createdAt').reverse().limit(limit).toArray();
+/** All backups, newest first. */
+export async function listDbBackups(): Promise<BackupRecord[]> {
+  const backups = await db.backups.orderBy('createdAt').toArray();
+  return backups.toReversed();
+}
+
+/** Deletes all but the newest automatic backups. Only the app labels a backup, never the user. */
+export async function pruneAutomaticBackups(): Promise<void> {
+  const backups = await listDbBackups();
+  const automatic = backups.filter(({ label }) => label);
+  await db.backups.bulkDelete(
+    automatic
+      .slice(AUTOMATIC_BACKUPS_KEPT)
+      .map(({ id }) => id)
+      .filter((id) => id !== undefined)
+  );
 }
 
 export async function listFiles(): Promise<FileMetadata[]> {
@@ -363,9 +381,9 @@ export async function saveUIStateDb(data: any) {
 
 export function subscribeToDbEvents(handler: DbEventHandler) {
   localHandlers.add(handler);
-  const listener = (event: MessageEvent) => {
+  const listener = (event: MessageEvent<DbEvent | null>) => {
     if (event.data?.source !== 'dexie') return;
-    handler(event.data);
+    handler({ ...event.data, fromOtherTab: true });
   };
   broadcastChannel?.addEventListener('message', listener);
   return () => {
