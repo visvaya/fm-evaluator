@@ -19,9 +19,10 @@ not_docs_pattern='^(public|e2e|goldens|src)/'
 # Paths that cannot change what the browser runs, and the exceptions inside them. Everything
 # else, including any path added later, runs E2E. Unit tests, their snapshots and Vitest's
 # configuration are excluded; test support modules under src/ (src/test/) are not, because
-# ordinary code could import them.
+# ordinary code could import them. Keep test_only_pattern in step with the @source lines of
+# styles.css: Tailwind must not read a file that skips E2E. It also obeys .gitignore, so that runs E2E.
 test_only_pattern='^src/(.*/)?__snapshots__/|^src/.*\.(test|spec)\.tsx?$'
-no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^\.husky/|^(\.oxlintrc|\.oxfmtrc|\.jscpd|oxlint-suppressions)\.json$|^\.markdownlint-cli2\.jsonc$|^\.hadolint\.yaml$|^knip\.config\.ts$|^commitlint\.config\.mjs$|^\.coderabbit\.yaml$|^\.git(ignore|attributes|-blame-ignore-revs)$|^LICENSE$|^vitest\.(config|setup)\.ts$|'"$test_only_pattern"
+no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^\.husky/|^(\.oxlintrc|\.oxfmtrc|\.jscpd|oxlint-suppressions)\.json$|^\.markdownlint-cli2\.jsonc$|^\.hadolint\.yaml$|^knip\.config\.ts$|^commitlint\.config\.mjs$|^\.coderabbit\.yaml$|^\.git(attributes|-blame-ignore-revs)$|^LICENSE$|^vitest\.(config|setup)\.ts$|'"$test_only_pattern"
 browser_exception_pattern='^(public|e2e|src)/|^\.github/workflows/ci\.yml$|^scripts/lib/sw-precache\.mjs$'
 # Dockerfile names match the hadolint step's file list in ci.yml (suffixed names included).
 security_pattern='^\.github/|^docker/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'

@@ -26,6 +26,7 @@ check 'scripts only' 'scripts/check-docs.mjs\n' 'docs_only=false e2e=false secur
 check 'rename code to docs' 'docs/old-parser.md\nsrc/parser.ts\n' 'docs_only=false e2e=true security=false sast=true '
 # Files outside src/ that still change what the browser runs.
 check 'stylesheet' 'styles.css\n' 'docs_only=false e2e=true security=false sast=false '
+check 'ignore file' '.gitignore\n' 'docs_only=false e2e=true security=false sast=false '
 check 'embedded data' 'embedded-data.js\n' 'docs_only=false e2e=true security=false sast=true '
 check 'shared vite config' 'vite.shared.ts\n' 'docs_only=false e2e=true security=false sast=false '
 check 'precache builder' 'scripts/lib/sw-precache.mjs\n' 'docs_only=false e2e=true security=false sast=true '
