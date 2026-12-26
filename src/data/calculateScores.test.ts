@@ -72,7 +72,7 @@ vi.mock('./scorePostProcessing', () => ({
   buildCalculatedScoreEntry: vi.fn((params: MockEntryParams) => ({
     name: params.name,
     attrScore: params.attrScore,
-    statScore: params.statScore,
+    statScore: params.totalStatWeight > 0 ? params.statScore : undefined,
     isLow: params.isLow,
     hasManyMissing: false,
     dataCategory: 'Pełne dane',

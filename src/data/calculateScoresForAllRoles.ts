@@ -7,12 +7,16 @@ import { isInRoleGroup } from './roleGroup';
 import { resolveTotalScore } from './scorePostProcessing';
 
 export interface ScoreEntry {
-  attrScore: number;
+  attrScore: number | undefined;
   hasAttr: boolean;
   hasStat: boolean;
   role: string;
-  statScore: number;
+  statScore: number | undefined;
   totalScore: number;
+}
+
+function scoreOrGap(score: number, hasScore: boolean): number | undefined {
+  return hasScore ? score : undefined;
 }
 
 interface CalculateScoresForAllRolesArgs {
@@ -69,11 +73,11 @@ export function calculateScoresForAllRolesData({
       const hasStat = totalStatWeight > 0;
       const totalScore = resolveTotalScore(aScore, sScore, hasAttr, hasStat);
       playerScores.push({
-        attrScore: aScore,
+        attrScore: scoreOrGap(aScore, hasAttr),
         hasAttr,
         hasStat,
         role,
-        statScore: sScore,
+        statScore: scoreOrGap(sScore, hasStat),
         totalScore
       });
     }

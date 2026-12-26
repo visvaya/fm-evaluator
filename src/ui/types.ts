@@ -29,28 +29,22 @@ export interface FilterValue {
 /** A cell a view shows; undefined where the export holds none. */
 type ShownCell = number | string | undefined;
 
+type BestRoleScore = null | { role: string; score: number } | undefined;
+
 export interface Player {
   [key: string]: any;
   age?: ShownCell;
   attrDetails?: Record<string, any>[];
+  attrScore?: number | undefined;
   bestRole?: {
-    attrRole?: string;
-    role?: string;
-    statRole?: string;
-    totalRole?: string;
+    attrRole?: string | undefined;
+    role?: string | undefined;
+    statRole?: string | undefined;
+    totalRole?: string | undefined;
   };
-  bestRoleAttr?: null | {
-    role: string;
-    score: number;
-  };
-  bestRoleStat?: null | {
-    role: string;
-    score: number;
-  };
-  bestRoleTotal?: null | {
-    role: string;
-    score: number;
-  };
+  bestRoleAttr?: BestRoleScore;
+  bestRoleStat?: BestRoleScore;
+  bestRoleTotal?: BestRoleScore;
   club?: string;
   dataCategory?: string;
   filters?: {
@@ -82,9 +76,9 @@ export interface Player {
   shouldItalicizeAttrScore?: boolean;
   shouldItalicizeStatScore?: boolean;
   statDetails?: Record<string, any>[];
-  statScore?: number;
+  statScore?: number | undefined;
   suggestion?: string;
-  totalScore?: number;
+  totalScore?: number | undefined;
   uid: string;
   value?: ShownCell;
   valueRating?: null | string;

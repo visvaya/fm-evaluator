@@ -206,6 +206,87 @@ describe('calculateScoresForAllRolesData', () => {
     });
 
     // Four of the five goalkeeper key stats are missing, so there is no stat score.
-    expect(scores.get('gk')).toMatchObject([{ hasStat: false, statScore: 0 }]);
+    expect(scores.get('gk')).toMatchObject([{ hasStat: false, statScore: undefined }]);
+  });
+
+  it('leaves the attribute score a gap for a statistics-only player', () => {
+    const scores = calculateScoresForAllRolesData({
+      cleanValue,
+      engine: 'Default',
+      mergedData: [
+        {
+          UID: 'stats-only',
+          Position: 'GK',
+          Mins: 900,
+          'Sv %': 70,
+          'Save Efficiency': 40,
+          'Pas %': 70,
+          'Poss Lost/90': 8,
+          'xGP/90': 0.2
+        }
+      ],
+      statDistributionCache: new Map(),
+      threshold: null
+    });
+
+    const entry = scores.get('stats-only')?.[0];
+    expect(entry).toMatchObject({
+      hasAttr: false,
+      hasStat: true,
+      attrScore: undefined
+    });
+    expect(entry?.statScore).toEqual(expect.any(Number));
+    expect(entry?.totalScore).toBe(entry?.statScore);
+  });
+
+  it('leaves the statistic score a gap for an attributes-only player', () => {
+    const scores = calculateScoresForAllRolesData({
+      cleanValue,
+      engine: 'Default',
+      mergedData: [
+        {
+          UID: 'attrs-only',
+          Position: 'GK',
+          Mins: 900,
+          Aer: 10,
+          Agi: 10,
+          Com: 10,
+          Dec: 10,
+          Han: 10,
+          Ref: 10,
+          Thr: 10,
+          TRO: 1
+        }
+      ],
+      statDistributionCache: new Map(),
+      threshold: null
+    });
+
+    const entry = scores.get('attrs-only')?.[0];
+    expect(entry).toMatchObject({
+      hasAttr: true,
+      hasStat: false,
+      statScore: undefined
+    });
+    expect(entry?.attrScore).toEqual(expect.any(Number));
+    expect(entry?.totalScore).toBe(entry?.attrScore);
+  });
+
+  it('keeps a real zero attribute score as zero, not a gap', () => {
+    const scores = calculateScoresForAllRolesData({
+      cleanValue,
+      engine: 'Default',
+      mergedData: [{ UID: 'zero', Position: 'GK', Mins: 900, TRO: 15 }],
+      statDistributionCache: new Map(),
+      threshold: null
+    });
+
+    expect(scores.get('zero')?.[0]).toMatchObject({
+      attrScore: 0,
+      hasAttr: true,
+      hasStat: false,
+      statScore: undefined,
+      totalScore: 0
+    });
   });
 });

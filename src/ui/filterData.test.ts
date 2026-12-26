@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultSettings } from '@/config/settingsModel';
+import { buildCalculatedScoreEntry } from '@/data/scorePostProcessing';
 import { store } from '@/store/tableStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useTableStore } from '@/store/useTableStore';
@@ -43,6 +44,63 @@ const spanishRangePlayer = (name: string, low: number, high: number) => ({
   name,
   value: `${low / 1000}m € - ${high / 1000}m €`
 });
+
+function scoredRow(
+  name: string,
+  {
+    attrScore = 0,
+    attrWeight = 1,
+    statScore = 0,
+    statWeight = 1
+  }: { attrScore?: number; attrWeight?: number; statScore?: number; statWeight?: number } = {}
+) {
+  return buildCalculatedScoreEntry({
+    attrDetails: [],
+    attrScore,
+    cleanValue: (value) => (typeof value === 'number' ? value : null),
+    club: '-',
+    coeffKeys: ['Acc'],
+    filters: {},
+    isLow: false,
+    league: '-',
+    missingAttrCount: attrWeight > 0 ? 0 : 1,
+    missingStatCount: statWeight > 0 ? 0 : 1,
+    name,
+    player: { Mins: 900, Name: name, UID: name },
+    playerPosition: '-',
+    rangeAttrCount: 0,
+    rangeStatCount: 0,
+    statDetails: [{}],
+    statScore,
+    totalAttrWeight: attrWeight,
+    totalStatWeight: statWeight
+  });
+}
+
+function gapRow(name: string, column: 'attrScore' | 'statScore') {
+  return scoredRow(
+    name,
+    column === 'attrScore' ? { attrScore: 0, attrWeight: 0 } : { statScore: 0, statWeight: 0 }
+  );
+}
+
+function scoredRows(column: 'attrScore' | 'statScore', order: 'asc' | 'desc') {
+  const withDefault = (name: string, opts: Parameters<typeof scoredRow>[1]) => {
+    const row = scoredRow(name, opts);
+    return column === 'attrScore' ? row : { ...row, attrScore: 10 };
+  };
+  const zero = withDefault('zero', column === 'attrScore' ? { attrScore: 0 } : { statScore: 0 });
+  const gap = gapRow('gap', column);
+  const some = withDefault('some', column === 'attrScore' ? { attrScore: 5 } : { statScore: 5 });
+  return order === 'asc' ? [zero, gap, some] : [gap, zero, some];
+}
+
+function totalRows(order: 'asc' | 'desc') {
+  const gap = { name: 'gap', totalScore: undefined };
+  const zero = { name: 'zero', totalScore: 0 };
+  const some = { name: 'some', totalScore: 5 };
+  return order === 'asc' ? [zero, gap, some] : [gap, zero, some];
+}
 
 describe('filterData', () => {
   beforeEach(() => {
@@ -227,5 +285,50 @@ describe('filterData', () => {
     store.activeFilters = { name: 'store' };
 
     expect(getFilteredData().map((player) => player.name)).toEqual(['store row']);
+  });
+
+  it.each(['attrScore', 'statScore'] as const)(
+    'excludes a missing %s from a range filter and keeps a real zero',
+    (column) => {
+      installProcessor({
+        calculatedScores: [
+          gapRow('gap', column),
+          scoredRow('zero', column === 'attrScore' ? { attrScore: 0 } : { statScore: 0 }),
+          scoredRow('some', column === 'attrScore' ? { attrScore: 5 } : { statScore: 5 })
+        ]
+      });
+      store.activeFilters = { [column]: { min: 0 } };
+
+      expect(getFilteredData().map((player: { name: string }) => player.name)).toEqual([
+        'zero',
+        'some'
+      ]);
+    }
+  );
+
+  it('sorts missing attribute and statistic scores like a missing total score', () => {
+    installProcessor();
+
+    store.currentSort = { col: 'totalScore', dir: 'asc' };
+    expect(getSortedData(totalRows('asc')).map((player: { name: string }) => player.name)).toEqual([
+      'gap',
+      'zero',
+      'some'
+    ]);
+    store.currentSort = { col: 'totalScore', dir: 'desc' };
+    expect(getSortedData(totalRows('desc')).map((player: { name: string }) => player.name)).toEqual(
+      ['some', 'zero', 'gap']
+    );
+
+    for (const column of ['attrScore', 'statScore'] as const) {
+      store.currentSort = { col: column, dir: 'asc' };
+      expect(
+        getSortedData(scoredRows(column, 'asc')).map((player: { name: string }) => player.name)
+      ).toEqual(['gap', 'zero', 'some']);
+      store.currentSort = { col: column, dir: 'desc' };
+      expect(
+        getSortedData(scoredRows(column, 'desc')).map((player: { name: string }) => player.name)
+      ).toEqual(['some', 'zero', 'gap']);
+    }
   });
 });
