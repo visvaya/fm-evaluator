@@ -158,6 +158,13 @@ function openReactDetails(uid: string): void {
   useTableStore.getState().setSelectedPlayerId(uid);
 }
 
+// The picker and the drops React does not see are bound before the bootstrap ends.
+async function importWhenReady(files: FileList | File[]): Promise<void> {
+  const selected = [...files];
+  await initializeLegacyRuntimeBridge();
+  await handleFiles(selected);
+}
+
 function registerGlobals(): void {
   if (globalsRegistered) {
     return;
@@ -214,7 +221,7 @@ function registerGlobals(): void {
     handleDragOver,
     handleDragStart,
     handleDrop,
-    handleFiles,
+    handleFiles: importWhenReady,
     handleHeaderDragEnter,
     handleHeaderDragLeave,
     handleHeaderDragOver,
@@ -299,8 +306,9 @@ async function waitForCompatBinding(bind: () => boolean, maxAttempts = 20): Prom
 async function initializeBridge(): Promise<void> {
   registerGlobals();
   bindCompatMirrors();
-  await i18n.init();
+  // Bound before anything is awaited: a file picked before the listener exists is lost.
   await waitForCompatBinding(bindLegacyUpload);
+  await i18n.init();
 
   if (fileStack) {
     (window as any).renderFileStack = fileStack.render.bind(fileStack);

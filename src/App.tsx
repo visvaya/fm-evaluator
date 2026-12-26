@@ -56,7 +56,7 @@ const App: React.FC = () => {
     event.preventDefault();
 
     // Dragged text, column headers and file cards arrive with an empty file list.
-    if (!bootstrap.ready || event.dataTransfer.files.length === 0) {
+    if (event.dataTransfer.files.length === 0) {
       return;
     }
 
@@ -64,7 +64,7 @@ const App: React.FC = () => {
   };
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!bootstrap.ready || !event.target.files) {
+    if (!event.target.files) {
       return;
     }
 

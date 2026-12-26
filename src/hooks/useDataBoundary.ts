@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { handleFiles } from '../data/handleFiles';
 import { runAnalysis as runImportedAnalysis } from '../lib/analysisService';
 import { t as i18nT, getCurrentLanguage } from '../lib/i18nBridge';
+import { initializeLegacyBootstrap } from '../lib/legacyBootstrap';
 import { useTableStore } from '../store/useTableStore';
 
 const UI_MESSAGE_FALLBACKS = {
@@ -92,22 +93,22 @@ export const useDataBoundary = () => {
 
   const processFiles = useCallback(
     async (files: File[] | FileList) => {
-      if (!bootstrap.ready) {
-        return;
-      }
-
+      // Copied first: a drop event and a file input both empty their list while the import waits.
+      const selected = [...files];
       setImportStatus({
         canRetry: false,
         details: [],
         kind: 'processing',
         message: t('processing_files', {
-          count: files.length,
-          plural: files.length === 1 ? '' : processingPlural
+          count: selected.length,
+          plural: selected.length === 1 ? '' : processingPlural
         })
       });
 
       try {
-        await handleFiles(files);
+        // A file can arrive before the schemas, settings and mappings it is read with are there.
+        await initializeLegacyBootstrap();
+        await handleFiles(selected);
       } catch (error) {
         console.error('[DataBoundary] handleFiles failed:', error);
         setImportStatus({
@@ -118,7 +119,7 @@ export const useDataBoundary = () => {
         });
       }
     },
-    [bootstrap.ready, processingPlural, setImportStatus]
+    [processingPlural, setImportStatus]
   );
 
   return {
