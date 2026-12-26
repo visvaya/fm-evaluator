@@ -178,6 +178,16 @@ describe('several statistics', () => {
     expect(prevented?.score).not.toBeCloseTo(passing?.score ?? 0);
   });
 
+  it.each([
+    [{}, false],
+    [{ Svh: 0, Svp: 0, Svt: 0 }, true],
+    [{ Svh: 0, Svp: 2, Svt: 0 }, false]
+  ])('leaves prevented goals out only where the saves %o show no shot', (saves, skipped) => {
+    const result = scoreStats(['xGP/90'], { Position: 'GK', 'xGP/90': 0.4, ...saves }, [], 'GK');
+
+    expect(result.sD[0]?.skipped ?? false).toBe(skipped);
+  });
+
   it('leaves a missing statistic out', () => {
     // Weights 5/3, 4/3 (missing) and 1, scores 12.5 and 12.5.
     const result = scoreStats(['xA/90', 'Drb/90', 'Int/90'], { ...player, 'Drb/90': '-' }, pool);

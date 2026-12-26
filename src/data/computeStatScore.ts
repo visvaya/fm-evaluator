@@ -138,7 +138,10 @@ export function isSkippedStat(
   if (!isSkippable) return false;
   if (isEmpty(rawV, cleanValue)) return true;
   if (k === 'xGP/90') {
-    return ['Svh', 'Svt', 'Svp'].every((source) => numOf(player[source], cleanValue) === 0);
+    // An export without the save columns cannot tell that no shot came.
+    return ['Svh', 'Svt', 'Svp'].every(
+      (source) => source in player && numOf(player[source], cleanValue) === 0
+    );
   }
   const { Gls, xG } = player;
   return (

@@ -26,7 +26,7 @@ Examples: 4 shots in 1234 minutes, all from outside the box at 0.29 per 90, give
 No language configuration reads a percentage column: an import brings counts and rates per 90, and the shares come from them. Where a row already has a share:
 
 - `Pas %` and `Tck %` are rebuilt from the attempted and completed counts. Without the completed count the share of the row stays.
-- `Sv %` and `xSv %` are rebuilt from the three kinds of saves and the goals conceded; `xSv %` also needs `xGP`. Without one of these columns the share of the row stays, and without all three save columns nothing is derived from saves.
+- `Sv %` and `xSv %` are rebuilt from the three kinds of saves and the goals conceded; `xSv %` also needs `xGP`. Without one of these columns the share of the row stays, and without all three save columns nothing is derived from saves. `xGP/90` is a gap only where these columns show that no shot was saved.
 - `Gls In Box %`, `Shts In %` and `In Box Conv %` are rebuilt from the totals and the values from outside the box, when the row lacks any of the three.
 - Every other share is kept, for example `Hdr %`, `ShT %`, `Conv %` and `Tck W %`.
 
