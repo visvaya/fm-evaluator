@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadLeagueMappings } from '@/computing/ldcMappings';
 import { ldcMappingState, ldcSettings } from '@/config/ldcConfig';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import { LdcModalCompat } from './LdcModalCompat';
 import { useLdcStore } from './useLdcStore';
@@ -67,6 +68,8 @@ const renderInSession = async (root: Root) => {
 };
 
 describe('LdcModalCompat', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   let container: HTMLDivElement;
   let root: Root;
 
@@ -413,7 +416,7 @@ describe('LdcModalCompat', () => {
     });
 
     expect(container.textContent).toContain('Wykryto 1 problem LDC');
-    expect(container.textContent).toContain('ldc_group_consistency');
+    expect(container.textContent).toContain('Konflikty spójności');
     expect(container.querySelector('#ldc-align-stars-to-rank')).not.toBeNull();
     expect(container.querySelector('#ldc-align-rank-to-stars')).not.toBeNull();
     expect(container.querySelector('#ldc-repair-tiering')).not.toBeNull();

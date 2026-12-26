@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { normalizeLeagueNameForGrouping } from '@/computing/ldcNameNormalization';
 import { improvedLeagueMatching } from '@/computing/ldcUtils';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import {
   buildMissingLeagueCandidates,
@@ -49,6 +51,8 @@ const deps = {
 };
 
 describe('missingLeaguesModel', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   it('detects missing leagues without mapped and free-agent entries', () => {
     const result = buildMissingLeagueCandidates(
       [

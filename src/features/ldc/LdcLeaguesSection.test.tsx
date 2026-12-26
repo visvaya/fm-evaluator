@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ldcSettings } from '@/config/ldcConfig';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import { LdcLeaguesSection } from './LdcLeaguesSection';
 import { useLdcStore } from './useLdcStore';
@@ -53,6 +54,8 @@ const threeLeagues = (selected: string[] = []) => {
 const leagueNames = () => ldcSettings.leagues.map((league) => league.name);
 
 describe('LdcLeaguesSection', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   let container: HTMLDivElement;
   let root: Root;
 

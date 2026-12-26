@@ -46,7 +46,7 @@ export function LdcLeaguesToolbar({
         onClick={onToggleExpanded}
         className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted transition hover:text-text-primary"
       >
-        <span>Lista lig</span>
+        <span>{t('ldc_league_list')}</span>
         <span className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>
           <ChevronDown className="h-3.5 w-3.5" />
         </span>
@@ -60,7 +60,7 @@ export function LdcLeaguesToolbar({
             onChange={(event) => {
               onSearchTermChange(event.target.value);
             }}
-            placeholder="Szukaj ligi..."
+            placeholder={t('ldc_search_leagues')}
             className="w-40 bg-transparent px-1.5 py-0.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
           />
         </div>
@@ -70,11 +70,11 @@ export function LdcLeaguesToolbar({
           onClick={onAddLeague}
           className="rounded-lg border border-border/50 bg-background/80 px-3 py-2 text-xs font-semibold text-text-primary transition hover:bg-surface"
         >
-          + Dodaj ligę
+          {t('ldc_add_league')}
         </button>
         <div className="flex items-center gap-1 rounded-lg border border-border/50 bg-background/80 px-2 py-1">
           <label className="text-xs text-text-muted" htmlFor="ldc-league-filter">
-            Filtruj:
+            {t('ldc_filter_label')}
           </label>
           <select
             id="ldc-league-filter"
@@ -85,11 +85,11 @@ export function LdcLeaguesToolbar({
             }}
             className="bg-transparent py-0.5 pr-1 text-xs text-text-primary focus:outline-none"
           >
-            <option value="all">Wszystkie</option>
-            <option value="with-mappings">Z mapowaniami</option>
-            <option value="without-mappings">Bez mapowań</option>
-            <option value="without-stars">Bez gwiazdek</option>
-            <option value="with-problems">Z problemami</option>
+            <option value="all">{t('ldc_filter_all')}</option>
+            <option value="with-mappings">{t('ldc_filter_with_mappings')}</option>
+            <option value="without-mappings">{t('ldc_filter_without_mappings')}</option>
+            <option value="without-stars">{t('ldc_filter_without_stars')}</option>
+            <option value="with-problems">{t('ldc_filter_with_problems')}</option>
           </select>
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-border/50 bg-background/80 px-2 py-1">

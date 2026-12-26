@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ui/ldcModalHelpers', () => ({
   showAlertModal: vi.fn(),
@@ -16,6 +16,7 @@ vi.mock('@/ui/ldcMissing', () => ({
 
 import { ldcSettings } from '@/config/ldcConfig';
 import { useLdcMissingStore } from '@/features/ldc/useLdcMissingStore';
+import { loadCatalogs } from '@/test/loadCatalogs';
 import { addLeagues, checkMissingLeagues, detectMissingLeagues } from '@/ui/ldcMissing';
 
 import { LdcMissingPanel, LdcMissingPanelTrigger } from './LdcMissingPanel';
@@ -78,6 +79,8 @@ const sampleState = {
 };
 
 describe('LdcMissingPanel', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   let container: HTMLDivElement;
   let root: Root;
   let scrollIntoView: ReturnType<typeof vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>>;

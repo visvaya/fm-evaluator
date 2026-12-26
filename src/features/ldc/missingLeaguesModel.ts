@@ -1,9 +1,10 @@
-/* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, sonarjs/no-nested-conditional, unicorn/no-array-sort */
+/* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, unicorn/no-array-sort */
 
 import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { COUNTRY_CODE_MAP } from '@/config/constants';
-import { pluralPl } from '@/utils/pluralPl';
+import { t } from '@/i18n';
+import { translateCount } from '@/utils/translateCount';
 
 import type { LeagueMappings } from '@/config/ldcConfig';
 
@@ -443,6 +444,11 @@ export function groupMissingLeagueCandidates(
   return result.sort((a, b) => sortDisplayNames(a.country, b.country));
 }
 
+/** The first three names, with dots when there are more. */
+function listNames(names: readonly string[]) {
+  return `${names.slice(0, 3).join(', ')}${names.length > 3 ? '...' : ''}`;
+}
+
 export function buildMissingLeagueRecheckSummary(
   previousMissing: MissingLeagueCandidate[],
   nextMissing: MissingLeagueCandidate[]
@@ -454,46 +460,50 @@ export function buildMissingLeagueRecheckSummary(
 
   if (previousMissing.length === nextMissing.length && added.length === 0 && removed.length === 0) {
     return {
-      message: `Brak zmian - nadal ${nextMissing.length} ${pluralPl(nextMissing.length, 'brakująca liga', 'brakujące ligi', 'brakujących lig')}`,
+      message: translateCount(t, 'ldc_recheck_unchanged', nextMissing.length),
       tone: 'neutral'
     };
   }
 
   if (nextMissing.length === 0) {
     return {
-      message: `Wszystkie ligi zostały dodane! (było: ${previousMissing.length}, teraz: 0)`,
+      message: t('ldc_recheck_all_added', 'ui', { before: previousMissing.length }),
       tone: 'positive'
     };
   }
 
   if (nextMissing.length < previousMissing.length) {
     const removedText =
-      removed.length > 0
-        ? ` (usunięto: ${removed.slice(0, 3).join(', ')}${removed.length > 3 ? '...' : ''})`
-        : '';
+      removed.length > 0 ? t('ldc_recheck_removed', 'ui', { names: listNames(removed) }) : '';
     return {
-      message: `Zmniejszono liczbę brakujących lig z ${previousMissing.length} do ${nextMissing.length}${removedText}`,
+      message: t('ldc_recheck_fewer', 'ui', {
+        after: nextMissing.length,
+        before: previousMissing.length,
+        details: removedText
+      }),
       tone: 'positive'
     };
   }
 
   if (nextMissing.length > previousMissing.length) {
     const addedText =
-      added.length > 0
-        ? ` (dodano: ${added.slice(0, 3).join(', ')}${added.length > 3 ? '...' : ''})`
-        : '';
+      added.length > 0 ? t('ldc_recheck_added', 'ui', { names: listNames(added) }) : '';
     return {
-      message: `Zwiększono liczbę brakujących lig z ${previousMissing.length} do ${nextMissing.length}${addedText}`,
+      message: t('ldc_recheck_more', 'ui', {
+        after: nextMissing.length,
+        before: previousMissing.length,
+        details: addedText
+      }),
       tone: 'warning'
     };
   }
 
   const changedText =
     added.length > 0 || removed.length > 0
-      ? ` - dodano: ${added.length}, usunięto: ${removed.length}`
+      ? t('ldc_recheck_counts', 'ui', { added: added.length, removed: removed.length })
       : '';
   return {
-    message: `Zmieniono listę brakujących lig (Lig: ${nextMissing.length})${changedText}`,
+    message: t('ldc_recheck_changed', 'ui', { count: nextMissing.length, details: changedText }),
     tone: 'neutral'
   };
 }

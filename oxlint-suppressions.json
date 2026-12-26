@@ -1816,14 +1816,6 @@
       "count": 1
     }
   },
-  "src/features/ldc/LdcLeaguesBulkActions.tsx": {
-    "i18next/no-literal-string": {
-      "count": 5
-    },
-    "language/no-polish-text": {
-      "count": 5
-    }
-  },
   "src/features/ldc/LdcLeaguesSection.tsx": {
     "fp/no-delete": {
       "count": 3
@@ -1831,52 +1823,24 @@
     "fp/no-let": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 14
-    },
     "react/incompatible-library": {
       "count": 1
     }
   },
   "src/features/ldc/LdcLeaguesTable.tsx": {
     "i18next/no-literal-string": {
-      "count": 24
+      "count": 11
     },
     "jsx-a11y/control-has-associated-label": {
       "count": 7
-    },
-    "language/no-polish-text": {
-      "count": 10
     },
     "max-params": {
       "count": 1
     }
   },
-  "src/features/ldc/LdcLeaguesToolbar.tsx": {
-    "i18next/no-literal-string": {
-      "count": 9
-    },
-    "language/no-polish-text": {
-      "count": 2
-    }
-  },
-  "src/features/ldc/LdcMappingFilters.tsx": {
-    "i18next/no-literal-string": {
-      "count": 6
-    },
-    "language/no-polish-text": {
-      "count": 4
-    }
-  },
   "src/features/ldc/LdcMappingTargetPicker.tsx": {
-    "i18next/no-literal-string": {
-      "count": 7
-    },
     "jsx-a11y/control-has-associated-label": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 7
     },
     "react/no-deriving-state-in-effects": {
       "count": 1
@@ -1886,9 +1850,6 @@
     }
   },
   "src/features/ldc/LdcMappingsPanel.tsx": {
-    "i18next/no-literal-string": {
-      "count": 17
-    },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
     },
@@ -1898,9 +1859,6 @@
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 15
-    },
     "max-nested-callbacks": {
       "count": 1
     },
@@ -1909,31 +1867,13 @@
     }
   },
   "src/features/ldc/LdcMissingDialogs.tsx": {
-    "i18next/no-literal-string": {
-      "count": 24
-    },
-    "jsx-a11y/label-has-associated-control": {
-      "count": 4
-    },
     "jsx-a11y/no-autofocus": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 8
     }
   },
   "src/features/ldc/LdcMissingPanel.tsx": {
     "complexity": {
       "count": 1
-    },
-    "i18next/no-literal-string": {
-      "count": 35
-    },
-    "jsx-a11y/label-has-associated-control": {
-      "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 31
     },
     "react/set-state-in-effect": {
       "count": 1
@@ -1951,14 +1891,8 @@
     "fp/no-mutation": {
       "count": 6
     },
-    "i18next/no-literal-string": {
-      "count": 40
-    },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
-    },
-    "jsx-a11y/label-has-associated-control": {
-      "count": 3
     },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
@@ -1966,20 +1900,11 @@
     "jsx-a11y/prefer-tag-over-role": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 26
-    },
     "react/exhaustive-effect-dependencies": {
       "count": 1
     }
   },
   "src/features/ldc/LdcProblemsPanel.tsx": {
-    "i18next/no-literal-string": {
-      "count": 8
-    },
-    "language/no-polish-text": {
-      "count": 10
-    },
     "react/set-state-in-effect": {
       "count": 1
     }
@@ -2006,9 +1931,6 @@
   "src/features/ldc/missingLeaguesModel.ts": {
     "complexity": {
       "count": 1
-    },
-    "language/no-polish-text": {
-      "count": 9
     },
     "max-depth": {
       "count": 2
