@@ -2,11 +2,14 @@
 import { describe, expect, it } from 'vitest';
 
 import english from '../../public/config/languages/en.json';
+import spanish from '../../public/config/languages/es.json';
 import { parseFeet } from '../data/parseFeet';
+import { resolveAmbiguous } from '../mapping/contextResolver';
 import { smartHeaderMapper } from '../mapping/smartHeaderMapper';
 import { schemaRegistry } from '../schema/schemaRegistry';
 
 import { formatInspector } from './formatInspector';
+import { createNormalizationConfig } from './normalizationConfig';
 import { parseAttribute } from './parsers/attributeParser';
 import { parseCurrency, parseCurrencyRange } from './parsers/currencyParser';
 import { parseDate } from './parsers/dateParser';
@@ -32,13 +35,31 @@ describe('headers', () => {
     expect(mapped(['n.a.m.e']).columnMap).toEqual({ 0: 'basic_name' });
   });
 
+  // The score of the other column shows when the winner is already taken.
   it.each([
-    { headers: ['Name', 'Nat', 'Age', 'Position'], schemaId: 'basic_nationality' },
-    { headers: ['Acc', 'Agi', 'Nat', 'Pac', 'Pas'], schemaId: 'attribute_natural_fitness' }
-  ])('reads Nat of $headers as $schemaId', ({ headers, schemaId }) => {
-    const { ambiguousHeaders, columnMap } = mapped(headers);
-    expect(columnMap[headers.indexOf('Nat')]).toBe(schemaId);
-    expect(ambiguousHeaders).toEqual([]);
+    {
+      headers: ['Name', 'Nat', 'Age', 'Position'],
+      rival: { schemaId: 'attribute_natural_fitness', score: 1 },
+      winner: { schemaId: 'basic_nationality', score: 7 }
+    },
+    {
+      headers: ['Acc', 'Agi', 'Nat', 'Pac', 'Pas'],
+      rival: { schemaId: 'basic_nationality', score: 1 },
+      winner: { schemaId: 'attribute_natural_fitness', score: 8 }
+    }
+  ])('scores both readings of Nat in $headers', ({ headers, rival, winner }) => {
+    const resolve = (columnMap: Record<string, string>) =>
+      resolveAmbiguous({
+        allHeaders: headers,
+        columnMap,
+        config: english,
+        header: 'Nat',
+        index: headers.indexOf('Nat'),
+        schemaRegistry
+      });
+    expect(resolve({})).toMatchObject(winner);
+    expect(resolve({ 99: winner.schemaId })).toMatchObject(rival);
+    expect(mapped(headers).columnMap[headers.indexOf('Nat')]).toBe(winner.schemaId);
   });
 });
 
@@ -59,6 +80,15 @@ describe('dates', () => {
     expect(parseDate('01/02/2000', detected('date', file))).toBe(read);
   });
 
+  it('reads the month first where the file cannot tell and the second part is above 12', () => {
+    const file = detected('date', ['25/03/2001', '03/25/2001']);
+    expect(parseDate('03/25/2001', file)).toBe('2001-03-25');
+  });
+
+  it('takes no order from two digit years', () => {
+    expect(parseDate('12/25/99', detected('date', ['12/25/99']))).toBeNull();
+  });
+
   it.each([
     ['25.1.2006 (18 l.)', '2006-01-25'],
     ['31/02/2000', null],
@@ -73,8 +103,22 @@ describe('units', () => {
     expect(parseCurrency('€1.5M', ENGLISH)).toBe(1_500_000);
     expect(parseCurrency('1,6 tys. zł', CONTINENTAL)).toBe(1600);
     expect(parseCurrency('2万')).toBe(20_000);
-    expect(parseCurrency('900m €', {}, { multipliers: { m: 1000 } })).toBe(900_000);
+    expect(parseCurrency('900m €', {}, spanish)).toBe(900_000);
     expect(parseCurrency('5 MXN')).toBe(5);
+  });
+});
+
+describe('unit words', () => {
+  it.each([
+    ['5K', 5000],
+    ['5 tys.', 5000],
+    ['5M', 5_000_000],
+    ['5 mln', 5_000_000],
+    ['5bn', 5_000_000_000],
+    ['5 mld', 5_000_000_000],
+    ['5万', 50_000]
+  ])('reads %s as %d', (cell, amount) => {
+    expect(parseCurrency(cell)).toBe(amount);
   });
 });
 
@@ -85,6 +129,10 @@ describe('wage periods', () => {
     expect(parseWage('€520 p/w', ENGLISH, yearly)).toBe(27_040);
     expect(parseWage('€2,600 p/m', ENGLISH, yearly)).toBe(31_200);
     expect(parseWage('€1,300 p/m', ENGLISH, { targetWageFrequency: 'weekly' })).toBeCloseTo(300, 9);
+  });
+
+  it('converts to years where the settings name no period', () => {
+    expect(createNormalizationConfig().targetWageFrequency).toBe('yearly');
   });
 
   it('counts a wage without a period as a yearly one', () => {
@@ -106,6 +154,23 @@ describe('ranges', () => {
     const yearly = { targetWageFrequency: 'yearly' } as const;
     expect(parseWage('1K € - 2K € p/w', {}, yearly)).toBe(78_000);
     expect(parseWageRange('1K € - 2K € p/w', {}, yearly)).toEqual({ high: 104_000, low: 52_000 });
+  });
+});
+
+describe('missing values', () => {
+  it.each(['', '-', 'N/A', 'Unknown', 'Nieznane', 'Nieznany', 'Nieznana'])(
+    'reads no money from "%s"',
+    (cell) => {
+      expect(parseCurrency(cell)).toBeNull();
+    }
+  );
+
+  it.each(['', '-', 'N/A'])('reads no other value from "%s"', (cell) => {
+    expect([parseAttribute(cell), parseDate(cell), parseStatistic(cell)]).toEqual([
+      null,
+      null,
+      null
+    ]);
   });
 });
 

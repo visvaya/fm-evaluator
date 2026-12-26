@@ -12,7 +12,7 @@ The rules below are the contract of `src/parsing/` and `src/mapping/`. Every exa
 
 A language config lists the headers of each column. A header of the file matches a column in this order:
 
-1. A header that several columns list, or that the file carries twice, is resolved from its context.
+1. A header that several columns list, that the file carries twice, or that has context rules is resolved from its context, also when only one column lists it.
 2. An exact match of a listed header.
 3. A match that ignores case, spaces and dots, if only one column has it.
 
@@ -24,9 +24,9 @@ Examples with the English config: `Name` and `n.a.m.e` are the name. `Nam` is un
 
 `Nat` is the nationality or the natural fitness. The config lists for each the headers that usually stand next to it, up to 5 columns on each side.
 
-A candidate scores 2 for each listed neighbour and 1 for each column of its category in the file. It scores 4 more if its excluded category is not among the neighbours; `Nat` itself belongs to both categories here, so these 4 are not given. The higher score wins.
+A candidate scores 2 for each listed neighbour and 1 for each column of its category in the file. The higher score wins.
 
-- `Name, Nat, Age, Position`: nationality scores 8 (two listed neighbours, four basic columns) and natural fitness 1. `Nat` is the nationality.
+- `Name, Nat, Age, Position`: nationality scores 7 (two listed neighbours, three basic columns) and natural fitness 1. `Nat` is the nationality.
 - `Acc, Agi, Nat, Pac, Pas`: natural fitness scores 8 (two listed neighbours, four physical columns) and nationality 1. `Nat` is the natural fitness.
 
 A lead of 2 with a score of 4 is a sure choice. A lead of 1 with a score of 2 is a medium one. Below that the user is asked.
@@ -46,11 +46,12 @@ Examples: amounts `€1.250` and `€12.500` group thousands with a dot, so deci
 A date is returned as `YYYY-MM-DD`. Text in brackets at its end, such as an age, is ignored. A day or month that does not exist gives no date.
 
 - A part above 12 tells the order. The file uses the order that more of its dates show.
-- If no date tells, or both orders are equally common, the day comes first.
+- If no date tells, or both orders are equally common, the day comes first, unless the second part is above 12.
+- Only dates with a four digit year tell the order. A file whose years all have two digits is read day first, so its `12/25/99` gives no date.
 - A four digit year in front is read as year, month, day.
 - A two digit year below 50 is in the 2000s, any other in the 1900s.
 
-Examples: a file with `01/02/2000` and `25/03/2001` reads `01/02/2000` as 1 February. A file with `03/25/2001` reads it as 2 January. `25.1.2006 (18 l.)` is 25 January 2006. `31/02/2000` is no date. `1/2/99` is 1 February 1999.
+Examples: a file with `01/02/2000` and `25/03/2001` reads `01/02/2000` as 1 February. A file with `03/25/2001` reads it as 2 January. `25.1.2006 (18 l.)` is 25 January 2006. `31/02/2000` is no date. In a file with `25/03/2001` and `03/25/2001`, the second is 25 March. `1/2/99` is 1 February 1999.
 
 ## 4. Units
 
