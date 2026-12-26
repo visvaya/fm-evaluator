@@ -86,6 +86,50 @@ describe('filterData', () => {
     expect(store.virtualState).toMatchObject({ end: 1, start: 0 });
   });
 
+  // Missing minutes and age are shown as a gap, but the ranking counts them as 0.
+  it.each([
+    { expected: ['missing', 'zero', 'some'], filters: {}, minMins: 0 },
+    { expected: ['some'], filters: {}, minMins: 90 },
+    { expected: ['missing', 'zero'], filters: { mins: { max: 100 } }, minMins: 0 },
+    { expected: ['some'], filters: { mins: { min: 1 } }, minMins: 0 },
+    { expected: ['missing', 'zero'], filters: { age: { max: 20 } }, minMins: 0 },
+    { expected: ['some'], filters: { age: { min: 1 } }, minMins: 0 }
+  ])('counts missing minutes and age as 0 for $filters and minimum $minMins', (scenario) => {
+    installProcessor({
+      calculatedScores: [
+        { age: undefined, mins: undefined, name: 'missing', passesFilters: true },
+        { age: 0, mins: 0, name: 'zero', passesFilters: true },
+        { age: 25, mins: 900, name: 'some', passesFilters: true }
+      ]
+    });
+    useSettingsStore.getState().applySettings({ minMins: scenario.minMins });
+    store.activeFilters = scenario.filters;
+
+    const names = getFilteredData().map((player: { name: string }) => player.name);
+    expect(names).toEqual(scenario.expected);
+  });
+
+  it.each(['age', 'mins'])('sorts a missing %s where a 0 sorts', (column) => {
+    const rows = [
+      { [column]: 0, name: 'zero' },
+      { [column]: undefined, name: 'missing' },
+      { [column]: 5, name: 'some' }
+    ];
+
+    store.currentSort = { col: column, dir: 'asc' };
+    expect(getSortedData(rows).map((player: { name: string }) => player.name)).toEqual([
+      'zero',
+      'missing',
+      'some'
+    ]);
+    store.currentSort = { col: column, dir: 'desc' };
+    expect(getSortedData(rows).map((player: { name: string }) => player.name)).toEqual([
+      'some',
+      'zero',
+      'missing'
+    ]);
+  });
+
   it('matches money ranges using parsed range bounds', () => {
     installProcessor({
       calculatedScores: [

@@ -3,7 +3,7 @@
  * Tests for LanguageConfigLoader
  *
  * LanguageConfigLoader fetches language configuration JSON files,
- * implements caching, deduplication of in-flight requests, and preloading.
+ * implements caching and deduplication of in-flight requests.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,6 +62,12 @@ describe('LanguageConfigLoader', () => {
       expect(result).toEqual(config);
       // fetch should only be called once (second call uses cache)
       expect(fetch).toHaveBeenCalledTimes(1);
+
+      // The cache is per language: another one is fetched and does not replace the first.
+      mockFetchSuccess(mockConfig('en'));
+      expect(await loader.loadLanguageConfig('en')).toEqual(mockConfig('en'));
+      expect(await loader.loadLanguageConfig('pl')).toEqual(config);
+      expect(fetch).toHaveBeenCalledTimes(2);
     });
 
     it('should deduplicate concurrent requests for the same language', async () => {
@@ -76,6 +82,24 @@ describe('LanguageConfigLoader', () => {
       expect(r1).toEqual(config);
       expect(r2).toEqual(config);
       expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('should give each of two languages loaded at once its own config', async () => {
+      const answer = (url: string) =>
+        Promise.resolve({
+          json: () => Promise.resolve(mockConfig(url.includes('/en.json') ? 'en' : 'pl')),
+          ok: true
+        });
+      vi.stubGlobal('fetch', vi.fn(answer));
+
+      const [en, pl] = await Promise.all([
+        loader.loadLanguageConfig('en'),
+        loader.loadLanguageConfig('pl')
+      ]);
+
+      expect(en).toEqual(mockConfig('en'));
+      expect(pl).toEqual(mockConfig('pl'));
+      expect(fetch).toHaveBeenCalledTimes(2);
     });
 
     it('should throw on HTTP error', async () => {
@@ -133,74 +157,6 @@ describe('LanguageConfigLoader', () => {
       await expect(loader.loadLanguageConfig('cors')).rejects.toThrow(
         'Cannot load language config for cors'
       );
-    });
-  });
-
-  describe('getCachedConfig', () => {
-    it('should return null when not cached', () => {
-      expect(loader.getCachedConfig('en')).toBeNull();
-    });
-
-    it('should return cached config after load', async () => {
-      const config = mockConfig('en');
-      mockFetchSuccess(config);
-
-      await loader.loadLanguageConfig('en');
-      expect(loader.getCachedConfig('en')).toEqual(config);
-    });
-  });
-
-  describe('clearCache', () => {
-    it('should clear specific language from cache', async () => {
-      const config = mockConfig('en');
-      mockFetchSuccess(config);
-
-      await loader.loadLanguageConfig('en');
-      loader.clearCache('en');
-      expect(loader.getCachedConfig('en')).toBeNull();
-    });
-
-    it('should clear all languages when no argument', async () => {
-      mockFetchSuccess(mockConfig('en'));
-      await loader.loadLanguageConfig('en');
-
-      mockFetchSuccess(mockConfig('pl'));
-      await loader.loadLanguageConfig('pl');
-
-      loader.clearCache();
-      expect(loader.getCachedConfig('en')).toBeNull();
-      expect(loader.getCachedConfig('pl')).toBeNull();
-    });
-  });
-
-  describe('preloadConfigs', () => {
-    it('should load multiple languages in parallel', async () => {
-      const enConfig = mockConfig('en');
-      const plConfig = mockConfig('pl');
-
-      (fetch as any).mockImplementation(async (url: string) => {
-        if (url.includes('en.json')) return { json: async () => enConfig, ok: true };
-        if (url.includes('pl.json')) return { json: async () => plConfig, ok: true };
-        return { ok: false, status: 404, statusText: 'Not Found' };
-      });
-
-      const result = await loader.preloadConfigs(['en', 'pl']);
-      expect(result).toEqual({ en: enConfig, pl: plConfig });
-    });
-
-    it('should cache all preloaded configs', async () => {
-      const enConfig = mockConfig('en');
-      const plConfig = mockConfig('pl');
-
-      (fetch as any).mockImplementation(async (url: string) => {
-        if (url.includes('en.json')) return { json: async () => enConfig, ok: true };
-        if (url.includes('pl.json')) return { json: async () => plConfig, ok: true };
-        return { ok: false, status: 404, statusText: 'Not Found' };
-      });
-
-      await loader.preloadConfigs(['en', 'pl']);
-      expect(loader.getCachedConfig('en')).toEqual(enConfig);
-      expect(loader.getCachedConfig('pl')).toEqual(plConfig);
     });
   });
 });

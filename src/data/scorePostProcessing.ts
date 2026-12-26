@@ -84,7 +84,6 @@ interface BuildCalculatedScoreEntryArgs {
   filters: Record<string, number | PositionFilterLimit>;
   isLow: boolean;
   league: string;
-  mins: number;
   missingAttrCount: number;
   missingStatCount: number;
   name: string;
@@ -281,6 +280,23 @@ function resolveDisplayWage(player: PlayerRow) {
   return player.basic_wage_display || player.Wage || player['Płaca'] || player.basic_wage;
 }
 
+function textOrNumber(cell: unknown): number | string | undefined {
+  return typeof cell === 'number' || typeof cell === 'string' ? cell : undefined;
+}
+
+/** The cells a ranked and an imported player show under one name; an absent one stays missing. */
+export function resolvePlayerColumns(player: PlayerRow, cleanValue: (value: unknown) => unknown) {
+  const mins = cleanValue(player.Mins);
+  const foot = player.basic_preferred_foot || player['Preferred Foot'];
+  return {
+    age: textOrNumber(player.basic_age || player.Age || player.Wiek || undefined),
+    foot: typeof foot === 'string' ? foot : undefined,
+    mins: mins === null ? undefined : Number(mins),
+    value: textOrNumber(resolveDisplayValue(player)),
+    wage: textOrNumber(resolveDisplayWage(player))
+  };
+}
+
 export function buildCalculatedScoreEntry({
   attrDetails,
   attrScore,
@@ -290,7 +306,6 @@ export function buildCalculatedScoreEntry({
   filters,
   isLow,
   league,
-  mins,
   missingAttrCount,
   missingStatCount,
   name,
@@ -330,13 +345,12 @@ export function buildCalculatedScoreEntry({
 
   return {
     ...player,
-    age: player.basic_age || player.Age || player.Wiek || 0,
+    ...resolvePlayerColumns(player, cleanValue),
     attrDetails,
     attrScore,
     club,
     dataCategory,
     filters: filterResults,
-    foot: player.basic_preferred_foot || player['Preferred Foot'],
     hasAnyRange,
     hasManyMissing,
     hasMissingAttrs,
@@ -346,7 +360,6 @@ export function buildCalculatedScoreEntry({
     hasStat: totalStatWeight > 0,
     isLow,
     league,
-    mins,
     name,
     passesFilters,
     pos2: player['Sec. Position'],
@@ -364,8 +377,6 @@ export function buildCalculatedScoreEntry({
     statDetails,
     statScore,
     totalScore,
-    uid: String(player.UID || player.basic_uid || ''),
-    value: resolveDisplayValue(player),
-    wage: resolveDisplayWage(player)
+    uid: String(player.UID || player.basic_uid || '')
   };
 }

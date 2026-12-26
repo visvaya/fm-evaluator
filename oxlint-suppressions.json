@@ -871,22 +871,22 @@
   },
   "src/config/LanguageConfigLoader.test.ts": {
     "typescript/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "typescript/no-unsafe-call": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     },
     "typescript/require-await": {
-      "count": 10
+      "count": 4
     }
   },
   "src/config/columns.ts": {
@@ -1477,7 +1477,7 @@
   },
   "src/features/playerDetails/models.ts": {
     "typescript/no-unnecessary-type-conversion": {
-      "count": 7
+      "count": 5
     }
   },
   "src/features/playerDetails/positionSummary.test.ts": {
@@ -1921,10 +1921,10 @@
       "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/uiBridge.ts": {
@@ -2525,10 +2525,10 @@
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 8
     },
     "typescript/no-unsafe-return": {
-      "count": 8
+      "count": 6
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3
@@ -2539,13 +2539,13 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 13
+      "count": 11
     },
     "typescript/no-unsafe-argument": {
       "count": 4
     },
     "typescript/no-unsafe-assignment": {
-      "count": 12
+      "count": 10
     },
     "typescript/no-unsafe-call": {
       "count": 6
@@ -2554,7 +2554,7 @@
       "count": 24
     },
     "typescript/no-unsafe-return": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 3

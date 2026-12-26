@@ -96,4 +96,24 @@ describe('getPlayerDetailsModel', () => {
     expect(model.ratioCards[0].value).toBe('N/A');
     expect(model.attrRows[0].chartValue).toBeNull();
   });
+
+  it('keeps missing scores and minutes missing and a real zero a zero', () => {
+    const missing = getPlayerDetailsModel({ name: 'Imported Player', uid: 'p-002' });
+    const zero = getPlayerDetailsModel({
+      attrScore: 0,
+      mins: 0,
+      name: 'Zero Player',
+      statScore: 0,
+      totalScore: 0,
+      uid: 'p-003'
+    });
+
+    expect(missing).toMatchObject({
+      attrScore: null,
+      mins: '–',
+      statScore: null,
+      totalScore: null
+    });
+    expect(zero).toMatchObject({ attrScore: 0, mins: '0', statScore: 0, totalScore: 0 });
+  });
 });

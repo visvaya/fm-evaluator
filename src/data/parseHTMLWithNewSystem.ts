@@ -226,8 +226,10 @@ export async function parseHTMLWithNewSystemData(
 
     if (loadingOverlay) loadingOverlay.style.display = 'flex';
 
-    const { data: userMappings } = headerAnswerSchema.safeParse(answer);
-    if (userMappings === undefined) throw new Error(t('import_app_incomplete', 'ui'));
+    const { data: userMappings, error: unreadMappings } = headerAnswerSchema.safeParse(answer);
+    if (userMappings === undefined) {
+      throw new Error(t('import_app_incomplete', 'ui'), { cause: unreadMappings });
+    }
 
     if (userMappings === null) {
       console.log(
@@ -439,8 +441,10 @@ export async function parseHTMLWithNewSystemData(
 
       if (loadingOverlay) loadingOverlay.style.display = 'flex';
 
-      const { data: userChoices } = formatAnswerSchema.safeParse(answer);
-      if (userChoices === undefined) throw new Error(t('import_app_incomplete', 'ui'));
+      const { data: userChoices, error: unreadChoices } = formatAnswerSchema.safeParse(answer);
+      if (userChoices === undefined) {
+        throw new Error(t('import_app_incomplete', 'ui'), { cause: unreadChoices });
+      }
 
       if (userChoices?.cancelled) {
         if (userChoices.cancelAll) {

@@ -5,9 +5,9 @@ export function PlayerDetailsScoreCards({
   statScore,
   totalScore
 }: Readonly<{
-  attrScore: number;
-  statScore: number;
-  totalScore: number;
+  attrScore: null | number;
+  statScore: null | number;
+  totalScore: null | number;
 }>) {
   return (
     <div data-testid="player-details-score-cards" className="grid gap-4">

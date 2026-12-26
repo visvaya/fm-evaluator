@@ -3,6 +3,7 @@ import {
   type HeaderMappingDialog,
   type HeaderMappingRow
 } from '../data/importDialogs';
+import { t } from '../lib/i18nBridge';
 
 type ColumnMap = Record<number, string>;
 type UserMappings = Record<string, null | string>;
@@ -59,7 +60,11 @@ export async function requestUserMappings({
     currentColumnMap,
     fileName
   );
-  return headerAnswerSchema.parse(answer);
+  const { data: userMappings, error } = headerAnswerSchema.safeParse(answer);
+  if (userMappings === undefined) {
+    throw new Error(t('import_app_incomplete', 'ui'), { cause: error });
+  }
+  return userMappings;
 }
 
 export function buildUpdatedColumnMap(currentColumnMap: ColumnMap, userMappings: UserMappings) {

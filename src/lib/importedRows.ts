@@ -1,8 +1,12 @@
+import { createCleanValue } from '@/data/cleanValue';
+import { resolvePlayerColumns } from '@/data/scorePostProcessing';
 import { setPlayerRuntimeRows } from '@/lib/playerRuntimeCache';
 import { useTableStore } from '@/store/useTableStore';
 
 import type { PlayerRow } from '@/data/playerRow';
 import type { Player } from '@/ui/types';
+
+const cleanValue = createCleanValue(new Map());
 
 /** The first of the row's columns that has a value, as text. */
 function firstText(row: PlayerRow, keys: readonly string[], fallback = ''): string {
@@ -13,9 +17,11 @@ function firstText(row: PlayerRow, keys: readonly string[], fallback = ''): stri
 function normalizePlayer(row: PlayerRow): Player {
   return {
     ...row,
+    ...resolvePlayerColumns(row, cleanValue),
     club: firstText(row, ['club', 'basic_club', 'Club', 'Klub']),
     league: firstText(row, ['league', 'basic_league', 'Division', 'Liga', 'League']),
     name: firstText(row, ['name', 'basic_name', 'Name', 'Nazwisko', 'Nazwisko i imię'], 'Unknown'),
+    position: firstText(row, ['basic_position', 'Position', 'Pozycja']) || undefined,
     uid: firstText(row, ['uid', 'UID', 'basic_uid'])
   };
 }

@@ -70,21 +70,7 @@ export function createLanguageConfigLoader() {
     return started;
   };
 
-  return {
-    /** Forgets one language, or every language. */
-    clearCache(languageId: null | string = null): void {
-      if (languageId) cache.delete(languageId);
-      else cache.clear();
-    },
-    getCachedConfig: (languageId: string): LanguageConfig | null => cache.get(languageId) ?? null,
-    loadLanguageConfig,
-    async preloadConfigs(languageIds: readonly string[]): Promise<Record<string, LanguageConfig>> {
-      const entries = await Promise.all(
-        languageIds.map(async (id) => [id, await loadLanguageConfig(id)] as const)
-      );
-      return Object.fromEntries(entries);
-    }
-  };
+  return { loadLanguageConfig };
 }
 
 export type LanguageConfigLoader = ReturnType<typeof createLanguageConfigLoader>;

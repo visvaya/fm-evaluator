@@ -245,5 +245,30 @@ describe('PlayerDetails', () => {
     expect(container.textContent).toContain('Sanele Zwane');
     expect(container.textContent).toContain('Odiaxere');
     expect(container.textContent).toContain('player_details_needs_role');
+    expect(container.querySelector('[data-testid="player-details-score-cards"]')).toBeNull();
+  });
+
+  it('shows a gap, not a zero, for a score the player does not have', () => {
+    Object.assign(tableState, {
+      data: [{ ...player, attrScore: 0, statScore: undefined, totalScore: undefined }]
+    });
+
+    act(() => {
+      root.render(<PlayerDetails />);
+    });
+
+    const cards = [
+      ...(container.querySelector('[data-testid="player-details-score-cards"]')?.children ?? [])
+    ];
+    const [total, stat, attr] = cards;
+
+    for (const missing of [total, stat]) {
+      expect(missing?.querySelector('[aria-hidden="true"]')?.textContent).toBe('–');
+      expect(missing?.querySelector('.sr-only')?.textContent).toBe('no_data');
+      expect(missing?.textContent).not.toContain('0.0');
+      expect(missing?.querySelector<HTMLElement>('[style]')?.style.width).toBe('0%');
+    }
+    expect(attr?.textContent).toContain('0.0');
+    expect(attr?.textContent).toContain('/ 20.0');
   });
 });

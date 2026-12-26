@@ -26,9 +26,12 @@ export interface FilterValue {
   values?: (number | string)[];
 }
 
+/** A cell a view shows; undefined where the export holds none. */
+type ShownCell = number | string | undefined;
+
 export interface Player {
   [key: string]: any;
-  age?: number | string;
+  age?: ShownCell;
   attrDetails?: Record<string, any>[];
   bestRole?: {
     attrRole?: string;
@@ -57,16 +60,16 @@ export interface Player {
     skipped?: boolean;
     val: string;
   }[];
-  foot?: string;
+  foot?: string | undefined;
   hasAnyRange?: boolean;
   isLow?: boolean;
   league?: string;
   leftFootStars?: string;
   leftFootValue?: null | number;
-  mins?: number | string;
+  mins?: ShownCell;
   name: string;
   pos2Array?: string[];
-  position?: string;
+  position?: string | undefined;
   positionArray?: string[];
   rightFootStars?: string;
   rightFootValue?: null | number;
@@ -83,9 +86,9 @@ export interface Player {
   suggestion?: string;
   totalScore?: number;
   uid: string;
-  value?: number | string;
+  value?: ShownCell;
   valueRating?: null | string;
-  wage?: number | string;
+  wage?: ShownCell;
   wageRating?: null | string;
 }
 
