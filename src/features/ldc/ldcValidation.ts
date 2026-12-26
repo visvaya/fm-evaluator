@@ -62,6 +62,40 @@ export const ldcMappingTemplatesSchema = z.record(
   z.record(z.string(), mappingTargetSchema)
 );
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The fields that pass their own schema; a key the shape does not know stays. */
+function keepValidFields(record: Record<string, unknown>, shape: Record<string, z.ZodType>) {
+  return Object.fromEntries(
+    Object.entries(record).filter(([key, value]) => shape[key]?.safeParse(value).success ?? true)
+  );
+}
+
+// The rank is rewritten from the list order anyway; a league without a usable name is dropped.
+function salvageLeague(league: unknown, index: number): unknown[] {
+  if (!isRecord(league)) return [];
+  const salvaged = { rank: index + 1, stars: null, ...keepValidFields(league, leagueSchema.shape) };
+  return leagueSchema.safeParse(salvaged).success ? [salvaged] : [];
+}
+
+/**
+ * Saved settings without their invalid values, leagues and mappings, so that one bad entry does
+ * not cost the rest. A payload without a league list is returned as it is.
+ */
+export function salvageLdcSettingsPayload(payload: unknown): unknown {
+  if (!isRecord(payload) || !Array.isArray(payload.leagues)) return payload;
+  const mappings = isRecord(payload.mappings) ? payload.mappings : {};
+
+  return {
+    ...keepValidFields({ ...payload, mappings: undefined }, ldcSettingsPayloadSchema.shape),
+    leagues: payload.leagues.flatMap(salvageLeague),
+    mappings: Object.fromEntries(
+      Object.entries(mappings).filter(([, target]) => mappingTargetSchema.safeParse(target).success)
+    )
+  };
+}
+
 export function parseLdcSettingsPayload(payload: unknown) {
   return ldcSettingsPayloadSchema.safeParse(payload);
 }

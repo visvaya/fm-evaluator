@@ -62,7 +62,12 @@ interface LdcStoreState {
   beginEditSession: () => void;
   cancelEditSession: () => Promise<void>;
   clearSelectedLeagueIds: () => void;
-  unreadableSettingsKey: null | 'ldc_unreadable_settings' | 'ldc_unreadable_settings_no_copy';
+  unreadableSettingsKey:
+    | 'ldc_repaired_settings'
+    | 'ldc_repaired_settings_no_copy'
+    | 'ldc_unreadable_settings'
+    | 'ldc_unreadable_settings_no_copy'
+    | null;
   historyIndex: number;
   historyStack: LdcHistorySnapshot[];
   hydrateFromPersistence: (options?: HydrateOptions) => Promise<void>;
@@ -257,8 +262,15 @@ function pushHistory(
   };
 }
 
-async function buildInitialSettings(onUnreadable: (isCopied: boolean) => void) {
-  const payload = await loadPersistedLdcSettings(onUnreadable);
+async function buildInitialSettings(
+  report: (key: NonNullable<LdcStoreState['unreadableSettingsKey']>) => void
+) {
+  const payload = await loadPersistedLdcSettings({
+    onRepaired: (isCopied) =>
+      report(isCopied ? 'ldc_repaired_settings' : 'ldc_repaired_settings_no_copy'),
+    onUnreadable: (isCopied) =>
+      report(isCopied ? 'ldc_unreadable_settings' : 'ldc_unreadable_settings_no_copy')
+  });
   const mappings = normalizeLeagueMappings(clone(payload?.mappings ?? loadLeagueMappings()));
   const settings = buildSettingsFromPayload(payload);
 
@@ -329,12 +341,8 @@ export const useLdcStore = create<LdcStoreState>((set, get) => ({
     // Clear any dangling transaction left by an interrupted edit session.
     rollbackMappingsTransaction();
     await ensureLdcMappingsLoadedAsync();
-    const { mappings, settings } = await buildInitialSettings((isCopied) =>
-      set({
-        unreadableSettingsKey: isCopied
-          ? 'ldc_unreadable_settings'
-          : 'ldc_unreadable_settings_no_copy'
-      })
+    const { mappings, settings } = await buildInitialSettings((unreadableSettingsKey) =>
+      set({ unreadableSettingsKey })
     );
     const computed = computeStateFromSettings(settings, mappings);
     const snapshot = buildHistorySnapshot(computed.settings, mappings);

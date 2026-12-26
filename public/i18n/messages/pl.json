@@ -187,6 +187,8 @@
     "ldc_load_error_msg": "Nie udało się załadować domyślnej listy lig. Sprawdź dostępność pliku embedded-data.js.",
     "ldc_load_error_title": "Błąd ładowania",
     "ldc_mapping_replaced": "Nie działa: dla tej ligi obowiązuje inny wpis.",
+    "ldc_repaired_settings": "Część zapisanych ustawień LDC była błędna, więc ją pominięto albo przywrócono domyślną. Kopia starych danych została w pamięci przeglądarki pod kluczem fm-evaluator-ldc-unreadable.",
+    "ldc_repaired_settings_no_copy": "Część zapisanych ustawień LDC była błędna, więc ją pominięto albo przywrócono domyślną. Nie udało się zachować kopii starych danych, a następny zapis je nadpisze.",
     "ldc_reset_confirm_msg": "Czy na pewno chcesz zresetować wszystkie ustawienia LDC?",
     "ldc_reset_confirm_title": "Reset ustawień LDC",
     "ldc_reset_mappings_msg": "Czy chcesz usunąć wprowadzone ręcznie lub zmapowane ligi? Wybierz \"OK\", aby usunąć, lub \"Anuluj\", aby je zachować.",

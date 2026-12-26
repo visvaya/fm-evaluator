@@ -11,7 +11,8 @@ import { showAlertModal } from '@/ui/ldcModalHelpers';
 import {
   formatLdcValidationError,
   normalizeLdcStars,
-  parseLdcSettingsPayload
+  parseLdcSettingsPayload,
+  salvageLdcSettingsPayload
 } from './ldcValidation';
 
 import type { LDCModel, LdcSortColumn, LeagueData, LegacyLeagueMappings } from '@/config/ldcConfig';
@@ -93,42 +94,68 @@ function repairStars(payload: unknown): unknown {
   };
 }
 
-function validatePersistedPayload(
+/** What happens to stored data that does not validate; `isCopied` says whether a copy was kept. */
+interface UnreadableSettingsHandlers {
+  onRepaired?: (isCopied: boolean) => void;
+  onUnreadable?: (isCopied: boolean) => void;
+}
+
+function parsePersistedPayload(
   payload: unknown,
-  onUnreadable?: (isCopied: boolean) => void
-): null | PersistedLdcSettingsPayload {
-  const result = parseLdcSettingsPayload(repairStars(payload));
-  if (!result.success) {
-    auditPersistenceError('load', formatLdcValidationError(result.error));
-    onUnreadable?.(keepUnreadableCopy(payload));
+  { onRepaired, onUnreadable }: UnreadableSettingsHandlers
+) {
+  const repaired = repairStars(payload);
+  const result = parseLdcSettingsPayload(repaired);
+  if (result.success) return result.data;
+
+  auditPersistenceError('load', formatLdcValidationError(result.error));
+  const salvaged = parseLdcSettingsPayload(salvageLdcSettingsPayload(repaired));
+  const isCopied = keepUnreadableCopy(payload);
+  if (!salvaged.success) {
+    onUnreadable?.(isCopied);
     return null;
   }
 
+  onRepaired?.(isCopied);
+  return salvaged.data;
+}
+
+function validatePersistedPayload(
+  payload: unknown,
+  handlers: UnreadableSettingsHandlers
+): null | PersistedLdcSettingsPayload {
+  const data = parsePersistedPayload(payload, handlers);
+  if (!data) return null;
+  // The default base league comes with its own country, whatever was stored beside it.
+  const storedNation = data.baseLeague
+    ? data.baseLeagueNation
+    : DEFAULT_LDC_SETTINGS.baseLeagueNation;
+
   return {
-    alphaBasket: result.data.alphaBasket ?? DEFAULT_LDC_SETTINGS.alphaBasket,
-    alphaSimple: result.data.alphaSimple ?? DEFAULT_LDC_SETTINGS.alphaSimple,
-    baseLeague: result.data.baseLeague ?? DEFAULT_LDC_SETTINGS.baseLeague,
+    alphaBasket: data.alphaBasket ?? DEFAULT_LDC_SETTINGS.alphaBasket,
+    alphaSimple: data.alphaSimple ?? DEFAULT_LDC_SETTINGS.alphaSimple,
+    baseLeague: data.baseLeague ?? DEFAULT_LDC_SETTINGS.baseLeague,
     // Canonicalize on load so data persisted before this fix (or synced from
     // another device/session) does not carry raw FM codes forever.
-    baseLeagueNation: canonicalizeNation(result.data.baseLeagueNation ?? ''),
-    enabled: result.data.enabled ?? DEFAULT_LDC_SETTINGS.enabled,
-    leagues: result.data.leagues.map((league) => ({
+    baseLeagueNation: canonicalizeNation(storedNation ?? ''),
+    enabled: data.enabled ?? DEFAULT_LDC_SETTINGS.enabled,
+    leagues: data.leagues.map((league) => ({
       ...league,
       nation: canonicalizeNation(league.nation),
       stars: league.stars ?? null
     })),
-    mappings: result.data.mappings ?? {},
-    model: result.data.model ?? DEFAULT_LDC_SETTINGS.model,
-    sortColumn: result.data.sortColumn,
-    sortDirection: result.data.sortDirection
+    mappings: data.mappings ?? {},
+    model: data.model ?? DEFAULT_LDC_SETTINGS.model,
+    sortColumn: data.sortColumn,
+    sortDirection: data.sortDirection
   };
 }
 
 export async function loadPersistedLdcSettings(
-  onUnreadable?: (isCopied: boolean) => void
+  handlers: UnreadableSettingsHandlers = {}
 ): Promise<null | PersistedLdcSettingsPayload> {
   const stored = await loadLdcStoredSettings();
-  return stored ? validatePersistedPayload(stored, onUnreadable) : null;
+  return stored ? validatePersistedPayload(stored, handlers) : null;
 }
 
 export function buildPersistedLdcSettingsPayload(): PersistedLdcSettingsPayload {
