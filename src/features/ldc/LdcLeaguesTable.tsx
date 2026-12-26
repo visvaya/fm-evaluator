@@ -1,6 +1,8 @@
 import { ChevronDown, ChevronUp, ChevronsUpDown, Info } from 'lucide-react';
 import { memo, useState, type RefObject } from 'react';
 
+import { useUiText } from '@/hooks/useUiText';
+
 import { normalizeLdcStars } from './ldcValidation';
 
 import type { buildLdcLeagueRows } from './ldcTableModel';
@@ -25,7 +27,7 @@ function SortIndicator({
 }
 
 const LeagueRow = memo(function LeagueRow({
-  countryWarning,
+  hasNewCountry,
   isHighlighted,
   isSelected,
   onCommitField,
@@ -37,7 +39,7 @@ const LeagueRow = memo(function LeagueRow({
   row,
   showLdcRaw
 }: {
-  countryWarning: null | string;
+  hasNewCountry: boolean;
   isHighlighted: boolean;
   isSelected: boolean;
   onCommitField: (leagueId: string, field: LeagueEditableField, value: string) => void;
@@ -49,6 +51,8 @@ const LeagueRow = memo(function LeagueRow({
   row: LdcLeagueRowModel;
   showLdcRaw: boolean;
 }) {
+  const t = useUiText();
+  const countryWarning = hasNewCountry ? t('ldc_new_country_warning') : '';
   const [resetCount, setResetCount] = useState(0);
   const [rankResets, setRankResets] = useState(0);
   // Remounts the uncontrolled fields, so that they show the stored values again.
@@ -89,7 +93,7 @@ const LeagueRow = memo(function LeagueRow({
               setRankResets((count) => count + 1);
             }
           }}
-          title="Pozycja ligi na liście. Niższy = lepsza liga"
+          title={t('ldc_rank_hint')}
           type="number"
         />
       </td>
@@ -114,10 +118,7 @@ const LeagueRow = memo(function LeagueRow({
             type="text"
           />
           {row.isMatched ? (
-            <i
-              className="fas fa-check-circle ml-1 text-green-500"
-              title="Liga dopasowana do co najmniej jednego zawodnika z załadowanej obecnie bazy piłkarzy"
-            />
+            <i className="fas fa-check-circle ml-1 text-green-500" title={t('ldc_matched_hint')} />
           ) : null}
           {row.hasErrors ? (
             <i
@@ -130,9 +131,7 @@ const LeagueRow = memo(function LeagueRow({
       <td className="px-2 py-1.5">
         <input
           className={`w-full rounded border px-2 py-1 font-sans text-xs ${
-            countryWarning === null
-              ? 'border-border/35 bg-background'
-              : 'border-yellow-400 bg-yellow-50/60'
+            hasNewCountry ? 'border-yellow-400 bg-yellow-50/60' : 'border-border/35 bg-background'
           }`}
           data-field="nation"
           data-league-index={String(row.originalIndex)}
@@ -145,12 +144,12 @@ const LeagueRow = memo(function LeagueRow({
           onBlur={(event) => {
             onCommitField(row.rowId, 'nation', event.target.value);
           }}
-          title={countryWarning ?? ''}
+          title={countryWarning}
           type="text"
         />
-        {countryWarning === null ? null : (
+        {hasNewCountry ? (
           <div className="mt-1 text-[10px] text-yellow-700">{countryWarning}</div>
-        )}
+        ) : null}
       </td>
       {row.league.stars === null ? (
         <td className="px-2 py-1.5 text-text-muted">-</td>
@@ -174,14 +173,14 @@ const LeagueRow = memo(function LeagueRow({
               }
             }}
             step="0.5"
-            title="Ocena ligi w skali 0.5-5. Używane w modelu koszykowym"
+            title={t('ldc_stars_hint')}
             type="number"
           />
         </td>
       )}
       <td
         className="hidden px-2 py-1.5 font-mono text-[12px] sm:table-cell"
-        title="Obliczona siła ligi w skali 0-100"
+        title={t('ldc_score_hint')}
       >
         {row.inputScoreText}
       </td>
@@ -204,7 +203,7 @@ const LeagueRow = memo(function LeagueRow({
             onClick={() => {
               onMoveUp(row.rowId);
             }}
-            title="Przenieś w górę"
+            title={t('ldc_move_up')}
             type="button"
           >
             ↑
@@ -215,7 +214,7 @@ const LeagueRow = memo(function LeagueRow({
             onClick={() => {
               onMoveDown(row.rowId);
             }}
-            title="Przenieś w dół"
+            title={t('ldc_move_down')}
             type="button"
           >
             ↓
@@ -226,7 +225,7 @@ const LeagueRow = memo(function LeagueRow({
             onClick={() => {
               onDelete(row.rowId, row.league.name);
             }}
-            title="Usuń"
+            title={t('ldc_delete')}
             type="button"
           >
             ×
@@ -240,7 +239,7 @@ const LeagueRow = memo(function LeagueRow({
 interface LdcLeaguesTableProps {
   allSelected: boolean;
   columnCount: number;
-  countryWarnings: Record<string, string>;
+  countryWarnings: Record<string, true>;
   highlightedLeagueIds: string[];
   onCommitField: (leagueId: string, field: LeagueEditableField, rawValue: string) => void;
   onCountryInputChange: (leagueId: string, rawValue: string) => void;
@@ -311,6 +310,7 @@ export function LdcLeaguesTable({
   toggleSelectedLeagueId,
   virtualRows
 }: Readonly<LdcLeaguesTableProps>) {
+  const t = useUiText();
   const highlightedLeagueIdSet = new Set(highlightedLeagueIds);
   const selectedLeagueIdSet = new Set(selectedLeagueIds);
 
@@ -322,7 +322,7 @@ export function LdcLeaguesTable({
             <th className="border-b border-border/35 px-2 py-2 text-left text-text-muted">
               <input
                 id="ldc-select-all"
-                title="Zaznacz wszystkie"
+                title={t('ldc_select_all')}
                 checked={allSelected}
                 onChange={onSelectAllChange}
                 className="accent-accent"
@@ -333,16 +333,28 @@ export function LdcLeaguesTable({
               {renderSortHeader(sortColumn, sortDirection, 'rank', 'Rank', onSortColumn)}
             </th>
             <th className="border-b border-border/35 px-2 py-2 text-left text-text-muted">
-              {renderSortHeader(sortColumn, sortDirection, 'name', 'Nazwa', onSortColumn)}
+              {renderSortHeader(
+                sortColumn,
+                sortDirection,
+                'name',
+                t('ldc_column_name'),
+                onSortColumn
+              )}
             </th>
             <th className="border-b border-border/35 px-2 py-2 text-left text-text-muted">
-              {renderSortHeader(sortColumn, sortDirection, 'nation', 'Kraj', onSortColumn)}
+              {renderSortHeader(
+                sortColumn,
+                sortDirection,
+                'nation',
+                t('ldc_country'),
+                onSortColumn
+              )}
             </th>
             <th
               id="ldc-stars-header"
               className="border-b border-border/35 px-2 py-2 text-left text-text-muted"
             >
-              {renderSortHeader(sortColumn, sortDirection, 'stars', 'Gwiazdki', onSortColumn)}
+              {renderSortHeader(sortColumn, sortDirection, 'stars', t('ldc_stars'), onSortColumn)}
             </th>
             <th className="hidden border-b border-border/35 px-2 py-2 text-left text-text-muted sm:table-cell">
               {renderSortHeader(
@@ -370,7 +382,7 @@ export function LdcLeaguesTable({
                 {showLdcRaw ? (
                   <span
                     className="inline-flex cursor-help items-center text-text-muted"
-                    title={`Znormalizowano względem: ${settingsBaseLeague}`}
+                    title={t('ldc_normalized_to_base', 'ui', { league: settingsBaseLeague })}
                   >
                     <Info className="h-3 w-3" />
                   </span>
@@ -378,7 +390,7 @@ export function LdcLeaguesTable({
               </div>
             </th>
             <th className="border-b border-border/35 px-2 py-2 text-right text-text-muted">
-              <span className="sr-only">Działania wiersza</span>
+              <span className="sr-only">{t('ldc_row_actions')}</span>
             </th>
           </tr>
         </thead>
@@ -391,18 +403,14 @@ export function LdcLeaguesTable({
           {rows.length === 0 ? (
             <tr>
               <td className="px-4 py-8 text-center text-sm text-text-muted" colSpan={columnCount}>
-                Brak rekordów do wyświetlenia.
+                {t('ldc_no_rows')}
               </td>
             </tr>
           ) : null}
           {(shouldVirtualize ? virtualRows : rows).map((row) => (
             <LeagueRow
               key={row.rowId}
-              countryWarning={
-                Object.hasOwn(countryWarnings, row.rowId)
-                  ? (countryWarnings[row.rowId] ?? null)
-                  : null
-              }
+              hasNewCountry={Object.hasOwn(countryWarnings, row.rowId)}
               isHighlighted={highlightedLeagueIdSet.has(row.rowId)}
               isSelected={selectedLeagueIdSet.has(row.rowId)}
               onCommitField={onCommitField}

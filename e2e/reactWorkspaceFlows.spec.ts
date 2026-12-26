@@ -4,53 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { IMPORT_TIMEOUT_MS, resolveImportStep, uploadAndWaitForTable } from './support/importFlow';
+
 const fileName = fileURLToPath(import.meta.url);
 const directoryName = path.dirname(fileName);
-const importFlowTimeout = 20_000;
-
-async function clickIfVisible(page: Page, rootSelector: string, actionSelector: string) {
-  const root = page.locator(rootSelector);
-  if (await root.isVisible()) {
-    await page.locator(actionSelector).click();
-    return true;
-  }
-
-  return false;
-}
-
-async function resolveImportStep(page: Page) {
-  const steps = [
-    ['#language-choice-modal', '#language-choice-ui-btn'],
-    ['#format-verification-modal', '#confirm-btn'],
-    ['#single-type-prompt', '#btn-process-now'],
-    ['#header-mapping-modal', '#confirm-header-btn']
-  ] as const;
-
-  for (const [rootSelector, actionSelector] of steps) {
-    if (await clickIfVisible(page, rootSelector, actionSelector)) {
-      return;
-    }
-  }
-}
-
-async function uploadAndWaitForTable(page: Page, fixtureName: string) {
-  await page
-    .locator('#files-input')
-    .setInputFiles(path.join(directoryName, 'fixtures', fixtureName));
-
-  await expect
-    .poll(
-      async () => {
-        await resolveImportStep(page);
-        return page.locator('#table-body tr:not(.virtual-spacer)').count();
-      },
-      {
-        intervals: [250, 500, 1000],
-        timeout: importFlowTimeout
-      }
-    )
-    .toBeGreaterThan(0);
-}
 
 function remapFixtureUidBlock(baseFixture: string, prefix: '91' | '92') {
   let next = baseFixture;
@@ -170,7 +127,7 @@ test.describe('React Workspace Flows', () => {
         },
         {
           intervals: [250, 500, 1000],
-          timeout: importFlowTimeout
+          timeout: IMPORT_TIMEOUT_MS
         }
       )
       .toBeGreaterThan(5);
@@ -193,7 +150,7 @@ test.describe('React Workspace Flows', () => {
         },
         {
           intervals: [250, 500, 1000],
-          timeout: importFlowTimeout
+          timeout: IMPORT_TIMEOUT_MS
         }
       )
       .toBeGreaterThan(10);

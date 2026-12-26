@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
+
 import { useUiText } from '@/hooks/useUiText';
 
+import { getComparisonContextData, getComparisonPercentile } from './comparisonRuntime';
 import { PlayerMetricComparison } from './PlayerMetricComparison';
 
 import type { PlayerDetailsComparisonRuntime } from './comparisonRuntime';
@@ -24,6 +27,14 @@ export function MetricBreakdownTable({
   testId
 }: Readonly<MetricBreakdownTableProps>) {
   const t = useUiText();
+  // One group per table. The rows are rebuilt on every render, so only the group is kept.
+  const contextData = useMemo(
+    () => getComparisonContextData({ currentPosition, kind, runtime: comparisonRuntime }),
+    [comparisonRuntime, currentPosition, kind]
+  );
+  const percentiles = rows.map((row) =>
+    getComparisonPercentile(row, { cleanValue: comparisonRuntime.cleanValue, contextData, player })
+  );
 
   return (
     <div data-testid={testId} className="overflow-hidden rounded-2xl border border-border">
@@ -34,7 +45,10 @@ export function MetricBreakdownTable({
               {kind === 'attribute' ? t('attribute_short') : t('stat_short')}
             </th>
             <th className="px-3 py-2 text-right font-semibold">{t('value_short')}</th>
-            <th className="px-3 py-2 text-right font-semibold">{t('percentile_short')}</th>
+            <th className="px-3 py-2 text-right font-semibold" title={t('percentile_explanation')}>
+              <span aria-hidden="true">{t('percentile_short')}</span>
+              <span className="sr-only">{t('percentile_explanation')}</span>
+            </th>
             <th className="px-3 py-2 text-right font-semibold">{t('weight_short')}</th>
             <th className="px-3 py-2 text-right font-semibold">{t('points_short')}</th>
             <th className="px-3 py-2 text-right font-semibold">
@@ -43,7 +57,7 @@ export function MetricBreakdownTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <tr
               key={`${row.label}-${row.rawValue}`}
               className="border-t border-border/60 align-top"
@@ -51,7 +65,7 @@ export function MetricBreakdownTable({
               <td className="px-3 py-2 font-semibold text-text-primary">{row.label}</td>
               <td className="px-3 py-2 text-right font-mono text-text-primary">{row.rawValue}</td>
               <td className="px-3 py-2 text-right font-mono text-text-secondary">
-                {row.percentile === null ? '–' : `${row.percentile}%`}
+                {percentiles[index] === null ? '–' : `${percentiles[index]}%`}
               </td>
               <td className="px-3 py-2 text-right font-mono text-text-secondary">{row.weight}</td>
               <td className="px-3 py-2 text-right font-mono font-semibold text-text-primary">

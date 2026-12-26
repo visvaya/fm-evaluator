@@ -2,7 +2,7 @@
   "metrics": {
     "windowBridges": 144,
     "windowBridgeWrites": 154,
-    "windowGlobalReads": 144,
+    "windowGlobalReads": 136,
     "jsFilesInSrc": 4,
     "innerHtmlWrites": 24,
     "largestFileLines": 935

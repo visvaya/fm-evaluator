@@ -1,9 +1,9 @@
-/* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, sonarjs/no-nested-conditional, unicorn/no-array-sort */
+/* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, unicorn/no-array-sort */
 
 import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { COUNTRY_CODE_MAP } from '@/config/constants';
-import { pluralPl } from '@/utils/pluralPl';
+import { translateCount, type TranslateText } from '@/utils/translateCount';
 
 import type { LeagueMappings } from '@/config/ldcConfig';
 
@@ -42,8 +42,12 @@ export interface MissingLeagueCountryGroup {
   subGroups: MissingLeagueSubGroup[];
 }
 
+/** What changed in a recheck. The sentence is made at render, so it follows the language. */
 export interface MissingLeagueRecheckSummary {
-  message: string;
+  added: readonly string[];
+  after: number;
+  before: number;
+  removed: readonly string[];
   tone: 'neutral' | 'positive' | 'warning';
 }
 
@@ -443,57 +447,55 @@ export function groupMissingLeagueCandidates(
   return result.sort((a, b) => sortDisplayNames(a.country, b.country));
 }
 
+/** The first three names, with dots when there are more. */
+function listNames(names: readonly string[]) {
+  return `${names.slice(0, 3).join(', ')}${names.length > 3 ? '...' : ''}`;
+}
+
+function getRecheckTone(before: number, after: number): MissingLeagueRecheckSummary['tone'] {
+  if (after < before) return 'positive';
+  return after > before ? 'warning' : 'neutral';
+}
+
 export function buildMissingLeagueRecheckSummary(
   previousMissing: MissingLeagueCandidate[],
   nextMissing: MissingLeagueCandidate[]
 ): MissingLeagueRecheckSummary {
   const previousNames = new Set(previousMissing.map((league) => league.name));
   const nextNames = new Set(nextMissing.map((league) => league.name));
-  const added = [...nextNames].filter((name) => !previousNames.has(name));
-  const removed = [...previousNames].filter((name) => !nextNames.has(name));
-
-  if (previousMissing.length === nextMissing.length && added.length === 0 && removed.length === 0) {
-    return {
-      message: `Brak zmian - nadal ${nextMissing.length} ${pluralPl(nextMissing.length, 'brakująca liga', 'brakujące ligi', 'brakujących lig')}`,
-      tone: 'neutral'
-    };
-  }
-
-  if (nextMissing.length === 0) {
-    return {
-      message: `Wszystkie ligi zostały dodane! (było: ${previousMissing.length}, teraz: 0)`,
-      tone: 'positive'
-    };
-  }
-
-  if (nextMissing.length < previousMissing.length) {
-    const removedText =
-      removed.length > 0
-        ? ` (usunięto: ${removed.slice(0, 3).join(', ')}${removed.length > 3 ? '...' : ''})`
-        : '';
-    return {
-      message: `Zmniejszono liczbę brakujących lig z ${previousMissing.length} do ${nextMissing.length}${removedText}`,
-      tone: 'positive'
-    };
-  }
-
-  if (nextMissing.length > previousMissing.length) {
-    const addedText =
-      added.length > 0
-        ? ` (dodano: ${added.slice(0, 3).join(', ')}${added.length > 3 ? '...' : ''})`
-        : '';
-    return {
-      message: `Zwiększono liczbę brakujących lig z ${previousMissing.length} do ${nextMissing.length}${addedText}`,
-      tone: 'warning'
-    };
-  }
-
-  const changedText =
-    added.length > 0 || removed.length > 0
-      ? ` - dodano: ${added.length}, usunięto: ${removed.length}`
-      : '';
   return {
-    message: `Zmieniono listę brakujących lig (Lig: ${nextMissing.length})${changedText}`,
-    tone: 'neutral'
+    added: [...nextNames].filter((name) => !previousNames.has(name)),
+    after: nextMissing.length,
+    before: previousMissing.length,
+    removed: [...previousNames].filter((name) => !nextNames.has(name)),
+    tone: getRecheckTone(previousMissing.length, nextMissing.length)
   };
+}
+
+export function describeMissingLeagueRecheck(
+  t: TranslateText,
+  { added, after, before, removed }: MissingLeagueRecheckSummary
+): string {
+  if (before === after && added.length === 0 && removed.length === 0) {
+    return translateCount(t, 'ldc_recheck_unchanged', after);
+  }
+
+  if (after === 0) {
+    return t('ldc_recheck_all_added', 'ui', { before });
+  }
+
+  if (after < before) {
+    const details =
+      removed.length > 0 ? t('ldc_recheck_removed', 'ui', { names: listNames(removed) }) : '';
+    return t('ldc_recheck_fewer', 'ui', { after, before, details });
+  }
+
+  if (after > before) {
+    const details =
+      added.length > 0 ? t('ldc_recheck_added', 'ui', { names: listNames(added) }) : '';
+    return t('ldc_recheck_more', 'ui', { after, before, details });
+  }
+
+  const details = t('ldc_recheck_counts', 'ui', { added: added.length, removed: removed.length });
+  return t('ldc_recheck_changed', 'ui', { count: after, details });
 }

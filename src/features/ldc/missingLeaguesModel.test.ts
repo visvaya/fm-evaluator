@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { normalizeLeagueNameForGrouping } from '@/computing/ldcNameNormalization';
 import { improvedLeagueMatching } from '@/computing/ldcUtils';
+import { t } from '@/i18n';
+import { loadCatalogs } from '@/test/loadCatalogs';
 
 import {
   buildMissingLeagueCandidates,
   buildMissingLeagueRecheckSummary,
+  describeMissingLeagueRecheck,
   groupMissingLeagueCandidates
 } from './missingLeaguesModel';
 
@@ -49,6 +53,8 @@ const deps = {
 };
 
 describe('missingLeaguesModel', () => {
+  beforeAll(() => loadCatalogs('pl'));
+
   it('detects missing leagues without mapped and free-agent entries', () => {
     const result = buildMissingLeagueCandidates(
       [
@@ -346,13 +352,14 @@ describe('missingLeaguesModel', () => {
       }
     ];
 
-    expect(buildMissingLeagueRecheckSummary(previous, previous)).toMatchObject({
-      message: 'Brak zmian - nadal 2 brakujące ligi',
-      tone: 'neutral'
-    });
-    expect(buildMissingLeagueRecheckSummary(previous, previous.slice(0, 1))).toMatchObject({
-      message: 'Zmniejszono liczbę brakujących lig z 2 do 1 (usunięto: League B)',
-      tone: 'positive'
-    });
+    const unchanged = buildMissingLeagueRecheckSummary(previous, previous);
+    expect(unchanged.tone).toBe('neutral');
+    expect(describeMissingLeagueRecheck(t, unchanged)).toBe('Brak zmian - nadal 2 brakujące ligi');
+
+    const fewer = buildMissingLeagueRecheckSummary(previous, previous.slice(0, 1));
+    expect(fewer.tone).toBe('positive');
+    expect(describeMissingLeagueRecheck(t, fewer)).toBe(
+      'Zmniejszono liczbę brakujących lig z 2 do 1 (usunięto: League B)'
+    );
   });
 });

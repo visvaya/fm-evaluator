@@ -11,25 +11,26 @@ import {
 const LDC_SETTINGS_KEY = 'fm24-evaluator-ldc-v1'; // gitleaks:allow (localStorage key name, not a secret)
 const LDC_MAPPINGS_KEY = 'fm24-evaluator-ldc-mappings-v1';
 
-export async function loadMappings() {
+export async function loadMappings(): Promise<unknown> {
   try {
-    const fromDb = await loadLdcMappingsDb();
+    const fromDb: unknown = await loadLdcMappingsDb();
     if (fromDb) return fromDb;
   } catch (error) {
     console.warn('[LDC] Dexie load mappings failed', error);
   }
   try {
     const raw = localStorage.getItem(LDC_MAPPINGS_KEY);
-    return raw ? JSON.parse(raw) : {};
+    const stored: unknown = raw ? JSON.parse(raw) : {};
+    return stored;
   } catch (error) {
     console.warn('[LDC] Local load mappings failed', error);
     return {};
   }
 }
 
-export async function loadSettings() {
+export async function loadSettings(): Promise<unknown> {
   try {
-    const fromDb = await loadLdcSettingsDb();
+    const fromDb: unknown = await loadLdcSettingsDb();
     if (fromDb) return fromDb;
   } catch (error) {
     console.warn('[LDC] Dexie load settings failed', error);
@@ -37,7 +38,8 @@ export async function loadSettings() {
   let raw: null | string = null;
   try {
     raw = localStorage.getItem(LDC_SETTINGS_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const stored: unknown = raw ? JSON.parse(raw) : null;
+    return stored;
   } catch (error) {
     console.warn('[LDC] Local load settings failed', error);
     // Text that does not parse goes on to validation, which keeps a copy of it.
