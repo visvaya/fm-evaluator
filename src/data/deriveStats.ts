@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/consistent-type-definitions, id-match, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, unicorn/prefer-ternary */
 import { useSettingsStore } from '../store/useSettingsStore';
 
+import { numberOrNull } from './cleanValue';
 import { applyAttackingDerivations } from './deriveStatsAttacking';
 import { applyGoalkeepingDerivations } from './deriveStatsGoalkeeping';
 import { applyPAdjDerivations } from './deriveStatsPAdj';
@@ -55,7 +56,7 @@ function fillDerivedStats({
   if (mins < 1) return;
   const factor90 = 90 / mins;
   const getV = (k: string) =>
-    cleanValue(toFullMinutes(cleanValue(player[k]), statMinutes?.[k], mins));
+    numberOrNull(cleanValue(toFullMinutes(cleanValue(player[k]), statMinutes?.[k], mins)));
   const getN = (k: string) => getV(k) || 0;
   // A count rebuilt from a rate is whole in the files that carry its total, not over all minutes.
   const wholeCount = (estimate: number, total: string) => {
@@ -215,7 +216,7 @@ function fillDerivedStats({
     if (shotsTotal > 0 && shotsOutside90 !== null) {
       // The rate is rounded, so the count it gives is not whole until rounded back.
       const shotsOutside = Math.min(
-        Number(shotsTotal),
+        shotsTotal,
         wholeCount((shotsOutside90 * mins) / 90, 'statistic_shots')
       );
       const shotsInside = shotsTotal - shotsOutside;
@@ -616,10 +617,7 @@ function fillDerivedStats({
     wholeCount
   });
 
-  const getRaw = (k: string) => {
-    const value: unknown = cleanValue(player[k]);
-    return typeof value === 'number' ? value : null;
-  };
+  const getRaw = (k: string) => numberOrNull(cleanValue(player[k]));
   applyTailDerivations({ factor90, getN, getRaw, getV, hasValue, mins, player });
 
   // Last: possession adjustment reads per-90 values that the steps above derive.

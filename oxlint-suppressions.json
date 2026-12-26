@@ -1362,20 +1362,11 @@
     "typescript/no-explicit-any": {
       "count": 2
     },
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
     "typescript/no-unsafe-assignment": {
-      "count": 97
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
+      "count": 6
     },
     "typescript/no-unsafe-member-access": {
-      "count": 7
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
+      "count": 4
     }
   },
   "src/data/deriveStatsAttacking.ts": {

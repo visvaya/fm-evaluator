@@ -4,6 +4,10 @@ export type CleanedValue = null | number | string;
 export type CleanValueFn = (val: unknown, isWage?: boolean) => CleanedValue;
 type RangeParts = [left: string, right: string];
 
+/** A cleaned value where it is a number; text that is not a number is no value. */
+export const numberOrNull = (value: unknown): null | number =>
+  typeof value === 'number' ? value : null;
+
 const MISSING_SYMBOLS = new Set([
   '',
   '-',

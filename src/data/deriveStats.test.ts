@@ -367,4 +367,21 @@ describe('deriveProcessorStats input names and totals', () => {
 
     expect(player['Poss+/- %']).toBe('60.00');
   });
+
+  it('reads text that is not a number as a missing value', () => {
+    const player: Record<string, unknown> = {
+      'Hdrs L/90': 'n.a.',
+      Mins: 900,
+      statistic_assists: 'n.a.',
+      xGP: 'n.a.',
+      Svh: 3
+    };
+
+    derive(player);
+
+    expect(player['Asts/90']).toBeUndefined();
+    expect(player['Headers Lost/90']).toBeUndefined();
+    expect(player['xSv %']).toBeUndefined();
+    expect(player['xGP/90']).toBeUndefined();
+  });
 });
