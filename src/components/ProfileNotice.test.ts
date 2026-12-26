@@ -58,6 +58,8 @@ describe('ProfileNotice', () => {
 
     expect(container.textContent).toContain('may freeze for a moment');
     expect(container.textContent).not.toMatch(/save data|settings|Pyodide|OCR/);
+    // Its files are not downloaded in advance with a reduced profile.
+    expect(container.textContent).toContain('screenshots may need the internet');
   });
 
   it('says that settings are not kept without storage', () => {
