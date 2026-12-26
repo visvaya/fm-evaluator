@@ -1048,7 +1048,7 @@
   },
   "src/config/featureFlags.test.ts": {
     "typescript/no-misused-spread": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
@@ -1061,38 +1061,29 @@
     }
   },
   "src/config/featureFlags.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-classes-per-file": {
       "count": 1
     },
     "no-console": {
       "count": 3
     },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/use-type-alias": {
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
+      "count": 5
     },
     "typescript/no-unsafe-assignment": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unsafe-member-access": {
-      "count": 5
+      "count": 1
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 5
     }
   },
   "src/config/languageConfigLoader.js": {
