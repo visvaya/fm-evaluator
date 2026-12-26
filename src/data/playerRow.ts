@@ -6,18 +6,37 @@ type RowValue = CellValue | object;
 /** One player as imported, merged and derived: cells by column name or schema id. */
 export interface PlayerRow {
   [column: string]: RowValue;
+  // Columns read by name.
+  Age?: CellValue;
+  basic_age?: CellValue;
+  basic_club?: CellValue;
+  basic_division?: CellValue;
+  basic_name?: CellValue;
+  basic_position?: CellValue;
   basic_preferred_foot?: CellValue;
   basic_transfer_value?: CellValue;
   basic_transfer_value_display?: RowValue;
+  basic_uid?: CellValue;
   basic_wage?: CellValue;
   basic_wage_display?: RowValue;
   club?: CellValue;
-  Club?: CellValue;
+  Club?: string;
+  Division?: string;
+  Klub?: CellValue;
+  leftFootStars?: CellValue;
+  leftFootValue?: CellValue;
+  Liga?: CellValue;
   Mins?: CellValue;
+  Name?: CellValue;
+  Nazwisko?: CellValue;
   Position?: CellValue;
+  Pozycja?: CellValue;
   Wage?: CellValue;
+  Wiek?: CellValue;
   pos2Array?: string[];
   positionArray?: string[];
+  rightFootStars?: CellValue;
+  rightFootValue?: CellValue;
   statMinutes?: Readonly<Record<string, number>>;
   UID?: CellValue;
 }

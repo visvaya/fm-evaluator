@@ -3,12 +3,30 @@ export interface MissingColumnsResult {
   missingRequired: string[];
 }
 
+interface SchemaInfo {
+  category?: unknown;
+  required?: unknown;
+  type?: unknown;
+}
+
+interface SchemaLookup {
+  get: (schemaId: string) => null | SchemaInfo | undefined;
+  getAllIds: () => string[];
+  getLegacyHeaderName: (schemaId: string) => null | string;
+}
+
+/** The parts of a language configuration that say which headers it knows. */
+interface HeaderLanguage {
+  ambiguous?: Record<string, null | { context?: Record<string, { target: string }> }>;
+  headers?: Record<string, unknown>;
+}
+
 export function calculateMissingColumns(
   fileType: string,
-  columnMap: Record<string, any>,
-  schemaRegistry: any,
+  columnMap: Readonly<Record<string, null | string>>,
+  schemaRegistry: SchemaLookup,
   headers: string[] = [],
-  languageConfig: any = null
+  languageConfig: HeaderLanguage | null = null
 ): MissingColumnsResult {
   const mappedSchemaIds = new Set(Object.values(columnMap).filter(Boolean));
   const missingRequired: string[] = [];
@@ -29,22 +47,11 @@ export function calculateMissingColumns(
 
   const isAmbiguousHeaderPresent = (schemaId: string): boolean => {
     if (!languageConfig?.ambiguous || !languageConfig.headers) return false;
-    for (const [ambiguousHeader, config] of Object.entries(
-      languageConfig.ambiguous as Record<string, any>
-    )) {
-      const ambiguousConfig = config;
+    for (const [ambiguousHeader, ambiguousConfig] of Object.entries(languageConfig.ambiguous)) {
       if (!ambiguousConfig?.context) continue;
 
-      let canMapToSchemaId = false;
-      const possibleSchemaIds: string[] = [];
-      for (const [, contextConfig] of Object.entries(
-        ambiguousConfig.context as Record<string, any>
-      )) {
-        possibleSchemaIds.push(contextConfig.target);
-        if (contextConfig.target === schemaId) {
-          canMapToSchemaId = true;
-        }
-      }
+      const possibleSchemaIds = Object.values(ambiguousConfig.context).map(({ target }) => target);
+      const canMapToSchemaId = possibleSchemaIds.includes(schemaId);
 
       if (!canMapToSchemaId) continue;
 
@@ -87,7 +94,7 @@ export function calculateMissingColumns(
       return schemaRegistry.getAllIds();
     }
     const orderedIds = Object.keys(languageConfig.headers);
-    const allIds: string[] = schemaRegistry.getAllIds();
+    const allIds = schemaRegistry.getAllIds();
     const orderedSet = new Set(orderedIds);
     const remaining = allIds.filter((id) => !orderedSet.has(id));
     return [...orderedIds, ...remaining];
@@ -95,7 +102,7 @@ export function calculateMissingColumns(
 
   const allSchemaIds = getOrderedSchemaIds();
 
-  const INCLUDE_TYPES: Record<string, (info: any) => boolean> = {
+  const INCLUDE_TYPES: Record<string, (info: SchemaInfo) => boolean> = {
     attr: (info) => info.category === 'basic' || info.type === 'attribute',
     both: (info) =>
       info.category === 'basic' || info.type === 'attribute' || info.type === 'statistic',

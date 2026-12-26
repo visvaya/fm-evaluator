@@ -309,7 +309,7 @@ describe('mergeProcessorData', () => {
     );
 
     // Minutes-weighted average of the two real values: (80*90 + 60*90) / 180 = 70.00
-    expect(merged[0]['Sv %']).toBe('70.00');
+    expect(merged[0]?.['Sv %']).toBe('70.00');
   });
 
   it('does not let a "-"/"N/A" placeholder attribute value shadow a real value in a later row', () => {
@@ -362,7 +362,7 @@ describe('mergeProcessorData', () => {
       true
     );
 
-    expect(merged[0].Division).toBe('Serie A');
+    expect(merged[0]?.Division).toBe('Serie A');
   });
 
   it('picks up an attribute column (e.g. Division) that only appears in the second attribute file', () => {
@@ -420,7 +420,7 @@ describe('mergeProcessorData', () => {
     );
 
     // Weighted average over only the row that actually has 'Sv %': 80.
-    expect(merged[0]['Sv %']).toBe('80.00');
+    expect(merged[0]?.['Sv %']).toBe('80.00');
   });
 
   it('minute-weights Poss Won/90 instead of dropping it (no raw season total exists)', () => {
@@ -446,7 +446,7 @@ describe('mergeProcessorData', () => {
 
     // No raw "Poss Won" source exists, so this falls to the generic
     // minutes-weighted-average path: (4*90 + 6*90) / 180 = 5.00.
-    expect(merged[0]['Poss Won/90']).toBe('5.00');
+    expect(merged[0]?.['Poss Won/90']).toBe('5.00');
   });
 });
 

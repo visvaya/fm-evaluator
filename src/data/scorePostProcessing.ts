@@ -2,48 +2,44 @@ import { isSkippedStat } from './computeStatScore';
 
 import type { BestRoleDetails } from './bestRoleSelection';
 import type { ScoreEntry } from './calculateScoresForAllRoles';
+import type { CellValue, PlayerRow } from './playerRow';
 
 interface PositionFilterLimit {
   max?: number;
 }
 
-interface PlayerLike {
-  [key: string]: any;
-  age?: any;
-  attrScore?: number;
+interface RoleScore {
+  role: string;
+  score: number;
+}
+
+/** A player with the scores of the ranking being shown. */
+export interface ScoredPlayer extends PlayerRow {
+  attrScore: number;
   bestRole?: BestRoleDetails;
-  bestRoleAttr?: { role: string; score: number };
-  bestRoleStat?: { role: string; score: number };
-  bestRoleTotal?: { role: string; score: number };
-  dataCategory?: string;
-  filters?: FilterResult[];
-  foot?: any;
-  hasAnyRange?: boolean;
-  hasManyMissing?: boolean;
-  hasMissingAttrs?: boolean;
-  hasMissingStats?: boolean;
-  hasRangeAttrs?: boolean;
-  hasRangeStats?: boolean;
-  hasStat?: boolean;
-  isLow?: boolean;
-  league?: any;
-  mins?: number;
-  name?: string;
-  passesFilters?: boolean;
-  position?: any;
-  scorePerValue?: null | number;
-  scorePerValueAtr?: null | number;
-  scorePerValueStat?: null | number;
-  scorePerWage?: null | number;
-  scorePerWageAtr?: null | number;
-  scorePerWageStat?: null | number;
-  shouldItalicizeAttrScore?: boolean;
-  shouldItalicizeStatScore?: boolean;
-  statScore?: number;
-  totalScore?: number;
-  uid: any;
-  value?: any;
-  wage?: any;
+  bestRoleAttr?: RoleScore;
+  bestRoleStat?: RoleScore;
+  bestRoleTotal?: RoleScore;
+  dataCategory: string;
+  filters: FilterResult[];
+  hasManyMissing: boolean;
+  hasStat: boolean;
+  isLow: boolean;
+  passesFilters: boolean;
+  scorePerValue: null | number;
+  scorePerValueAtr: null | number;
+  scorePerValueStat: null | number;
+  scorePerWage: null | number;
+  scorePerWageAtr: null | number;
+  scorePerWageStat: null | number;
+  statScore: number;
+  suggestion?: string;
+  totalScore: number;
+  uid: CellValue;
+  valueRating?: null | string;
+  wageRating?: null | string;
+  xValue?: null | number;
+  xWage?: null | number;
 }
 
 export interface FilterResult {
@@ -55,44 +51,44 @@ export interface FilterResult {
 }
 
 interface BuildFilterResultsArgs {
-  cleanValue: (value: unknown) => any;
+  cleanValue: (value: unknown) => unknown;
   filters: Record<string, number | PositionFilterLimit>;
   ignoreSkippedFailures?: boolean;
-  player: PlayerLike;
+  player: Readonly<Record<string, unknown>>;
 }
 
 interface ApplyBestRoleViewScoresArgs {
-  calculatedScores: PlayerLike[];
-  cleanValue: (value: unknown) => any;
-  playerBestRoles: Map<any, BestRoleDetails>;
+  calculatedScores: Partial<ScoredPlayer>[];
+  cleanValue: (value: unknown) => unknown;
+  playerBestRoles: Map<unknown, BestRoleDetails>;
   positionFilters: Record<string, Record<string, number | PositionFilterLimit>>;
 }
 
 interface ApplySelectedRoleBestScoresArgs {
   actualPosition: string;
-  allPlayerBestRoles: Map<any, BestRoleDetails>;
-  allScores: Map<any, ScoreEntry[]>;
-  calculatedScores: PlayerLike[];
+  allPlayerBestRoles: Map<unknown, BestRoleDetails>;
+  allScores: Map<unknown, ScoreEntry[]>;
+  calculatedScores: Partial<ScoredPlayer>[];
 }
 
 interface BuildCalculatedScoreEntryArgs {
-  attrDetails: any[];
+  attrDetails: readonly object[];
   attrScore: number;
-  cleanValue: (value: unknown) => any;
-  club: string;
+  cleanValue: (value: unknown) => unknown;
+  club: CellValue;
   coeffKeys: string[];
   filters: Record<string, number | PositionFilterLimit>;
   isLow: boolean;
-  league: string;
+  league: CellValue;
   mins: number;
   missingAttrCount: number;
   missingStatCount: number;
-  name: string;
-  player: PlayerLike;
-  playerPosition: string;
+  name: PlayerRow[string];
+  player: PlayerRow;
+  playerPosition: CellValue;
   rangeAttrCount: number;
   rangeStatCount: number;
-  statDetails: any[];
+  statDetails: readonly object[];
   statScore: number;
   totalAttrWeight: number;
   totalStatWeight: number;
@@ -227,7 +223,7 @@ function inferDataCategory({
   missingAttrCount: number;
   missingStatCount: number;
   rangeAttrCount: number;
-  statDetails: any[];
+  statDetails: readonly object[];
 }) {
   const hasAnyAttr = coeffKeys.length > 0 && missingAttrCount < coeffKeys.length;
   const hasAnyStat = !isLow && missingStatCount < statDetails.length;
@@ -268,7 +264,7 @@ export function resolveTotalScore(
   return 0;
 }
 
-function resolveDisplayValue(player: PlayerLike) {
+function resolveDisplayValue(player: PlayerRow) {
   return (
     player.basic_transfer_value_display ||
     player['Transfer Value'] ||
@@ -277,7 +273,7 @@ function resolveDisplayValue(player: PlayerLike) {
   );
 }
 
-function resolveDisplayWage(player: PlayerLike) {
+function resolveDisplayWage(player: PlayerRow) {
   return player.basic_wage_display || player.Wage || player['Płaca'] || player.basic_wage;
 }
 
@@ -302,7 +298,7 @@ export function buildCalculatedScoreEntry({
   statScore,
   totalAttrWeight,
   totalStatWeight
-}: BuildCalculatedScoreEntryArgs) {
+}: BuildCalculatedScoreEntryArgs): ScoredPlayer {
   const hasManyMissing = coeffKeys.length > 0 && missingAttrCount / coeffKeys.length >= 0.5;
   const dataCategory = inferDataCategory({
     coeffKeys,

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/prefer-for-of, no-restricted-globals, sonarjs/cognitive-complexity */
+/* eslint-disable no-restricted-globals, sonarjs/cognitive-complexity */
 
 import { getFeetStars } from '@/utils/helpers';
 
@@ -266,15 +266,15 @@ export function mergeProcessorData(
   }
 
   if (fileStack.length === 0) {
-    for (let i = 0; i < attributes.length; i += 1) {
-      if (attributes[i].UID) {
-        attrMap.set(attributes[i].UID, attributes[i]);
-        attrOnTop.add(attributes[i].UID);
+    for (const row of attributes) {
+      if (row.UID) {
+        attrMap.set(row.UID, row);
+        attrOnTop.add(row.UID);
       }
     }
-    for (let i = 0; i < stats.length; i += 1) {
-      if (stats[i].UID) {
-        statMap.set(stats[i].UID, stats[i]);
+    for (const row of stats) {
+      if (row.UID) {
+        statMap.set(row.UID, row);
       }
     }
   }

@@ -4,6 +4,8 @@ import type { ScoreEntry } from './calculateScoresForAllRoles';
 
 const SCORE_EPSILON = 0.001;
 
+type ScoreKey = 'attrScore' | 'statScore' | 'totalScore';
+
 export interface BestRoleDetails {
   attrRole: string;
   attrScore: number;
@@ -20,11 +22,11 @@ interface NormalizeRoleScoresMapArgs {
   normalizeAttr: boolean;
   normalizeStat: boolean;
   normalizeTotal: boolean;
-  roleScoresMap: Map<any, ScoreEntry[]>;
+  roleScoresMap: Map<unknown, ScoreEntry[]>;
 }
 
 interface GlobalScoreEntry extends ScoreEntry {
-  uid: any;
+  uid: unknown;
 }
 
 interface ScoreBounds {
@@ -42,11 +44,11 @@ function sortRoleNames(roles: string[]) {
   return roles.toSorted((left, right) => left.localeCompare(right)).join('/');
 }
 
-function collectTiedRoles(scores: ScoreEntry[], scoreKey: keyof ScoreEntry) {
+function collectTiedRoles(scores: ScoreEntry[], scoreKey: ScoreKey) {
   let bestScore = scores[0];
 
   for (const score of scores) {
-    if ((score[scoreKey] as number) > (bestScore[scoreKey] as number)) {
+    if (score[scoreKey] > bestScore[scoreKey]) {
       bestScore = score;
     }
   }
@@ -54,17 +56,14 @@ function collectTiedRoles(scores: ScoreEntry[], scoreKey: keyof ScoreEntry) {
   return {
     roleNames: sortRoleNames(
       scores
-        .filter(
-          (score) =>
-            Math.abs((score[scoreKey] as number) - (bestScore[scoreKey] as number)) < SCORE_EPSILON
-        )
+        .filter((score) => Math.abs(score[scoreKey] - bestScore[scoreKey]) < SCORE_EPSILON)
         .map((score) => score.role)
     ),
-    score: bestScore[scoreKey] as number
+    score: bestScore[scoreKey]
   };
 }
 
-function collectGlobalScoreEntries(roleScoresMap: Map<any, ScoreEntry[]>) {
+function collectGlobalScoreEntries(roleScoresMap: Map<unknown, ScoreEntry[]>) {
   const allScoresArray: GlobalScoreEntry[] = [];
 
   for (const [uid, scores] of roleScoresMap.entries()) {
@@ -135,7 +134,7 @@ function applyNormalizedScores({
   normalizeAttr: boolean;
   normalizeStat: boolean;
   normalizeTotal: boolean;
-  roleScoresMap: Map<any, ScoreEntry[]>;
+  roleScoresMap: Map<unknown, ScoreEntry[]>;
   score: GlobalScoreEntry;
 }) {
   const nextAttrScore = normalizeAttr
@@ -201,8 +200,8 @@ export function normalizeRoleScoresMap({
   return roleScoresMap;
 }
 
-export function buildPlayerBestRoleDetails(roleScoresMap: Map<any, ScoreEntry[]>) {
-  const playerBestRoles = new Map<any, BestRoleDetails>();
+export function buildPlayerBestRoleDetails(roleScoresMap: Map<unknown, ScoreEntry[]>) {
+  const playerBestRoles = new Map<unknown, BestRoleDetails>();
 
   for (const [uid, scores] of roleScoresMap.entries()) {
     if (scores.length === 0) {

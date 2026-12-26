@@ -23,11 +23,14 @@ export interface StatDetail {
   weight: number;
 }
 
+/** The middle and spread of a pool: quartiles, or percentiles for the stats that use them. */
 export interface StatDistribution {
-  iqr: number;
-  median: number;
-  p50: number;
-  range: number;
+  iqr?: number;
+  median?: number;
+  p10?: number;
+  p50?: number;
+  p90?: number;
+  range?: number;
 }
 
 export interface StatScoreResult {
@@ -154,8 +157,30 @@ function detectStatRange(rawV: unknown): boolean {
   return parseNumber(m[0]) !== null && parseNumber(m[1]) !== null;
 }
 
+/** How many spreads of its pool a value lies above the middle of the pool. */
+function stepsFromMiddle(
+  k: string,
+  value: number,
+  {
+    dist = { iqr: 1, median: 0, p50: 0, range: 1 },
+    player,
+    usesRange
+  }: {
+    dist?: StatDistribution | undefined;
+    player: Readonly<Record<string, unknown>>;
+    usesRange: boolean;
+  },
+  cleanValue: CleanValue
+): number {
+  const difference = value - ((usesRange ? dist.p50 : dist.median) ?? 0);
+  const spread = (usesRange ? dist.range : dist.iqr) ?? 1;
+  return spread === 0
+    ? eventsBetween(k, difference, player, cleanValue)
+    : difference / Math.max(MIN_STAT_SPREAD, spread);
+}
+
 export function computeStatScore(
-  player: Record<string, any>,
+  player: Readonly<Record<string, unknown>>,
   keyStats: string[],
   config: { isLow: boolean; position: string; statDist: Record<string, StatDistribution> },
   cleanValue: CleanValue
@@ -209,14 +234,8 @@ export function computeStatScore(
       });
       missingStatCount++;
     } else {
-      const dist = statDist[k] ?? { iqr: 1, median: 0, p50: 0, range: 1 };
       const usesRange = (position === 'GK' && k === 'Pas %') || k === 'OP-KP %';
-      const difference = v - (usesRange ? dist.p50 : dist.median);
-      const spread = usesRange ? dist.range : dist.iqr;
-      const steps =
-        spread === 0
-          ? eventsBetween(k, difference, player, cleanValue)
-          : difference / Math.max(MIN_STAT_SPREAD, spread);
+      const steps = stepsFromMiddle(k, v, { dist: statDist[k], player, usesRange }, cleanValue);
       const isNegative = (NEGATIVE_STATS as readonly string[]).includes(k);
       const sc = Math.max(0, Math.min(20, 10 + (isNegative ? -steps : steps) * POINTS_PER_STEP));
       sSum += sc * w;
