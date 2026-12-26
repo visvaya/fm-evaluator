@@ -421,4 +421,18 @@ describe('deriveProcessorStats input names and totals', () => {
     expect(player).not.toHaveProperty('Saves Held/Shots Faced Ratio');
     expect(player).not.toHaveProperty('Saves/Goal Conceded');
   });
+
+  it.each([
+    ['statistic_passes_attempted', 'Pas %'],
+    ['statistic_tackles_attempted', 'Tck %']
+  ])('derives no share without the completed count (%s)', (attempts, share) => {
+    const given: PlayerRow = { Mins: 900, [attempts]: 10, [share]: '80' };
+    const missing: PlayerRow = { Mins: 900, [attempts]: 10 };
+
+    derive(given);
+    derive(missing);
+
+    expect(given[share]).toBe('80');
+    expect(missing[share]).toBeUndefined();
+  });
 });

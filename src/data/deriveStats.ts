@@ -112,7 +112,7 @@ function fillDerivedStats({
   const pasC = getV('statistic_passes_completed');
   const statPasA = getV('statistic_passes_attempted');
   if (statPasA !== null && statPasA > 0) {
-    player['Pas %'] = (((pasC ?? 0) / statPasA) * 100).toFixed(1);
+    if (pasC !== null) player['Pas %'] = ((pasC / statPasA) * 100).toFixed(1);
     player['Pas A/90'] = (statPasA * factor90).toFixed(2);
   }
 
@@ -120,7 +120,7 @@ function fillDerivedStats({
   const statTckC = getV('statistic_tackles_completed');
   const statTckA = getV('statistic_tackles_attempted');
   if (statTckA !== null && statTckA > 0) {
-    player['Tck %'] = (((statTckC ?? 0) / statTckA) * 100).toFixed(1);
+    if (statTckC !== null) player['Tck %'] = ((statTckC / statTckA) * 100).toFixed(1);
     player['Tck A/90'] = (statTckA * factor90).toFixed(2);
   }
 
