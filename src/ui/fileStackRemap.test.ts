@@ -86,4 +86,24 @@ describe('fileStackRemap', () => {
       2: 'basic_uid'
     });
   });
+
+  it.each(['skip', undefined, { 1: 5 }])(
+    'refuses a header dialog answer that does not read: %j',
+    async (answer) => {
+      class HeaderMappingModal {
+        public show = vi.fn().mockResolvedValue(answer);
+      }
+
+      await expect(
+        requestUserMappings({
+          HeaderMappingModal,
+          currentColumnMap: {},
+          fileName: 'players.html',
+          headers: ['name', 'club'],
+          languageConfig: null,
+          schemaRegistry: null
+        })
+      ).rejects.toHaveProperty('name', 'ZodError');
+    }
+  );
 });
