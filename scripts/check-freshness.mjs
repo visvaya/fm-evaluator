@@ -119,10 +119,12 @@ export const nodeFloorResult = ({ nvmrc, engines, index }) => {
   const floor = engineFloor(engines);
   if (!Number.isInteger(major) || floor === undefined)
     return { status: 'unreadable', text: 'needs a major line in .nvmrc and a full version in package.json engines.node' };
-  const newestSecurity = index
+  const ofLine = index.filter((entry) => parseVersion(entry.version)?.[0] === major);
+  // An index without the line says nothing about the floor, so it must not pass as current.
+  if (ofLine.length === 0) return { status: 'unreadable', text: `nodejs.org lists no release of Node ${major}` };
+  const newestSecurity = ofLine
     .filter((entry) => entry.security === true)
     .map((entry) => parseVersion(entry.version))
-    .filter((version) => version !== undefined && version[0] === major)
     .reduce((best, version) => (best === undefined || compareVersions(version, best) > 0 ? version : best), undefined);
   if (newestSecurity === undefined) return { status: 'ok', text: `floor ${show(floor)}, no security release of Node ${major} yet` };
   // The suggestion keeps the project's operator: a preinstall check may accept only one form.
@@ -156,13 +158,26 @@ const findLine = (releases, cycle) => {
     .reduce((best, release) => (best === undefined || release.name.length > best.name.length ? release : best), undefined);
 };
 
+const isAbsent = (date) => date === null || date === undefined;
+
 /** The outcome that a line's end date alone forces when it cannot be read; undefined to judge it further. */
 const undatedEndResult = (line) => {
   if (!Number.isNaN(Date.parse(line.eolFrom ?? ''))) return undefined;
   // endoflife.date marks some old lines out of support without a date (Node 3, 2026-12-12).
   if (line.isEol === true) return { status: 'outdated', text: `line ${line.name} out of support (no readable end date)` };
-  if (line.eolFrom === null || line.eolFrom === undefined) return undefined;
+  if (isAbsent(line.eolFrom)) return undefined;
   return { status: 'unreadable', text: `line ${line.name} has an end date that cannot be read: ${line.eolFrom}` };
+};
+
+/** The first date of a line that is judged and given but cannot be read; undefined when there is none. */
+const unreadableDate = (release, lts) =>
+  [release.eolFrom, lts ? release.ltsFrom : undefined, release.releaseDate].find(
+    (date) => !isAbsent(date) && Number.isNaN(Date.parse(date)),
+  );
+
+const currentText = (line, endsSoon, successor) => {
+  if (isAbsent(line.eolFrom)) return `line ${line.name} has no announced end date`;
+  return endsSoon ? `line ${line.name} support ends ${line.eolFrom}, ${successor}` : `line ${line.name} supported until ${line.eolFrom}`;
 };
 
 /**
@@ -180,18 +195,17 @@ export const eolResult = ({ cycle, releases, nowMs, leadDays, newerAfterDays }) 
   if (undated !== undefined) return undated;
   const lts = line.isLts === true;
   // Newer supported lines to move to, newest first; for an LTS line only newer LTS lines.
-  const candidates = releases
+  const moves = releases
     .slice(0, releases.indexOf(line))
-    .filter(
-      (release) =>
-        release.isEol !== true &&
-        (release.eolFrom === null || release.eolFrom === undefined || Date.parse(release.eolFrom) > nowMs) &&
-        (!lts || release.isLts === true),
-    );
+    .filter((release) => release.isEol !== true && (!lts || release.isLts === true));
+  const candidates = moves.filter(
+    (release) => isAbsent(release.eolFrom) || Date.parse(release.eolFrom) > nowMs,
+  );
   const newer = candidates[0];
   const kind = lts ? 'LTS line' : 'line';
   const successor = newer === undefined ? `no newer supported ${kind} yet` : `newest supported ${newer.name}`;
-  if (line.eolFrom !== null && line.eolFrom !== undefined && Date.parse(line.eolFrom) <= nowMs)
+  const hasEnd = !isAbsent(line.eolFrom);
+  if (hasEnd && Date.parse(line.eolFrom) <= nowMs)
     return { status: 'outdated', text: `line ${line.name} out of support since ${line.eolFrom}, ${successor}` };
   // The oldest newer line decides: a fresh newest line must not hide one that has long been out.
   const since = (release) => (lts ? (release.ltsFrom ?? release.releaseDate) : release.releaseDate);
@@ -204,13 +218,14 @@ export const eolResult = ({ cycle, releases, nowMs, leadDays, newerAfterDays }) 
       status: 'outdated',
       text: `line ${line.name} still supported, but ${settled.name} is ${lts ? 'LTS' : 'out'} since ${since(settled)}, ${successor}`,
     };
-  if (line.eolFrom === null || line.eolFrom === undefined) return { status: 'ok', text: `line ${line.name} has no announced end date` };
-  const endsMs = Date.parse(line.eolFrom);
-  if (endsMs - nowMs > leadDays * DAY_MS) return { status: 'ok', text: `line ${line.name} supported until ${line.eolFrom}` };
-  return {
-    status: newer === undefined ? 'ok' : 'outdated',
-    text: `line ${line.name} support ends ${line.eolFrom}, ${successor}`,
-  };
+  const endsSoon = hasEnd && Date.parse(line.eolFrom) - nowMs <= leadDays * DAY_MS;
+  if (endsSoon && newer !== undefined)
+    return { status: 'outdated', text: `line ${line.name} support ends ${line.eolFrom}, ${successor}` };
+  // Only now: a newer line that cannot be judged rules out "current", never a verdict that holds without it.
+  const garbled = moves.find((release) => unreadableDate(release, lts) !== undefined);
+  if (garbled !== undefined)
+    return { status: 'unreadable', text: `newer line ${garbled.name} has a date that cannot be read: ${unreadableDate(garbled, lts)}` };
+  return { status: 'ok', text: currentText(line, endsSoon, successor) };
 };
 
 /** 2 when a request failed, else 1 when an item is not current, else 0. */

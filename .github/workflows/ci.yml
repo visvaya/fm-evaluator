@@ -308,8 +308,8 @@ jobs:
       - name: Dockerfiles (hadolint)
         if: ${{ !cancelled() && steps.scope.outputs.security == 'true' }}
         env:
-          HADOLINT_VERSION: 2.16.1
-          HADOLINT_SHA256: a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244
+          HADOLINT_VERSION: 2.17.0
+          HADOLINT_SHA256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
         run: |
           binary="$RUNNER_TEMP/hadolint"
           curl --fail --silent --show-error --location --retry 3 --output "$binary" \
