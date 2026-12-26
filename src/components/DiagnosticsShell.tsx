@@ -52,15 +52,18 @@ export function DiagnosticsShell() {
   const totalRecords = dbHealth
     ? Object.values(dbHealth.tables).reduce((sum, value) => sum + (value ?? 0), 0)
     : 0;
+  const lastChange = dbHealth?.lastAudit ? formatRelativeTimestamp(dbHealth.lastAudit) : null;
   const dbSummary = dbHealthLoading
-    ? 'Sprawdzam Dexie…'
+    ? t('diag_db_checking')
     : dbHealthError
-      ? `Błąd zdrowia DB: ${dbHealthError}`
+      ? t('diag_db_error', 'ui', { error: dbHealthError })
       : dbHealth
-        ? `Łącznie ${totalRecords} rekordów (backupów: ${dbHealth.backups}). Ostatni audit: ${
-            dbHealth.lastAudit ? formatRelativeTimestamp(dbHealth.lastAudit) : 'brak audytów'
-          }.`
-        : 'Brak danych o DB.';
+        ? t('diag_db_summary', 'ui', {
+            backups: dbHealth.backups,
+            last: lastChange ?? t('diag_no_changes'),
+            total: totalRecords
+          })
+        : t('diag_db_none');
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -77,9 +80,15 @@ export function DiagnosticsShell() {
   const latestSample = getLatestVitalSample();
   const webVitalsSummary = webVitalsActive
     ? latestSample
-      ? `Ostatnia aktualizacja ${new Date(latestSample.at).toLocaleTimeString('pl-PL')}.`
-      : 'Sampler aktywny – brak danych.'
-    : 'Sampler nieaktywny.';
+      ? t('vitals_last_update', 'ui', {
+          time: new Date(latestSample.at).toLocaleTimeString(getLocale())
+        })
+      : t('vitals_no_data')
+    : null;
+  const swBackupAnswer = serviceWorkerHealth
+    ? t(serviceWorkerHealth.backupAvailable ? 'answer_yes' : 'answer_no')
+    : '–';
+  const vitalsMode = modeLabelForVitals(webVitalsManualOverride);
 
   return (
     <>
@@ -90,12 +99,12 @@ export function DiagnosticsShell() {
         className={`${isOpen ? 'absolute' : 'hidden'} right-4 top-16 z-[125] w-80 rounded-2xl border border-border bg-background p-4 shadow-2xl`}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide">Diagnostics</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide">{t('diagnostics')}</h2>
           <button
             id="sw-toggle-diagnostics"
             type="button"
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary transition hover:bg-surface hover:text-text-primary"
-            aria-label="Zamknij"
+            aria-label={t('close')}
             onClick={closeDiagnostics}
           >
             <X className="h-4 w-4" />
@@ -104,58 +113,66 @@ export function DiagnosticsShell() {
         <div className="mt-3 max-h-[calc(100vh-12rem)] overflow-y-auto space-y-2 pr-0.5 text-xs text-text-secondary">
           <div className="rounded-lg border border-border/50 p-2.5 space-y-1">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
-              Runtime
+              {t('diag_runtime')}
             </p>
             <div id="profile-banner" aria-live="polite" data-profile={profileReport?.profile}>
               <div id="profile-banner-headline" className="font-semibold text-text-primary">
                 {profileReport
                   ? getProfileHeadline(profileReport.profile)
-                  : 'Profil runtime niedostępny'}
+                  : t('diag_profile_unknown')}
               </div>
               <div id="profile-banner-details">
                 {profileReport
                   ? getProfileDetails(profileReport, serviceWorkerHealth, tabRole)
-                  : 'Brak danych profilu runtime.'}
+                  : null}
               </div>
             </div>
           </div>
 
           <div className="rounded-lg border border-border/50 p-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted mb-1.5">
-              Service Worker
+              {t('diag_sw')}
             </p>
             <div id="sw-diagnostics" className="space-y-0.5">
               <div id="sw-diag-version">
-                SW: {serviceWorkerHealth ? `v${serviceWorkerHealth.swVersion}` : '–'}
+                {t('diag_sw_version', 'ui', { version: serviceWorkerHealth?.swVersion ?? '–' })}
               </div>
-              <div id="sw-diag-cache">Cache: {serviceWorkerHealth?.cacheName || '–'}</div>
+              <div id="sw-diag-cache">
+                {t('diag_sw_name', 'ui', { name: serviceWorkerHealth?.cacheName || '–' })}
+              </div>
               <div id="sw-diag-entries">
-                Pliki: {serviceWorkerHealth ? serviceWorkerHealth.cachedEntries : '–'}
+                {t('diag_sw_entries', 'ui', { count: serviceWorkerHealth?.cachedEntries ?? '–' })}
               </div>
-              <div id="sw-diag-profile">Profil: {serviceWorkerHealth?.profile?.profile || '–'}</div>
+              <div id="sw-diag-profile">
+                {t('diag_sw_profile', 'ui', {
+                  profile: serviceWorkerHealth?.profile?.profile || '–'
+                })}
+              </div>
               <div
                 id="sw-diag-backup"
                 data-status={serviceWorkerHealth?.backupAvailable ? 'ok' : 'warn'}
               >
-                Backup:{' '}
-                {serviceWorkerHealth ? (serviceWorkerHealth.backupAvailable ? 'TAK' : 'NIE') : '–'}
+                {t('diag_sw_copy', 'ui', { answer: swBackupAnswer })}
               </div>
             </div>
           </div>
 
           <div className="rounded-lg border border-border/50 p-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted mb-1.5">
-              Database
+              {t('diag_database')}
             </p>
             <div id="db-health-summary" className="mb-1">
               {dbSummary}
             </div>
             <div className="space-y-0.5">
-              <div id="db-health-version">DB: {dbHealth ? `v${dbHealth.version}` : 'v–'}</div>
-              <div id="db-health-backups">Backupy: {dbHealth ? dbHealth.backups : '–'}</div>
+              <div id="db-health-version">
+                {t('diag_db_version', 'ui', { version: dbHealth?.version ?? '–' })}
+              </div>
+              <div id="db-health-backups">
+                {t('diag_backups_count', 'ui', { count: dbHealth?.backups ?? '–' })}
+              </div>
               <div id="db-health-lastAudit">
-                Ostatni audit:{' '}
-                {dbHealth?.lastAudit ? formatRelativeTimestamp(dbHealth.lastAudit) : '–'}
+                {t('diag_last_change', 'ui', { last: lastChange ?? '–' })}
               </div>
             </div>
             <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5">
@@ -174,13 +191,13 @@ export function DiagnosticsShell() {
 
           <div className="rounded-lg border border-border/50 p-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted mb-1.5">
-              Backups
+              {t('diag_backups')}
             </p>
             <div id="db-backup-list" className="space-y-1.5">
               {backupsError ? (
                 <div>{backupsError}</div>
               ) : backups.length === 0 ? (
-                <div>Brak kopii zapasowych Dexie.</div>
+                <div>{t('diag_backups_none')}</div>
               ) : (
                 backups.map((backup) => (
                   <div
@@ -188,9 +205,8 @@ export function DiagnosticsShell() {
                     className="flex items-center justify-between gap-2 rounded-lg bg-surface/70 px-2.5 py-1.5"
                   >
                     <span className="min-w-0 truncate">
-                      {backup.label
-                        ? `${backup.label} (${new Date(backup.createdAt).toLocaleString(getLocale())})`
-                        : `Backup #${backup.id} (${new Date(backup.createdAt).toLocaleString(getLocale())})`}
+                      {backup.label || t('diag_backup_name', 'ui', { id: String(backup.id) })} (
+                      {new Date(backup.createdAt).toLocaleString(getLocale())})
                     </span>
                     <button
                       type="button"
@@ -200,7 +216,7 @@ export function DiagnosticsShell() {
                         void restoreBackup(backup);
                       }}
                     >
-                      Przywróć
+                      {t('diag_backup_restore')}
                     </button>
                   </div>
                 ))
@@ -210,15 +226,13 @@ export function DiagnosticsShell() {
 
           <div className="rounded-lg border border-border/50 p-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted mb-1.5">
-              Log
+              {t('diag_log')}
             </p>
             <div
               id="sw-diagnostics-log"
               className="rounded-lg bg-surface/70 p-2.5 whitespace-pre-line leading-relaxed"
             >
-              {diagnosticsLog.length > 0
-                ? diagnosticsLog.join('\n')
-                : 'Brak logów diagnostycznych.'}
+              {diagnosticsLog.length > 0 ? diagnosticsLog.join('\n') : t('diag_log_empty')}
             </div>
           </div>
 
@@ -227,12 +241,10 @@ export function DiagnosticsShell() {
             className="rounded-lg border border-border/50 p-2.5 space-y-1.5"
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
-              Web Vitals
+              {t('vitals_title')}
             </p>
             <div id="web-vitals-status">
-              {webVitalsActive
-                ? `Sampler aktywny (${modeLabelForVitals(webVitalsManualOverride)})`
-                : `Sampler nieaktywny (${modeLabelForVitals(webVitalsManualOverride)})`}
+              {t(webVitalsActive ? 'vitals_on' : 'vitals_off', 'ui', { mode: vitalsMode })}
             </div>
             <div id="web-vitals-summary">{webVitalsSummary}</div>
             <div className="space-y-0.5">
@@ -254,9 +266,7 @@ export function DiagnosticsShell() {
             >
               {webVitalsLog.length > 0
                 ? webVitalsLog.join('\n')
-                : webVitalsActive
-                  ? 'Sampler zbiera dane…'
-                  : 'Brak logów Web Vitals.'}
+                : t(webVitalsActive ? 'vitals_collecting' : 'vitals_log_empty')}
             </div>
           </div>
         </div>
@@ -269,7 +279,7 @@ export function DiagnosticsShell() {
               requestSwHealth();
             }}
           >
-            Refresh SW
+            {t('diag_refresh_cache')}
           </button>
           <button
             id="sw-apply-update"
@@ -290,7 +300,7 @@ export function DiagnosticsShell() {
               void triggerRollback();
             }}
           >
-            Rollback
+            {t('diag_rollback')}
           </button>
           <button
             id="db-refresh-health"
@@ -301,7 +311,7 @@ export function DiagnosticsShell() {
               void refreshDbHealth(true);
             }}
           >
-            Refresh DB
+            {t('diag_refresh_db')}
           </button>
           <button
             id="db-create-backup"
@@ -311,7 +321,7 @@ export function DiagnosticsShell() {
               void createBackup();
             }}
           >
-            Backup
+            {t('diag_create_backup')}
           </button>
           <button
             id="web-vitals-toggle"
@@ -322,7 +332,7 @@ export function DiagnosticsShell() {
               cycleWebVitalsMode();
             }}
           >
-            Tryb: {modeLabelForVitals(webVitalsManualOverride).toUpperCase()}
+            {t('vitals_mode', 'ui', { mode: vitalsMode })}
           </button>
           <button
             id="copy-diagnostics"
@@ -332,7 +342,7 @@ export function DiagnosticsShell() {
               void copyDiagnosticsSnapshot(buildDiagnosticsSnapshot());
             }}
           >
-            Copy
+            {t('copy')}
           </button>
           <button
             id="export-diagnostics"
@@ -342,7 +352,7 @@ export function DiagnosticsShell() {
               exportDiagnosticsSnapshot(buildDiagnosticsSnapshot());
             }}
           >
-            Export
+            {t('diag_export')}
           </button>
         </div>
       </aside>

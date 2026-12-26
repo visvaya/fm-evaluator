@@ -46,33 +46,33 @@ describe('runtimeUiBindings', () => {
     expect(renderLanguageDropdown).toHaveBeenCalledTimes(2);
   });
 
-  it('creates and clears the active focus trap for settings modal', async () => {
+  it('traps focus in the settings modal, closes it on Escape and returns to the opener', async () => {
     document.body.innerHTML = `
       <button id="settings-btn" type="button">Open</button>
-      <button id="close-settings" type="button">Close</button>
-      <div id="settings-modal"></div>
+      <div id="settings-modal" class="hidden"><input id="setting-percentile" /></div>
     `;
-
-    const trap = {
-      activate: vi.fn(),
-      deactivate: vi.fn()
-    };
-    createFocusTrap.mockReturnValue(trap);
+    const actual = await vi.importActual<{ createFocusTrap: (...args: unknown[]) => unknown }>(
+      '@/ui/focusTrap'
+    );
+    createFocusTrap.mockImplementation(actual.createFocusTrap);
+    const openButton = document.querySelector<HTMLButtonElement>('#settings-btn');
+    const modal = document.querySelector<HTMLElement>('#settings-modal');
 
     const { getActiveModalTrap, setupSettingsModalFocusTrap } = await import('./runtimeUiBindings');
-
     setupSettingsModalFocusTrap();
-    document.querySelector<HTMLButtonElement>('#settings-btn')?.click();
+    // React's handler runs after every listener bound on the button itself.
+    document.addEventListener('click', () => modal?.classList.remove('hidden'), { once: true });
+    openButton?.focus();
+    openButton?.click();
 
-    expect(createFocusTrap).toHaveBeenCalledOnce();
-    expect(trap.activate).toHaveBeenCalledOnce();
-    expect(getActiveModalTrap()).toBe(trap);
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('setting-percentile'));
+    expect(modal?.getAttribute('aria-modal')).toBe('true');
 
-    const modal = document.querySelector<HTMLElement>('#settings-modal');
-    modal?.classList.add('hidden');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
-    expect(trap.deactivate).toHaveBeenCalled();
+    await vi.waitFor(() => expect(document.activeElement).toBe(openButton));
+    expect(modal?.classList.contains('hidden')).toBe(true);
+    expect(modal?.hasAttribute('aria-modal')).toBe(false);
     expect(getActiveModalTrap()).toBeNull();
   });
 });

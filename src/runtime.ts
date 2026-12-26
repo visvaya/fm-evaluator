@@ -104,7 +104,7 @@ async function copyTextToClipboard(text: string) {
   const ok = document.execCommand('copy');
   textarea.remove();
   if (!ok) {
-    throw new Error('Document.execCommand("copy") zwrócił false');
+    throw new Error('Document.execCommand("copy") returned false');
   }
 }
 

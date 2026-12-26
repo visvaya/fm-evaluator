@@ -215,9 +215,7 @@ test.describe('Settings Modal', () => {
     }
   });
 
-  // Known app bug: the settings focus trap never activates (no aria-modal, Escape
-  // does not close); re-enable the test once the modal gets a working focus trap.
-  test.fixme('should close modal on Escape key', async ({ page }) => {
+  test('should close modal on Escape key', async ({ page }) => {
     await openSettingsModal(page);
 
     await page.keyboard.press('Escape');
