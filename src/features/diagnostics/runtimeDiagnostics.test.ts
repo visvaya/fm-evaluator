@@ -163,7 +163,7 @@ describe('restoreBackup', () => {
 
     expect(restoreState).not.toHaveBeenCalled();
     expect(browser.location.reload).not.toHaveBeenCalled();
-    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('quota');
+    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('backup_log_restore_failed');
   });
 
   it('keeps the page when the restore fails', async () => {
@@ -174,7 +174,7 @@ describe('restoreBackup', () => {
 
     expect(browser.location.reload).not.toHaveBeenCalled();
     expect(browser.alert).toHaveBeenCalledWith('restore_backup_failed');
-    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('broken');
+    expect(useDiagnosticsStore.getState().diagnosticsLog[0]).toContain('backup_log_restore_failed');
   });
 });
 

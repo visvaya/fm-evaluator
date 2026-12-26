@@ -413,7 +413,7 @@ export async function refreshBackupList() {
     const backups = await listDbBackups();
     setBackups(backups, null);
   } catch (error) {
-    setBackups([], `Nie udało się wczytać backupów: ${error}`);
+    setBackups([], t('backup_list_failed', 'ui', { error: String(error) }));
   }
 }
 
@@ -424,12 +424,12 @@ export async function restoreBackup(record: BackupRecord) {
   try {
     // The restore overwrites the current data, so it is saved first.
     await createStateBackup(t('backup_before_restore'));
-    appendDiagnosticsLog(`Przywracam backup #${record.id}…`);
+    appendDiagnosticsLog(t('backup_log_restoring', 'ui', { id: String(record.id) }));
     await restoreState(record);
     // The state in memory is older than the restored rows and the next save would write it back.
     window.location.reload();
   } catch (error) {
-    appendDiagnosticsLog(`Przywrócenie backupu nie powiodło się: ${error}`);
+    appendDiagnosticsLog(t('backup_log_restore_failed', 'ui', { error: String(error) }));
     window.alert(t('restore_backup_failed', 'ui', { error: String(error) }));
   }
 }

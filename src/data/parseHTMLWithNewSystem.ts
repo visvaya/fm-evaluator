@@ -87,7 +87,7 @@ export async function parseHTMLWithNewSystemData(
   const table = doc.querySelector('table');
 
   if (!table) {
-    throw new Error('Brak tabeli w pliku.');
+    throw new Error(t('import_no_table', 'ui'));
   }
 
   const tableRows = [...table.querySelectorAll('tr')];
@@ -110,9 +110,7 @@ export async function parseHTMLWithNewSystemData(
     console.log(`[DataProcessor] Language config loaded successfully`);
   } catch (error) {
     console.error('[DataProcessor] Failed to load language config for', detectedLanguage, error);
-    throw new Error(
-      `Nie można załadować konfiguracji języka ${detectedLanguage}. Sprawdź czy plik config/languages/${detectedLanguage}.json istnieje.`
-    );
+    throw new Error(t('import_language_config_failed', 'ui', { language: detectedLanguage }));
   }
 
   let columnMap: Record<string, any>;
@@ -214,9 +212,7 @@ export async function parseHTMLWithNewSystemData(
       console.error(
         'HeaderMappingModal is not available. Make sure src/ui/HeaderMappingModal.js is loaded.'
       );
-      throw new Error(
-        'Modal mapowania nagłówków nie jest dostępny. Odśwież stronę i spróbuj ponownie.'
-      );
+      throw new Error(t('import_app_incomplete', 'ui'));
     }
 
     const headerModal = new window.HeaderMappingModal();
@@ -431,9 +427,7 @@ export async function parseHTMLWithNewSystemData(
         console.error(
           'FormatVerificationModal is not available. Make sure src/ui/FormatVerificationModal.js is loaded.'
         );
-        throw new Error(
-          'Modal weryfikacji formatu nie jest dostępny. Odśwież stronę i spróbuj ponownie.'
-        );
+        throw new Error(t('import_app_incomplete', 'ui'));
       }
 
       const formatModal = new (window as any).FormatVerificationModal();

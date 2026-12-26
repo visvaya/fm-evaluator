@@ -871,12 +871,6 @@
     }
   },
   "src/components/SettingsShell.tsx": {
-    "i18next/no-literal-string": {
-      "count": 18
-    },
-    "language/no-polish-text": {
-      "count": 2
-    },
     "react/set-state-in-effect": {
       "count": 1
     }
@@ -1304,9 +1298,6 @@
     "complexity": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 2
-    },
     "max-classes-per-file": {
       "count": 1
     },
@@ -1651,9 +1642,6 @@
     "complexity": {
       "count": 1
     },
-    "language/no-polish-text": {
-      "count": 4
-    },
     "max-depth": {
       "count": 1
     },
@@ -1844,9 +1832,6 @@
     },
     "fp/no-mutation": {
       "count": 15
-    },
-    "language/no-polish-text": {
-      "count": 2
     },
     "no-console": {
       "count": 3
@@ -2249,11 +2234,6 @@
   "src/features/playerDetails/warningsModel.test.ts": {
     "typescript/no-unsafe-type-assertion": {
       "count": 1
-    }
-  },
-  "src/features/playerDetails/warningsModel.ts": {
-    "language/no-polish-text": {
-      "count": 3
     }
   },
   "src/features/runtime/parserRuntime.test.ts": {

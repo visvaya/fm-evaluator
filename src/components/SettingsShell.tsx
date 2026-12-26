@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { defaultSettings, parseSettingsInput, type AppSettings } from '@/config/settingsModel';
+import { useUiText } from '@/hooks/useUiText';
 import { rerunCurrentAnalysis } from '@/lib/legacyActionBridge';
 import { requestTableSync } from '@/lib/reactTableCompat';
 import { persistUIState } from '@/lib/uiBridge';
@@ -43,6 +44,7 @@ function toDraft(settings: AppSettings, rememberLang: boolean): FormDraft {
 }
 
 export function SettingsShell() {
+  const t = useUiText();
   const settings = useSettingsStore((s) => s.settings);
   const applySettings = useSettingsStore((s) => s.applySettings);
   const isSettingsOpen = useWorkspaceStore((s) => s.isSettingsOpen);
@@ -64,10 +66,8 @@ export function SettingsShell() {
   }, [isSettingsOpen]);
 
   const normWarning = (() => {
-    if (draft.normalizeStat && draft.normalizeAttr)
-      return 'Stat + Attr: Total jest automatycznie średnią znormalizowanych wartości';
-    if (draft.normalizeTotal)
-      return 'Total: Stat i Attr są zablokowane (Total normalizuje się niezależnie)';
+    if (draft.normalizeStat && draft.normalizeAttr) return t('settings_normalize_both');
+    if (draft.normalizeTotal) return t('settings_normalize_total_only');
     return null;
   })();
 
@@ -126,13 +126,13 @@ export function SettingsShell() {
       <div className="w-full max-w-2xl rounded-2xl border border-border bg-background p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <h2 id="settings-title" className="text-lg font-semibold text-text-primary">
-            Settings
+            {t('settings')}
           </h2>
           <button
             id="close-settings"
             type="button"
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border text-text-secondary transition hover:bg-surface hover:text-text-primary"
-            aria-label="Zamknij"
+            aria-label={t('close')}
             onClick={handleClose}
           >
             <X className="h-4 w-4" />
@@ -141,7 +141,7 @@ export function SettingsShell() {
 
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm text-text-primary">
-            <span>Percentile</span>
+            <span>{t('settings_percentile')}</span>
             <input
               id="setting-percentile"
               type="number"
@@ -155,12 +155,12 @@ export function SettingsShell() {
               className="text-left text-xs text-text-muted hover:text-text-secondary transition"
               onClick={() => setDraft((d) => ({ ...d, percentile: '95' }))}
             >
-              Reset
+              {t('settings_reset')}
             </button>
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm text-text-primary">
-            <span>Minimum minutes</span>
+            <span>{t('settings_min_minutes')}</span>
             <input
               id="setting-min-minutes"
               type="number"
@@ -175,12 +175,12 @@ export function SettingsShell() {
               className="text-left text-xs text-text-muted hover:text-text-secondary transition"
               onClick={() => setDraft((d) => ({ ...d, minMins: '' }))}
             >
-              Reset
+              {t('settings_reset')}
             </button>
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm text-text-primary">
-            <span>Beeswarm limit</span>
+            <span>{t('settings_beeswarm_limit')}</span>
             <input
               id="setting-max-beeswarm-players"
               type="number"
@@ -194,12 +194,12 @@ export function SettingsShell() {
               className="text-left text-xs text-text-muted hover:text-text-secondary transition"
               onClick={() => setDraft((d) => ({ ...d, maxBeeswarmPlayers: '500' }))}
             >
-              Reset
+              {t('settings_reset')}
             </button>
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm text-text-primary">
-            <span>Penalty xG factor</span>
+            <span>{t('settings_penalty_xg')}</span>
             <input
               id="setting-penalty-xg-factor"
               type="number"
@@ -214,7 +214,7 @@ export function SettingsShell() {
               className="text-left text-xs text-text-muted hover:text-text-secondary transition"
               onClick={() => setDraft((d) => ({ ...d, penaltyXGFactor: '0.76' }))}
             >
-              Reset
+              {t('settings_reset')}
             </button>
           </label>
         </div>
@@ -229,7 +229,7 @@ export function SettingsShell() {
               disabled={totalDisabled}
               onChange={(e) => handleNormChange('normalizeTotal', e.target.checked)}
             />
-            <span>Normalize total</span>
+            <span>{t('settings_normalize_total')}</span>
           </label>
           <label className="flex items-center gap-2.5 text-sm text-text-primary">
             <input
@@ -240,7 +240,7 @@ export function SettingsShell() {
               disabled={statAttrDisabled}
               onChange={(e) => handleNormChange('normalizeStat', e.target.checked)}
             />
-            <span>Normalize stat</span>
+            <span>{t('settings_normalize_stat')}</span>
           </label>
           <label className="flex items-center gap-2.5 text-sm text-text-primary">
             <input
@@ -251,7 +251,7 @@ export function SettingsShell() {
               disabled={statAttrDisabled}
               onChange={(e) => handleNormChange('normalizeAttr', e.target.checked)}
             />
-            <span>Normalize attr</span>
+            <span>{t('settings_normalize_attr')}</span>
           </label>
           <label className="flex items-center gap-2.5 text-sm text-text-primary">
             <input
@@ -263,7 +263,7 @@ export function SettingsShell() {
                 setDraft((d) => ({ ...d, rememberLanguageChoice: e.target.checked }))
               }
             />
-            <span>Remember file language choice</span>
+            <span>{t('settings_remember_file_language')}</span>
           </label>
           {normWarning === null ? (
             <p id="normalization-warning" className="hidden" />
@@ -286,7 +286,7 @@ export function SettingsShell() {
               checked={draft.ldcFilterEnabled}
               onChange={(e) => setDraft((d) => ({ ...d, ldcFilterEnabled: e.target.checked }))}
             />
-            <span>Enable LDC filter</span>
+            <span>{t('settings_ldc_enable')}</span>
           </label>
           <div
             id="ldc-filter-inputs"
@@ -318,7 +318,7 @@ export function SettingsShell() {
               checked={draft.pAdjEnabled}
               onChange={(e) => setDraft((d) => ({ ...d, pAdjEnabled: e.target.checked }))}
             />
-            <span>Possession adjustment (PAdj)</span>
+            <span>{t('settings_padj')}</span>
           </label>
         </div>
 
@@ -329,7 +329,7 @@ export function SettingsShell() {
             className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-hover"
             onClick={() => void handleSave()}
           >
-            Save
+            {t('settings_save')}
           </button>
           <button
             id="reset-all-settings"
@@ -337,7 +337,7 @@ export function SettingsShell() {
             className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text-primary transition hover:bg-surface"
             onClick={handleResetAll}
           >
-            Reset all
+            {t('settings_reset_all')}
           </button>
         </div>
       </div>
