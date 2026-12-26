@@ -50,7 +50,9 @@ export interface RuntimeSignals {
 
 /** What the browser and the server allow; the runtime profile follows from it alone. */
 export function readRuntimeSignals(): RuntimeSignals {
-  const connection = (navigator as Navigator & { connection?: Record<string, unknown> }).connection;
+  const { connection } = navigator as Navigator & {
+    connection?: { effectiveType?: unknown; saveData?: unknown };
+  };
   const effectiveType =
     typeof connection?.effectiveType === 'string' ? connection.effectiveType : undefined;
   const cores = navigator.hardwareConcurrency;

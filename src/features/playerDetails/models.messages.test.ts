@@ -11,7 +11,10 @@ describe('getPlayerDetailsModel messages', () => {
 
     const model = getPlayerDetailsModel({
       foot: 'Prawa',
+      name: 'P',
       position: 'GK',
+      statScore: 0,
+      totalScore: 0,
       suggestion: 'Śledź',
       uid: '1'
     });
