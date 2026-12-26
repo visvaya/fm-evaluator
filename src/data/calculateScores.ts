@@ -202,8 +202,8 @@ export function calculateScoresData(params: CalculateScoresParams): CalculateSco
   }
 
   const filterTotalRatio = (p: ScoredPlayer) => !p.isLow && !p.hasManyMissing;
-  const filterStatRatio = (p: ScoredPlayer) => !p.isLow && p.statScore !== undefined;
-  const filterAttrRatio = (p: ScoredPlayer) => !p.hasManyMissing && p.attrScore !== undefined;
+  const filterStatRatio = (p: ScoredPlayer) => !p.isLow;
+  const filterAttrRatio = (p: ScoredPlayer) => !p.hasManyMissing;
 
   const calculateRatiosForType = (
     scoreKey: 'attrScore' | 'statScore' | 'totalScore',

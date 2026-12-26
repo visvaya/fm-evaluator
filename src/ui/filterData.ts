@@ -171,8 +171,7 @@ function matchesMoneyRange(
 
 function getBestRoleScore(value: unknown): null | number {
   if (value && typeof value === 'object' && 'score' in value) {
-    const score = Number(value.score);
-    return Number.isFinite(score) ? score : null;
+    return Number(value.score);
   }
   if (typeof value === 'string') {
     return Number.parseFloat(/^([\d.]+)/.exec(value)?.[1] || '0');
