@@ -591,30 +591,30 @@
       "是": "Yes"
     },
     "foot_strength": {
-      "凑​合": "Reasonable",
-      "欠​佳": "Weak",
-      "精​准": "Very Strong",
-      "笨​拙": "Very Weak",
-      "不​错": "Fairly Strong",
-      "擅​长": "Strong"
+      "凑合": "Reasonable",
+      "欠佳": "Weak",
+      "精准": "Very Strong",
+      "笨拙": "Very Weak",
+      "不错": "Fairly Strong",
+      "擅长": "Strong"
     },
     "basic_contract_type_detail": {
-      "逐​月短​期合​同": "Month To Month",
-      "全​职合​同": "Full Contract",
-      "租​借": "Loan"
+      "逐月短期合同": "Month To Month",
+      "全职合同": "Full Contract",
+      "租借": "Loan"
     },
     "basic_style": {
-      "创​造型": "Creative",
-      "身​体型": "Physical",
-      "聪​明": "Intelligent",
-      "扑​救能​力出​色": "Shot Stopper",
-      "领​导型": "Leader",
-      "技​术型": "Technical",
-      "果​断型": "Assertive",
-      "开​球能​力出​色": "Distributor"
+      "创造型": "Creative",
+      "身体型": "Physical",
+      "聪明": "Intelligent",
+      "扑救能力出色": "Shot Stopper",
+      "领导型": "Leader",
+      "技术型": "Technical",
+      "果断型": "Assertive",
+      "开球能力出色": "Distributor"
     },
     "basic_home_grown_status": {
-      "本​国培​养(15-21)": "Trained in nation (15-21)"
+      "本国培养(15-21)": "Trained in nation (15-21)"
     }
   },
   "multipliers": {
