@@ -51,7 +51,26 @@
     ></script>
   </head>
   <body class="min-h-screen bg-background">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app renders, without words that would need the message catalogs. -->
+      <div class="flex min-h-screen items-center justify-center p-6 text-center">
+        <output
+          id="app-loading"
+          aria-label="FM Evaluator"
+          class="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent"
+        ></output>
+        <div id="app-load-failed" role="alert" class="flex flex-col items-center gap-3" hidden>
+          <p>The app could not load. <span lang="pl">Nie udało się wczytać aplikacji.</span></p>
+          <button
+            id="app-reload"
+            type="button"
+            class="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text-primary"
+          >
+            Reload · <span lang="pl">Odśwież</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
