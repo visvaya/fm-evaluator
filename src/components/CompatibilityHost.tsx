@@ -112,7 +112,7 @@ export const CompatibilityHost = React.memo(function CompatibilityHost() {
       <PossessionShell />
 
       <div id="health-check-modal" className="hidden" />
-      <input id="files-input" type="file" accept=".html,.htm,.csv" className="hidden" />
+      <input id="files-input" type="file" accept=".html,.htm" className="hidden" />
 
       <button id="reset-data-btn" type="button" className="hidden" />
     </>
