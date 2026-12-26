@@ -84,6 +84,24 @@ describe('LanguageConfigLoader', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
+    it('should give each of two languages loaded at once its own config', async () => {
+      const answer = (url: string) =>
+        Promise.resolve({
+          json: () => Promise.resolve(mockConfig(url.includes('/en.json') ? 'en' : 'pl')),
+          ok: true
+        });
+      vi.stubGlobal('fetch', vi.fn(answer));
+
+      const [en, pl] = await Promise.all([
+        loader.loadLanguageConfig('en'),
+        loader.loadLanguageConfig('pl')
+      ]);
+
+      expect(en).toEqual(mockConfig('en'));
+      expect(pl).toEqual(mockConfig('pl'));
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
     it('should throw on HTTP error', async () => {
       mockFetchFailure(404, 'Not Found');
       await expect(loader.loadLanguageConfig('xx')).rejects.toThrow(
