@@ -3,7 +3,6 @@
 import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { COUNTRY_CODE_MAP } from '@/config/constants';
-import { t } from '@/i18n';
 import { translateCount } from '@/utils/translateCount';
 
 import type { LeagueMappings } from '@/config/ldcConfig';
@@ -43,8 +42,12 @@ export interface MissingLeagueCountryGroup {
   subGroups: MissingLeagueSubGroup[];
 }
 
+/** What changed in a recheck. The sentence is made at render, so it follows the language. */
 export interface MissingLeagueRecheckSummary {
-  message: string;
+  added: readonly string[];
+  after: number;
+  before: number;
+  removed: readonly string[];
   tone: 'neutral' | 'positive' | 'warning';
 }
 
@@ -449,61 +452,53 @@ function listNames(names: readonly string[]) {
   return `${names.slice(0, 3).join(', ')}${names.length > 3 ? '...' : ''}`;
 }
 
+function getRecheckTone(before: number, after: number): MissingLeagueRecheckSummary['tone'] {
+  if (after < before) return 'positive';
+  return after > before ? 'warning' : 'neutral';
+}
+
 export function buildMissingLeagueRecheckSummary(
   previousMissing: MissingLeagueCandidate[],
   nextMissing: MissingLeagueCandidate[]
 ): MissingLeagueRecheckSummary {
   const previousNames = new Set(previousMissing.map((league) => league.name));
   const nextNames = new Set(nextMissing.map((league) => league.name));
-  const added = [...nextNames].filter((name) => !previousNames.has(name));
-  const removed = [...previousNames].filter((name) => !nextNames.has(name));
-
-  if (previousMissing.length === nextMissing.length && added.length === 0 && removed.length === 0) {
-    return {
-      message: translateCount(t, 'ldc_recheck_unchanged', nextMissing.length),
-      tone: 'neutral'
-    };
-  }
-
-  if (nextMissing.length === 0) {
-    return {
-      message: t('ldc_recheck_all_added', 'ui', { before: previousMissing.length }),
-      tone: 'positive'
-    };
-  }
-
-  if (nextMissing.length < previousMissing.length) {
-    const removedText =
-      removed.length > 0 ? t('ldc_recheck_removed', 'ui', { names: listNames(removed) }) : '';
-    return {
-      message: t('ldc_recheck_fewer', 'ui', {
-        after: nextMissing.length,
-        before: previousMissing.length,
-        details: removedText
-      }),
-      tone: 'positive'
-    };
-  }
-
-  if (nextMissing.length > previousMissing.length) {
-    const addedText =
-      added.length > 0 ? t('ldc_recheck_added', 'ui', { names: listNames(added) }) : '';
-    return {
-      message: t('ldc_recheck_more', 'ui', {
-        after: nextMissing.length,
-        before: previousMissing.length,
-        details: addedText
-      }),
-      tone: 'warning'
-    };
-  }
-
-  const changedText =
-    added.length > 0 || removed.length > 0
-      ? t('ldc_recheck_counts', 'ui', { added: added.length, removed: removed.length })
-      : '';
   return {
-    message: t('ldc_recheck_changed', 'ui', { count: nextMissing.length, details: changedText }),
-    tone: 'neutral'
+    added: [...nextNames].filter((name) => !previousNames.has(name)),
+    after: nextMissing.length,
+    before: previousMissing.length,
+    removed: [...previousNames].filter((name) => !nextNames.has(name)),
+    tone: getRecheckTone(previousMissing.length, nextMissing.length)
   };
+}
+
+export function describeMissingLeagueRecheck(
+  t: (key: string, category?: 'ui', params?: Record<string, number | string>) => string,
+  { added, after, before, removed }: MissingLeagueRecheckSummary
+): string {
+  const isSameList = added.length === 0 && removed.length === 0;
+  if (before === after && isSameList) {
+    return translateCount(t, 'ldc_recheck_unchanged', after);
+  }
+
+  if (after === 0) {
+    return t('ldc_recheck_all_added', 'ui', { before });
+  }
+
+  if (after < before) {
+    const details =
+      removed.length > 0 ? t('ldc_recheck_removed', 'ui', { names: listNames(removed) }) : '';
+    return t('ldc_recheck_fewer', 'ui', { after, before, details });
+  }
+
+  if (after > before) {
+    const details =
+      added.length > 0 ? t('ldc_recheck_added', 'ui', { names: listNames(added) }) : '';
+    return t('ldc_recheck_more', 'ui', { after, before, details });
+  }
+
+  const details = isSameList
+    ? ''
+    : t('ldc_recheck_counts', 'ui', { added: added.length, removed: removed.length });
+  return t('ldc_recheck_changed', 'ui', { count: after, details });
 }

@@ -7,6 +7,7 @@ import { createLeagueIdentityKey } from '@/computing/ldcMappings';
 import { ldcSettings } from '@/config/ldcConfig';
 import {
   buildMissingLeagueRecheckSummary,
+  describeMissingLeagueRecheck,
   getDefaultBasketStars,
   type MissingLeagueCandidate,
   type MissingLeagueCountryGroup,
@@ -265,7 +266,7 @@ interface CountryGroupSectionProps {
   expandedCountryKeys: string[];
   expandedSubGroupKeys: string[];
   onOpenBulkAddDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
-  onOpenMatchDialog: (leagues: MissingLeagueCandidate[], title: string, country: string) => void;
+  onOpenMatchDialog: (leagues: MissingLeagueCandidate[], title: string) => void;
   onToggleCountryExpanded: (countryKey: string) => void;
   onToggleLeagueSelection: (league: MissingLeagueCandidate) => void;
   onToggleSubGroupExpanded: (subGroupKey: string) => void;
@@ -358,8 +359,7 @@ function CountryGroupSection({
                     countryGroup.leagues,
                     translateCount(t, 'ldc_match_for_country', countryGroup.leagues.length, {
                       country: countryLabel(t, countryGroup.country)
-                    }),
-                    countryGroup.country
+                    })
                   )
                 }
                 title={t('ldc_match_country_hint')}
@@ -413,15 +413,13 @@ function CountryGroupSection({
                     leagues,
                     translateCount(t, 'ldc_match_for_country', leagues.length, {
                       country: countryLabel(t, country)
-                    }),
-                    country
+                    })
                   )
                 }
                 onOpenManualMatch={(league) =>
                   onOpenMatchDialog(
                     [league],
-                    t('ldc_match_for_league', 'ui', { name: league.name }),
-                    league.nation || ''
+                    t('ldc_match_for_league', 'ui', { name: league.name })
                   )
                 }
                 onToggleExpanded={onToggleSubGroupExpanded}
@@ -682,6 +680,7 @@ export function LdcMissingPanel() {
   );
   const selectedCount = selectedLeagueNames.length;
   const selectedCountLabel = translateCount(t, 'ldc_selected_leagues', selectedCount);
+  const recheckMessage = recheckSummary ? describeMissingLeagueRecheck(t, recheckSummary) : '';
   const {
     expandedCountryKeys,
     expandedSubGroupKeys,
@@ -733,11 +732,7 @@ export function LdcMissingPanel() {
                 showAlertModal(t('ldc_nothing_selected'), t('ldc_no_leagues_selected'));
                 return;
               }
-              openMatchDialog(
-                selectedLeagues,
-                t('ldc_match_selected_title'),
-                t('ldc_selected_group')
-              );
+              openMatchDialog(selectedLeagues, t('ldc_match_selected_title'));
             }}
             title={t('ldc_match_selected_hint')}
             type="button"
@@ -821,7 +816,7 @@ export function LdcMissingPanel() {
         )}
         id="ldc-recheck-result"
       >
-        {recheckSummary?.message ?? ''}
+        {recheckMessage}
       </div>
 
       {missingLeagues.length === 0 ? (
@@ -842,9 +837,7 @@ export function LdcMissingPanel() {
                 expandedSubGroupKeys={expandedSubGroupKeys}
                 key={countryGroup.key}
                 onOpenBulkAddDialog={openBulkAddDialog}
-                onOpenMatchDialog={(leagues, title, country) =>
-                  openMatchDialog(leagues, title, country)
-                }
+                onOpenMatchDialog={(leagues, title) => openMatchDialog(leagues, title)}
                 onToggleCountryExpanded={(countryKey) =>
                   setExpandedCountryKeys((keys) =>
                     keys.includes(countryKey)

@@ -45,10 +45,10 @@ function getLastLeagueStarsValue() {
   return 0.5;
 }
 
-function getCountryWarning(t: ReturnType<typeof useUiText>, leagueId: string, rawValue: string) {
+function isNewCountry(leagueId: string, rawValue: string) {
   const nextCountry = rawValue.trim().toLowerCase();
   if (nextCountry.length === 0) {
-    return null;
+    return false;
   }
 
   const existingCountries = new Set(
@@ -58,7 +58,7 @@ function getCountryWarning(t: ReturnType<typeof useUiText>, leagueId: string, ra
       .filter((nation) => nation.length > 0)
   );
 
-  return existingCountries.has(nextCountry) ? null : t('ldc_new_country_warning');
+  return !existingCountries.has(nextCountry);
 }
 
 function normalizeRanks() {
@@ -239,7 +239,7 @@ export function LdcLeaguesSection() {
     settings,
     toggleSelectedLeagueId
   } = useLdcStore();
-  const [countryWarnings, setCountryWarnings] = useState<Record<string, string>>({});
+  const [countryWarnings, setCountryWarnings] = useState<Record<string, true>>({});
   const [highlightedLeagueIds, setHighlightedLeagueIds] = useState<string[]>([]);
   const [pendingFocusLeagueId, setPendingFocusLeagueId] = useState<null | string>(null);
   const deferredSearchTerm = useDeferredValue(searchTerm);
@@ -329,8 +329,7 @@ export function LdcLeaguesSection() {
   ) => {
     if (field === 'nation') {
       setCountryWarnings((current) => {
-        const warning = getCountryWarning(t, leagueId, rawValue);
-        if (warning === null) {
+        if (!isNewCountry(leagueId, rawValue)) {
           if (!(leagueId in current)) {
             return current;
           }
@@ -342,7 +341,7 @@ export function LdcLeaguesSection() {
 
         return {
           ...current,
-          [leagueId]: warning
+          [leagueId]: true
         };
       });
     }
@@ -352,8 +351,7 @@ export function LdcLeaguesSection() {
 
   const handleCountryInputChange = (leagueId: string, rawValue: string) => {
     setCountryWarnings((current) => {
-      const warning = getCountryWarning(t, leagueId, rawValue);
-      if (warning === null) {
+      if (!isNewCountry(leagueId, rawValue)) {
         if (!(leagueId in current)) {
           return current;
         }
@@ -365,7 +363,7 @@ export function LdcLeaguesSection() {
 
       return {
         ...current,
-        [leagueId]: warning
+        [leagueId]: true
       };
     });
   };

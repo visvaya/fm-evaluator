@@ -486,7 +486,6 @@
     "ldc_select_country": "Zaznacz wszystkie ligi w kraju",
     "ldc_select_group": "Zaznacz wszystkie ligi w grupie",
     "ldc_select_league": "Zaznacz ligę",
-    "ldc_selected_group": "Zaznaczone ligi",
     "ldc_selected_leagues_few": "{count} zaznaczone",
     "ldc_selected_leagues_many": "{count} zaznaczonych",
     "ldc_selected_leagues_one": "{count} zaznaczona",

@@ -27,7 +27,7 @@ function SortIndicator({
 }
 
 const LeagueRow = memo(function LeagueRow({
-  countryWarning,
+  hasNewCountry,
   isHighlighted,
   isSelected,
   onCommitField,
@@ -39,7 +39,7 @@ const LeagueRow = memo(function LeagueRow({
   row,
   showLdcRaw
 }: {
-  countryWarning: null | string;
+  hasNewCountry: boolean;
   isHighlighted: boolean;
   isSelected: boolean;
   onCommitField: (leagueId: string, field: LeagueEditableField, value: string) => void;
@@ -52,6 +52,7 @@ const LeagueRow = memo(function LeagueRow({
   showLdcRaw: boolean;
 }) {
   const t = useUiText();
+  const countryWarning = hasNewCountry ? t('ldc_new_country_warning') : '';
   const [resetCount, setResetCount] = useState(0);
   const [rankResets, setRankResets] = useState(0);
   // Remounts the uncontrolled fields, so that they show the stored values again.
@@ -130,9 +131,7 @@ const LeagueRow = memo(function LeagueRow({
       <td className="px-2 py-1.5">
         <input
           className={`w-full rounded border px-2 py-1 font-sans text-xs ${
-            countryWarning === null
-              ? 'border-border/35 bg-background'
-              : 'border-yellow-400 bg-yellow-50/60'
+            hasNewCountry ? 'border-yellow-400 bg-yellow-50/60' : 'border-border/35 bg-background'
           }`}
           data-field="nation"
           data-league-index={String(row.originalIndex)}
@@ -145,12 +144,12 @@ const LeagueRow = memo(function LeagueRow({
           onBlur={(event) => {
             onCommitField(row.rowId, 'nation', event.target.value);
           }}
-          title={countryWarning ?? ''}
+          title={countryWarning}
           type="text"
         />
-        {countryWarning === null ? null : (
+        {hasNewCountry ? (
           <div className="mt-1 text-[10px] text-yellow-700">{countryWarning}</div>
-        )}
+        ) : null}
       </td>
       {row.league.stars === null ? (
         <td className="px-2 py-1.5 text-text-muted">-</td>
@@ -240,7 +239,7 @@ const LeagueRow = memo(function LeagueRow({
 interface LdcLeaguesTableProps {
   allSelected: boolean;
   columnCount: number;
-  countryWarnings: Record<string, string>;
+  countryWarnings: Record<string, true>;
   highlightedLeagueIds: string[];
   onCommitField: (leagueId: string, field: LeagueEditableField, rawValue: string) => void;
   onCountryInputChange: (leagueId: string, rawValue: string) => void;
@@ -411,11 +410,7 @@ export function LdcLeaguesTable({
           {(shouldVirtualize ? virtualRows : rows).map((row) => (
             <LeagueRow
               key={row.rowId}
-              countryWarning={
-                Object.hasOwn(countryWarnings, row.rowId)
-                  ? (countryWarnings[row.rowId] ?? null)
-                  : null
-              }
+              hasNewCountry={Object.hasOwn(countryWarnings, row.rowId)}
               isHighlighted={highlightedLeagueIdSet.has(row.rowId)}
               isSelected={selectedLeagueIdSet.has(row.rowId)}
               onCommitField={onCommitField}

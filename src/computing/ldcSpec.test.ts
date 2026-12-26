@@ -89,9 +89,16 @@ describe('simple model', () => {
 
   it('takes the alpha of its own model', () => {
     ldcSettings.alphaSimple = 1;
+    ldcSettings.alphaBasket = 3;
 
     expect(compute('simple', SIMPLE).map((league) => league.ldcRaw)).toEqual([1, 0.75, 0.5, 0.25]);
-    expect(compute('basket', SIMPLE, 'B')[1]?.ldcRaw).toBe(1);
+    // Tier model scores 100, 80, 70: the third league is 0.7 ^ 3.
+    const tiers: Entry[] = [
+      ['A', 1, 5],
+      ['B', 2, 5],
+      ['C', 3, 3]
+    ];
+    expect(compute('basket', tiers, 'A')[2]?.ldcRaw).toBe(0.343);
   });
 
   it('scores a rank past the end of the list as 1 point', () => {

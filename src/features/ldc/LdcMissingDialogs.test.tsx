@@ -84,16 +84,4 @@ describe('LdcMissingDialogs', () => {
     expect(container.textContent).toContain('Liga C');
     expect(container.textContent).not.toContain('Liga A');
   });
-
-  it('leaves the country of a league without one empty in the bulk dialog', () => {
-    act(() => {
-      root.render(<LdcMissingDialogs />);
-      useLdcMissingStore
-        .getState()
-        .openBulkAddDialog([{ ...candidate('Liga A'), nation: '' }], 'Inne');
-    });
-
-    const values = [...container.querySelectorAll('input')].map((input) => input.value);
-    expect(values).not.toContain('Inne');
-  });
 });
