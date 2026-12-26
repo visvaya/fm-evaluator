@@ -17,6 +17,7 @@ const ROOT = path.resolve(__dirname, '..');
 const INDEX_HTML = path.join(ROOT, 'index.html');
 
 const VENDOR_FILES = [
+  'bootGuard.js',
   'vendor/cropper/cropper.min.css',
   'vendor/fontawesome/css/all.css',
   'vendor/fonts.css',

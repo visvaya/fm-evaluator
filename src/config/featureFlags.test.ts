@@ -92,118 +92,67 @@ describe('FeatureFlags', () => {
   });
 
   describe('isEnabled', () => {
-    it('should disable webVitals by default (defaultState: disabled)', () => {
-      expect(ff.isEnabled('webVitals')).toBe(false);
-    });
-
     it('should enable workerParser in auto mode with full profile', () => {
       expect(ff.isEnabled('workerParser')).toBe(true);
     });
 
-    it('should disable features requiring COOP when not isolated', () => {
+    it('should disable workerParser when not isolated', () => {
       vi.stubGlobal('crossOriginIsolated', false);
-      vi.stubGlobal('indexedDB', {});
-      vi.stubGlobal('navigator', {
-        ...navigator,
-        connection: undefined,
-        hardwareConcurrency: 8,
-        language: 'en',
-        languages: ['en'],
-        onLine: true
-      });
       ff = new FeatureFlags();
-      expect(ff.isEnabled('pyodide')).toBe(false);
-      expect(ff.isEnabled('ocr')).toBe(false);
       expect(ff.isEnabled('workerParser')).toBe(false);
     });
 
-    it('should disable heavyViz when hwConcurrency < minHardwareConcurrency', () => {
-      vi.stubGlobal('navigator', {
-        ...navigator,
-        connection: undefined,
-        hardwareConcurrency: 2,
-        language: 'en',
-        languages: ['en'],
-        onLine: true
-      });
+    it('should disable workerParser in auto mode without IndexedDB', () => {
+      vi.stubGlobal('indexedDB', undefined);
       ff = new FeatureFlags();
-      expect(ff.isEnabled('heavyViz')).toBe(false);
+      expect(ff.isEnabled('workerParser')).toBe(false);
     });
   });
 
   describe('overrides', () => {
-    it('should allow setting an override', () => {
-      ff.setOverride('webVitals', 'enabled');
-      expect(ff.isEnabled('webVitals')).toBe(true);
-    });
-
     it('should allow disabling via override', () => {
-      expect(ff.isEnabled('beeswarm')).toBe(true);
-      ff.setOverride('beeswarm', 'disabled');
-      expect(ff.isEnabled('beeswarm')).toBe(false);
+      ff.setOverride('workerParser', 'disabled');
+      expect(ff.isEnabled('workerParser')).toBe(false);
     });
 
     it('should clear an override with null', () => {
-      ff.setOverride('webVitals', 'enabled');
-      expect(ff.isEnabled('webVitals')).toBe(true);
-      ff.setOverride('webVitals', null);
-      expect(ff.isEnabled('webVitals')).toBe(false);
+      ff.setOverride('workerParser', 'disabled');
+      ff.setOverride('workerParser', null);
+      expect(ff.isEnabled('workerParser')).toBe(true);
     });
 
     it('should clearOverride by name', () => {
-      ff.setOverride('webVitals', 'enabled');
-      ff.clearOverride('webVitals');
-      expect(ff.isEnabled('webVitals')).toBe(false);
+      ff.setOverride('workerParser', 'disabled');
+      ff.clearOverride('workerParser');
+      expect(ff.isEnabled('workerParser')).toBe(true);
     });
 
     it('should clearAllOverrides', () => {
-      ff.setOverride('webVitals', 'enabled');
-      ff.setOverride('beeswarm', 'disabled');
+      ff.setOverride('workerParser', 'disabled');
       ff.clearAllOverrides();
-      expect(ff.isEnabled('webVitals')).toBe(false);
-      expect(ff.isEnabled('beeswarm')).toBe(true);
+      expect(ff.isEnabled('workerParser')).toBe(true);
     });
 
     it('should persist override to localStorage', () => {
-      ff.setOverride('webVitals', 'enabled');
+      ff.setOverride('workerParser', 'disabled');
       const stored = JSON.parse(localStorage.getItem('fm-feature-flags'));
-      expect(stored.overrides.webVitals).toBe('enabled');
+      expect(stored.overrides.workerParser).toBe('disabled');
     });
 
     it('should not allow enabling when hard requirement missing (COOP)', () => {
       vi.stubGlobal('crossOriginIsolated', false);
       ff = new FeatureFlags();
-      ff.setOverride('pyodide', 'enabled');
+      ff.setOverride('workerParser', 'enabled');
       // Hard requirement blocks even explicit enable
-      expect(ff.isEnabled('pyodide')).toBe(false);
+      expect(ff.isEnabled('workerParser')).toBe(false);
     });
   });
 
   describe('killSwitch', () => {
     it('should disable specified features', () => {
       const consoleWarn = silenceConsole('warn', '[FeatureFlags] Kill-switch activated for:');
-      ff.killSwitch(['beeswarm', 'radar']);
-      expect(ff.isEnabled('beeswarm')).toBe(false);
-      expect(ff.isEnabled('radar')).toBe(false);
-      expect(consoleWarn).toHaveBeenCalledWith(
-        expect.stringContaining('[FeatureFlags] Kill-switch activated for:')
-      );
-    });
-
-    it('killSwitchHeavy should disable pyodide, ocr, heavyViz, beeswarm, radar, pitch', () => {
-      const consoleWarn = silenceConsole('warn', '[FeatureFlags] Kill-switch activated for:');
-      ff.killSwitchHeavy();
-      const heavyFeatures: FeatureName[] = [
-        'pyodide',
-        'ocr',
-        'heavyViz',
-        'beeswarm',
-        'radar',
-        'pitch'
-      ];
-      for (const name of heavyFeatures) {
-        expect(ff.isEnabled(name)).toBe(false);
-      }
+      ff.killSwitch(['workerParser']);
+      expect(ff.isEnabled('workerParser')).toBe(false);
       expect(consoleWarn).toHaveBeenCalledWith(
         expect.stringContaining('[FeatureFlags] Kill-switch activated for:')
       );
@@ -214,7 +163,7 @@ describe('FeatureFlags', () => {
     it('should notify listeners on override change', () => {
       const spy = vi.fn();
       ff.subscribe(spy);
-      ff.setOverride('webVitals', 'enabled');
+      ff.setOverride('workerParser', 'disabled');
       expect(spy).toHaveBeenCalledTimes(1);
     });
 
@@ -222,28 +171,22 @@ describe('FeatureFlags', () => {
       const spy = vi.fn();
       const unsub = ff.subscribe(spy);
       unsub();
-      ff.setOverride('webVitals', 'enabled');
+      ff.setOverride('workerParser', 'disabled');
       expect(spy).not.toHaveBeenCalled();
     });
   });
 
   describe('getState / getDefinitions', () => {
     it('should return current state for a feature', () => {
-      expect(ff.getState('webVitals')).toBe('disabled');
-      expect(ff.getState('pyodide')).toBe('auto');
+      expect(ff.getState('workerParser')).toBe('auto');
     });
 
-    it('should return all definitions', () => {
-      const defs = ff.getDefinitions();
-      expect(defs.length).toBeGreaterThanOrEqual(9);
-      expect(defs[0]).toHaveProperty('name');
-      expect(defs[0]).toHaveProperty('description');
+    it('lists only switches that something in the app reads', () => {
+      expect(ff.getDefinitions().map((definition) => definition.name)).toEqual(['workerParser']);
     });
 
     it('should return definition by name', () => {
-      const def = ff.getDefinition('pyodide');
-      expect(def).toBeDefined();
-      expect(def.requiresCrossOriginIsolated).toBe(true);
+      expect(ff.getDefinition('workerParser')?.requiresCrossOriginIsolated).toBe(true);
     });
 
     it('should return undefined for unknown definition', () => {
@@ -291,7 +234,6 @@ describe('FeatureFlags', () => {
       const debug = ff.toDebugString();
       expect(debug).toContain('Profile:');
       expect(debug).toContain('Features:');
-      expect(debug).toContain('pyodide');
       expect(debug).toContain('workerParser');
     });
   });
@@ -300,12 +242,11 @@ describe('FeatureFlags', () => {
     it('should load overrides from localStorage on init', () => {
       localStorage.setItem(
         'fm-feature-flags',
-        JSON.stringify({
-          overrides: { webVitals: 'enabled' }
-        })
+        // A name stored by an earlier version is ignored.
+        JSON.stringify({ overrides: { webVitals: 'enabled', workerParser: 'disabled' } })
       );
       ff = new FeatureFlags();
-      expect(ff.isEnabled('webVitals')).toBe(true);
+      expect(ff.isEnabled('workerParser')).toBe(false);
     });
 
     it('should handle corrupted localStorage gracefully', () => {

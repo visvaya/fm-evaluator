@@ -1,39 +1,24 @@
 /**
  * Feature Flags & Kill-Switch System
- * Provides runtime control over heavy features (Pyodide, OCR, heavy visualizations)
- * Supports profile-based defaults, localStorage overrides, and remote config
+ * Switches for features that can be turned off, with localStorage overrides.
  */
 
 export interface FeatureConfig {
   defaultState: FeatureState;
   description: string;
-  disableOnSaveData?: boolean;
-  disableOnSlowConnection?: boolean;
-  killSwitchPriority?: number;
-  minHardwareConcurrency?: number;
   name: FeatureName;
   requiresCrossOriginIsolated?: boolean;
-  requiresIndexedDb?: boolean;
 }
 
 export interface FeatureFlagsState {
   computed: Record<FeatureName, boolean>;
   flags: Record<FeatureName, FeatureState>;
   lastUpdated: number;
-  overrides: Record<FeatureName, FeatureState>;
+  overrides: Partial<Record<FeatureName, FeatureState>>;
   profile: 'full' | 'lite' | 'ts-only';
 }
 
-export type FeatureName =
-  | 'beeswarm'
-  | 'heavyViz'
-  | 'ocr'
-  | 'pitch'
-  | 'prefetchVendor'
-  | 'pyodide'
-  | 'radar'
-  | 'webVitals'
-  | 'workerParser';
+export type FeatureName = 'workerParser';
 
 export type FeatureState = 'auto' | 'disabled' | 'enabled';
 
@@ -76,69 +61,9 @@ export function profileOf(signals: RuntimeSignals): FeatureFlagsState['profile']
 const FEATURE_DEFINITIONS: FeatureConfig[] = [
   {
     defaultState: 'auto',
-    description: 'Python runtime for advanced parsing',
-    killSwitchPriority: 1,
-    name: 'pyodide',
-    requiresCrossOriginIsolated: true
-  },
-  {
-    defaultState: 'auto',
-    description: 'Tesseract OCR for image processing',
-    disableOnSaveData: true,
-    killSwitchPriority: 2,
-    name: 'ocr',
-    requiresCrossOriginIsolated: true
-  },
-  {
-    defaultState: 'auto',
-    description: 'Heavy visualizations (beeswarm, radar, pitch)',
-    disableOnSaveData: true,
-    disableOnSlowConnection: true,
-    killSwitchPriority: 3,
-    minHardwareConcurrency: 4,
-    name: 'heavyViz'
-  },
-  {
-    defaultState: 'auto',
-    description: 'Beeswarm chart visualization',
-    disableOnSaveData: true,
-    killSwitchPriority: 4,
-    name: 'beeswarm'
-  },
-  {
-    defaultState: 'auto',
-    description: 'Radar chart visualization',
-    disableOnSaveData: true,
-    killSwitchPriority: 5,
-    name: 'radar'
-  },
-  {
-    defaultState: 'auto',
-    description: 'Football pitch visualization',
-    disableOnSaveData: true,
-    killSwitchPriority: 6,
-    name: 'pitch'
-  },
-  {
-    defaultState: 'auto',
     description: 'Parser running in Web Worker',
-    killSwitchPriority: 7,
     name: 'workerParser',
     requiresCrossOriginIsolated: true
-  },
-  {
-    defaultState: 'disabled',
-    description: 'Web Vitals sampling (local telemetry)',
-    killSwitchPriority: 11,
-    name: 'webVitals'
-  },
-  {
-    defaultState: 'auto',
-    description: 'Prefetch vendor assets via Service Worker',
-    disableOnSaveData: true,
-    disableOnSlowConnection: true,
-    killSwitchPriority: 8,
-    name: 'prefetchVendor'
   }
 ];
 
@@ -153,7 +78,7 @@ class FeatureFlags {
   }
 
   clearAllOverrides(): void {
-    this.state.overrides = {} as any;
+    this.state.overrides = {};
     this.state.computed = this.computeEffectiveFlags(
       this.state.flags,
       this.state.overrides,
@@ -213,10 +138,6 @@ class FeatureFlags {
     console.warn(`[FeatureFlags] Kill-switch activated for: ${names.join(', ')}`);
   }
 
-  killSwitchHeavy(): void {
-    this.killSwitch(['pyodide', 'ocr', 'heavyViz', 'beeswarm', 'radar', 'pitch']);
-  }
-
   refresh(): void {
     const newProfile = profileOf(readRuntimeSignals());
     if (newProfile !== this.state.profile) {
@@ -272,71 +193,19 @@ class FeatureFlags {
 
   private computeEffectiveFlags(
     flags: Record<FeatureName, FeatureState>,
-    overrides: Record<FeatureName, FeatureState>,
+    overrides: Partial<Record<FeatureName, FeatureState>>,
     profile: 'full' | 'lite' | 'ts-only'
   ): Record<FeatureName, boolean> {
     const result: Record<FeatureName, boolean> = {} as any;
     const crossOrigin = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-    const hasIdb = typeof indexedDB !== 'undefined';
-    const connection = (navigator as any).connection;
-    const saveData = connection?.saveData === true;
-    const slowConnection = connection?.effectiveType
-      ? ['2g', 'slow-2g'].includes(connection.effectiveType)
-      : false;
-    const hwConcurrency = navigator.hardwareConcurrency || 4;
 
     for (const def of FEATURE_DEFINITIONS) {
-      const override = overrides[def.name];
-      const base = flags[def.name];
-      const state = override || base;
-
-      if (state === 'disabled') {
-        result[def.name] = false;
-        continue;
-      }
-
-      if (state === 'enabled') {
-        // Check hard requirements even for explicit enable
-        if (def.requiresCrossOriginIsolated && !crossOrigin) {
-          result[def.name] = false;
-          continue;
-        }
-        if (def.requiresIndexedDb && !hasIdb) {
-          result[def.name] = false;
-          continue;
-        }
-        result[def.name] = true;
-        continue;
-      }
-
-      // Auto mode - apply all conditions
-      let enabled = true;
-
-      if (def.requiresCrossOriginIsolated && !crossOrigin) {
-        enabled = false;
-      }
-      if (def.requiresIndexedDb && !hasIdb) {
-        enabled = false;
-      }
-      if (def.disableOnSaveData && saveData) {
-        enabled = false;
-      }
-      if (def.disableOnSlowConnection && slowConnection) {
-        enabled = false;
-      }
-      if (def.minHardwareConcurrency && hwConcurrency < def.minHardwareConcurrency) {
-        enabled = false;
-      }
-
-      // Profile-based restrictions
-      if (profile === 'ts-only' && def.requiresCrossOriginIsolated) {
-        enabled = false;
-      }
-      if (profile === 'lite' && (def.disableOnSaveData || def.disableOnSlowConnection)) {
-        enabled = false;
-      }
-
-      result[def.name] = enabled;
+      const state = overrides[def.name] || flags[def.name];
+      // The isolation requirement blocks an explicit enable too; the profile only limits auto.
+      const blocked =
+        def.requiresCrossOriginIsolated &&
+        (!crossOrigin || (state !== 'enabled' && profile === 'ts-only'));
+      result[def.name] = state !== 'disabled' && !blocked;
     }
 
     return result;
@@ -346,7 +215,7 @@ class FeatureFlags {
     const stored = this.loadFromStorage();
     const profile = profileOf(readRuntimeSignals());
     const flags: Record<FeatureName, FeatureState> = {} as any;
-    const overrides: Record<FeatureName, FeatureState> = stored?.overrides || ({} as any);
+    const overrides: Partial<Record<FeatureName, FeatureState>> = stored?.overrides || {};
 
     for (const def of FEATURE_DEFINITIONS) {
       flags[def.name] = def.defaultState;
@@ -416,10 +285,6 @@ export function killSwitchFeatures(names: FeatureName[]): void {
   getFeatureFlags().killSwitch(names);
 }
 
-export function killSwitchHeavyFeatures(): void {
-  getFeatureFlags().killSwitchHeavy();
-}
-
 export function setFeatureOverride(name: FeatureName, state: FeatureState | null): void {
   getFeatureFlags().setOverride(name, state);
 }
@@ -431,7 +296,6 @@ if (typeof window !== 'undefined') {
     get: getFeatureFlags,
     isEnabled: isFeatureEnabled,
     killSwitch: killSwitchFeatures,
-    killSwitchHeavy: killSwitchHeavyFeatures,
     setOverride: setFeatureOverride
   };
 }

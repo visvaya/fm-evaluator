@@ -1,8 +1,9 @@
 import { scaleLinear } from '@visx/scale';
 import { useMemo } from 'react';
 
-import { isSkippedStat } from '@/data/computeStatScore';
 import { cn } from '@/lib/utils';
+
+import { getComparisonRefusal, getPeerValues } from './peerValues';
 
 import type { ComparisonCleanValue } from './comparisonRuntime';
 
@@ -156,34 +157,20 @@ export function buildBeeswarmChartModel({
     return getFallbackModel('non_numeric_player');
   }
 
-  const peerValues = contextData
-    .filter((candidate) => !isSkippedStat(statName, candidate, cleanValue))
-    .map((candidate, index) => ({
-      id: `peer-${index}`,
-      type: 'peer' as const,
-      value: cleanValue(candidate[statName])
-    }))
-    .filter(
-      (point): point is { id: string; type: 'peer'; value: number } =>
-        typeof point.value === 'number'
-    );
+  const peerValues = getPeerValues(statName, contextData, cleanValue).map((value, index) => ({
+    id: `peer-${index}`,
+    type: 'peer' as const,
+    value
+  }));
 
-  const allPoints = [
-    ...peerValues,
-    { id: 'player', type: 'player' as const, value: playerNumericValue }
-  ];
-
-  if (allPoints.length < 4) {
-    return getFallbackModel('too_few_points');
+  const values = peerValues.map((point) => point.value);
+  const refusal = getComparisonRefusal(playerNumericValue, values);
+  if (refusal) {
+    return getFallbackModel(refusal);
   }
 
-  const values = allPoints.map((point) => point.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
-    return getFallbackModel('flat_range');
-  }
+  const min = Math.min(playerNumericValue, ...values);
+  const max = Math.max(playerNumericValue, ...values);
 
   const sampledPeers = samplePeers(peerValues, Math.max(1, maxPlayers - 1));
   const laidOut = layoutPoints(
