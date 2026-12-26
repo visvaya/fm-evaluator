@@ -2,6 +2,8 @@
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
+const ROMAN_LEVELS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'] as const;
+
 export function normalizeLeagueNameForGrouping(leagueName: string): string {
   if (!leagueName) return '';
 
@@ -10,6 +12,19 @@ export function normalizeLeagueNameForGrouping(leagueName: string): string {
   if (normalized.length > IMPORT_LIMITS.leagueNameLengthChars) {
     return collapseWhitespace(normalized);
   }
+
+  // Bracketed notes go first: the dash patterns below would cut a name such as
+  // "(kujawsko-pomorska I)" in the middle and leave the bracket open.
+  const parenPattern =
+    /(?:(?<!\s)\s+)?\([^)]*(grupa|group|groupe|grupo|série|serie|zone|zona|łódzka|wielkopolska|małopolska|śląska|mazowiecka|pomorska|zachodniopomorska|warmińsko-mazurska|podkarpacka|świętokrzyska|lubelska|dolnoslaska|podlaska|kujawsko-pomorska|lubuskie|opolskie|zachód|zachod|slaska|slaska 2)[^)]*\)/gi;
+  normalized = normalized.replaceAll(parenPattern, '');
+
+  // The two region names the patterns here lack, as a bracketed note or after a dash.
+  normalized = normalized.replaceAll(/\([^()]*\)/g, (note) =>
+    /opolska|lubuska/i.test(note) ? '' : note
+  );
+  const regionStart = normalized.search(/-\s*(?:opolska|lubuska)/i);
+  if (regionStart !== -1) normalized = normalized.slice(0, regionStart);
 
   const afPatternInName = /(?:(?<!\s)\s+)?-\s*AF\s[A-ZÀ-ÿ\s]+/i;
   normalized = normalized.replace(afPatternInName, '');
@@ -25,14 +40,19 @@ export function normalizeLeagueNameForGrouping(leagueName: string): string {
   const seriePattern = /(?<!\s)\s+(Série|Serie|Series)\s+[A-Z0-9]+$/i;
   normalized = normalized.replace(seriePattern, '');
 
-  const parenPattern =
-    /(?:(?<!\s)\s+)?\([^)]*(grupa|group|groupe|grupo|série|serie|zone|zona|łódzka|wielkopolska|małopolska|śląska|mazowiecka|pomorska|zachodniopomorska|warmińsko-mazurska|podkarpacka|świętokrzyska|lubelska|dolnoslaska|podlaska|kujawsko-pomorska|lubuskie|opolskie|zachód|zachod|slaska|slaska 2)[^)]*\)/gi;
-  normalized = normalized.replaceAll(parenPattern, '');
-
   const afPattern = /^AF\s[A-ZÀ-ÿ\s]+/i;
   if (afPattern.test(normalized)) {
     normalized = 'Divisões Regionais';
   }
+
+  // One Polish tier is written both as "4. Liga" and as "IV Liga".
+  normalized = normalized.replace(
+    /^(Polska\s+)([1-9])\.(?=\s+Liga\b)/i,
+    (match, country: string, level: string) => {
+      const roman = ROMAN_LEVELS[Number(level) - 1];
+      return roman === undefined ? match : `${country}${roman}`;
+    }
+  );
 
   return collapseWhitespace(normalized);
 }

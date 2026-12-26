@@ -2,7 +2,7 @@
 
 import { formatLdcValidationError, parseLdcSettingsPayload } from '@/features/ldc/ldcValidation';
 import { t } from '@/i18n';
-import { pluralPl } from '@/utils/pluralPl';
+import { errorText } from '@/utils/errorText';
 
 import {
   loadDefaultLDCData,
@@ -79,6 +79,18 @@ export function exportLdcMappingsAction(): void {
   URL.revokeObjectURL(url);
 }
 
+function applyMappingsImport(
+  { added, errors, mappings, updated }: ReturnType<typeof mergeMappingsImpl>,
+  options: BindImportExportListenersOptions
+) {
+  saveLeagueMappings(mappings);
+  showAlertModal(
+    t('ldc_import_done_title'),
+    t('ldc_import_done_msg', 'ui', { added, errors, updated })
+  );
+  options.onMappingsChanged();
+}
+
 export async function importLdcMappingsFileAction(
   file: File,
   options: BindImportExportListenersOptions
@@ -88,50 +100,28 @@ export async function importLdcMappingsFileAction(
     const data = JSON.parse(text);
 
     if (!validateMappingsJSONImpl(data)) {
-      showAlertModal(
-        'Błąd importu',
-        'Nieprawidłowy format pliku JSON. Oczekiwany format: {"mappings": {"source": "target"}} lub {"mappings": {"source": {"name": "target", "nation": "country"}}}.'
-      );
+      showAlertModal(t('ldc_import_error_title'), t('ldc_import_mappings_format_msg'));
       return;
     }
 
-    const existingMappings = loadLeagueMappings();
     const newMappings = normalizeLeagueMappings(data.mappings || {});
-    const conflicts = Object.keys(newMappings).filter(
-      (key: string) =>
-        existingMappings[key] &&
-        (existingMappings[key].name !== newMappings[key].name ||
-          existingMappings[key].nation !== newMappings[key].nation)
-    );
+    const result = mergeMappingsImpl(newMappings, true);
 
-    if (conflicts.length > 0) {
+    if (result.updated > 0) {
       showConfirmModal(
-        'Konflikt mapowań',
-        `Znaleziono ${conflicts.length} ${pluralPl(conflicts.length, 'konfliktujące mapowanie', 'konfliktujące mapowania', 'konfliktujących mapowań')}. Czy chcesz je nadpisać?`,
-        () => {
-          const result = mergeMappingsImpl(newMappings, true);
-          saveLeagueMappings(result.mappings);
-          showAlertModal(
-            'Import zakończony',
-            `Dodano: ${result.added}\nZaktualizowano: ${result.updated}\nBłędy: ${result.errors}`
-          );
-          options.onMappingsChanged();
-        }
+        t('ldc_import_conflicts_title'),
+        t('ldc_import_conflicts_msg', 'ui', { count: result.updated }),
+        () => applyMappingsImport(result, options)
       );
       return;
     }
 
-    const result = mergeMappingsImpl(newMappings, true);
-    saveLeagueMappings(result.mappings);
-
+    applyMappingsImport(result, options);
+  } catch (error) {
     showAlertModal(
-      'Import zakończony',
-      `Dodano: ${result.added}\nZaktualizowano: ${result.updated}\nBłędy: ${result.errors}`
+      t('ldc_import_error_title'),
+      t('ldc_import_error_msg', 'ui', { error: errorText(error) })
     );
-
-    options.onMappingsChanged();
-  } catch (error: any) {
-    showAlertModal('Błąd importu', `Błąd podczas importu: ${error.message}`);
   }
 }
 
@@ -172,7 +162,10 @@ export async function importLdcSettingsFileAction(
     try {
       const result = parseLdcSettingsPayload(JSON.parse(text));
       if (!result.success) {
-        showAlertModal('Nieprawidłowe ustawienia LDC', formatLdcValidationError(result.error));
+        showAlertModal(
+          t('ldc_import_settings_invalid_title'),
+          formatLdcValidationError(result.error)
+        );
         return;
       }
 
@@ -196,8 +189,11 @@ export async function importLdcSettingsFileAction(
           baseLeagueNation: canonicalizeNation(baseLeagueNation)
         })
       };
-    } catch (error: any) {
-      showAlertModal('Błąd importu', `Błąd podczas importu pliku JSON: ${error.message}`);
+    } catch (error) {
+      showAlertModal(
+        t('ldc_import_error_title'),
+        t('ldc_import_json_error_msg', 'ui', { error: errorText(error) })
+      );
       return;
     }
   } else {
@@ -224,12 +220,11 @@ export async function importLdcSettingsFileAction(
     const existingLeagueKeys = new Set(ldcSettings.leagues.map((league) => leagueKey(league)));
     const newLeagues = leagues.filter((league) => !existingLeagueKeys.has(leagueKey(league)));
 
-    // Model, alpha and base league come from the file only on "replace".
-    const { enabled } = settings;
+    // Settings (switch, model, alpha, base league) come from the file only on "replace".
     applyImportedLeagues(
       [...ldcSettings.leagues, ...newLeagues],
-      enabled === undefined ? {} : { enabled },
-      mappings && { ...loadLeagueMappings(), ...mappings },
+      {},
+      mappings && mergeMappingsImpl(mappings, true).mappings,
       options
     );
   };

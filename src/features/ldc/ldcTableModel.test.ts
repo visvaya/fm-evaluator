@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getMappingTarget } from '@/computing/ldcMappings';
@@ -46,6 +47,8 @@ function buildRows(settings: LDCSettings) {
   return buildLdcLeagueRows(settings, '', 'all', true);
 }
 
+const storedKey = (name: string, nation: string) => [name, nation].join(String.fromCodePoint(31));
+
 describe('ldcTableModel', () => {
   beforeEach(() => {
     ldcMappingState.cache = {};
@@ -62,7 +65,9 @@ describe('ldcTableModel', () => {
 
     expect(performance.now() - started).toBeLessThan(1000);
     expect(
-      rows.every((row) => row.validationErrors.some((error) => error.includes('Duplikat')))
+      rows.every((row) =>
+        row.validationErrors.some((error) => error === 'ldc_validation_duplicate_name')
+      )
     ).toBe(true);
   });
 
@@ -104,7 +109,7 @@ describe('ldcTableModel', () => {
       ])
     );
 
-    expect(rows[1]?.validationErrors).toContain('Powielona nazwa ligi bez przypisanego kraju');
+    expect(rows[1]?.validationErrors).toContain('ldc_validation_ambiguous_name');
   });
 
   it('filters mapped leagues by target name and nation instead of name alone', () => {
@@ -120,6 +125,22 @@ describe('ldcTableModel', () => {
     const rows = buildLdcLeagueRows(settings, '', 'with-mappings', true);
 
     expect(rows.map((row) => row.league.nation)).toEqual(['Anglia']);
+  });
+
+  it('leaves out the target of a mapping that another spelling of its key replaces', () => {
+    const settings = makeSettings([
+      makeLeague({ id: 'league-1', name: 'Premier League', nation: 'Anglia', rank: 1 }),
+      makeLeague({ id: 'league-2', name: 'Championship', nation: 'Anglia', rank: 2 })
+    ]);
+    ldcSettings.leagues = settings.leagues;
+    ldcMappingState.cache = {
+      [storedKey('Source', 'ENG')]: { name: 'Championship', nation: 'Anglia' },
+      [storedKey('Source', 'Anglia')]: { name: 'Premier League', nation: 'Anglia' }
+    };
+
+    const rows = buildLdcLeagueRows(settings, '', 'with-mappings', true);
+
+    expect(rows.map((row) => row.league.name)).toEqual(['Premier League']);
   });
 
   it('marks only the listed league of a group that a player plays in', () => {

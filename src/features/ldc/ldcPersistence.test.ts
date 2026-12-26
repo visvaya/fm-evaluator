@@ -48,19 +48,19 @@ describe('loadPersistedLdcSettings', () => {
     expect(payload?.leagues[0]?.nation).toBe('Anglia');
   });
   it('keeps a copy of stored settings it cannot read and reports them', async () => {
-    const stored = { alphaBasket: 12, leagues: [] };
+    const stored = { leagues: 'none' };
     vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce(stored);
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', { setItem });
     const onUnreadable = vi.fn();
 
-    await expect(loadPersistedLdcSettings(onUnreadable)).resolves.toBeNull();
+    await expect(loadPersistedLdcSettings({ onUnreadable })).resolves.toBeNull();
 
     expect(setItem).toHaveBeenCalledWith('fm-evaluator-ldc-unreadable', JSON.stringify(stored));
     expect(onUnreadable).toHaveBeenCalledWith(true);
   });
   it('does not claim a copy that could not be stored', async () => {
-    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce({ alphaBasket: 12, leagues: [] });
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce({ leagues: 'none' });
     vi.stubGlobal('localStorage', {
       setItem: () => {
         throw new Error('quota');
@@ -68,7 +68,7 @@ describe('loadPersistedLdcSettings', () => {
     });
     const onUnreadable = vi.fn();
 
-    await loadPersistedLdcSettings(onUnreadable);
+    await loadPersistedLdcSettings({ onUnreadable });
 
     expect(onUnreadable).toHaveBeenCalledWith(false);
   });
@@ -80,6 +80,48 @@ describe('loadPersistedLdcSettings', () => {
     const payload = await loadPersistedLdcSettings();
 
     expect(payload?.leagues[0]?.stars).toBe(3.5);
+  });
+  it.each([
+    ['an alpha out of range', { alphaBasket: 12 }],
+    ['an empty base league', { baseLeague: ' ' }]
+  ])('drops only %s and keeps a copy', async (_label, bad) => {
+    const stored = {
+      alphaSimple: 6,
+      leagues: [{ name: 'A', nation: '', rank: 1, stars: 3 }],
+      ...bad
+    };
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce(stored);
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem });
+    const onUnreadable = vi.fn();
+    const onRepaired = vi.fn();
+
+    const payload = await loadPersistedLdcSettings({ onRepaired, onUnreadable });
+
+    expect(payload).toMatchObject({
+      alphaBasket: 1.7,
+      alphaSimple: 6,
+      baseLeague: 'Premier League'
+    });
+    expect(payload?.leagues.map((league) => league.name)).toEqual(['A']);
+    expect(setItem).toHaveBeenCalledWith('fm-evaluator-ldc-unreadable', JSON.stringify(stored));
+    expect(onRepaired).toHaveBeenCalledWith(true);
+    expect(onUnreadable).not.toHaveBeenCalled();
+  });
+  it('drops an unnamed league and a bad mapping, and repairs a bad field', async () => {
+    vi.mocked(loadLdcStoredSettings).mockResolvedValueOnce({
+      leagues: [
+        { name: '', nation: '', rank: 1, stars: 3 },
+        { inputScore: null, name: 'B', nation: 'ENG', rank: 0, stars: 'five' }
+      ],
+      mappings: { Bad: '', Good: 'B' }
+    });
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() });
+
+    const payload = await loadPersistedLdcSettings();
+
+    expect(payload?.leagues).toMatchObject([{ name: 'B', nation: 'Anglia', stars: null }]);
+    expect(payload?.mappings).toEqual({ Good: 'B' });
   });
   it('tells the user when the settings could not be saved', async () => {
     vi.mocked(saveLdcStoredSettings).mockResolvedValueOnce(false);

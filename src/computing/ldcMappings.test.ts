@@ -54,7 +54,8 @@ describe('mappings transaction', () => {
     commitMappingsTransaction();
 
     expect(saveMappings).toHaveBeenCalledTimes(1);
-    expect(setItemMock).toHaveBeenCalledTimes(1);
+    // The storage module writes localStorage; a second write here would be a second writer.
+    expect(setItemMock).not.toHaveBeenCalled();
   });
 
   it('restores the pre-transaction cache on rollback without persisting', () => {
