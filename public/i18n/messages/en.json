@@ -172,6 +172,7 @@
     "hard_reset_offline": "Hard Reset is not available while the app's server cannot be reached, for example offline, because the app could not be opened again afterwards. Check the connection and try again.",
     "hide_analysis_settings": "Hide analysis settings",
     "hide_comparison": "Hide comparison",
+    "import_app_not_ready": "The app did not finish starting. Reload the page and add the file again.",
     "import_cells_cut": "{file}: cells longer than {limit} characters were cut. Columns (cut cells): {columns}",
     "import_completed_with_errors": "Import finished with errors.",
     "import_detecting_language": "Detecting the language: {file}...",

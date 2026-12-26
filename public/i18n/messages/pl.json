@@ -172,6 +172,7 @@
     "hard_reset_offline": "Hard Reset nie jest dostępny, gdy serwer aplikacji nie odpowiada (na przykład bez internetu), bo potem nie dałoby się jej otworzyć. Sprawdź połączenie i spróbuj ponownie.",
     "hide_analysis_settings": "Ukryj ustawienia analizy",
     "hide_comparison": "Ukryj porównanie",
+    "import_app_not_ready": "Aplikacja nie zdążyła się uruchomić. Odśwież stronę i dodaj plik jeszcze raz.",
     "import_cells_cut": "{file}: komórki dłuższe niż {limit} znaków zostały przycięte. Kolumny (przycięte komórki): {columns}",
     "import_completed_with_errors": "Import zakończył się z błędami.",
     "import_detecting_language": "Wykrywam język: {file}...",

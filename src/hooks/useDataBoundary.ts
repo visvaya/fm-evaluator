@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 
-import { handleFiles } from '../data/handleFiles';
 import { runAnalysis as runImportedAnalysis } from '../lib/analysisService';
 import { t as i18nT, getCurrentLanguage } from '../lib/i18nBridge';
+import { importOnceStarted } from '../lib/importOnceStarted';
 import { initializeLegacyBootstrap } from '../lib/legacyBootstrap';
 import { zeroRowsStatus } from '../lib/zeroRowsStatus';
 import { useTableStore } from '../store/useTableStore';
@@ -11,7 +11,6 @@ const UI_MESSAGE_FALLBACKS = {
   analysis_failed: 'Analysis failed.',
   analysis_in_progress: 'Analyzing {position} with {engine}...',
   analysis_rendered_rows: 'Rendered {count} player rows.',
-  file_processing_failed: 'File processing failed.',
   processing_files: 'Processing {count} file{plural}...'
 } as const;
 
@@ -98,19 +97,7 @@ export const useDataBoundary = () => {
         })
       });
 
-      try {
-        // A file can arrive before the schemas, settings and mappings it is read with are there.
-        await initializeLegacyBootstrap();
-        await handleFiles(selected);
-      } catch (error) {
-        console.error('[DataBoundary] handleFiles failed:', error);
-        setImportStatus({
-          canRetry: false,
-          details: [error instanceof Error ? error.message : String(error)],
-          kind: 'error',
-          message: t('file_processing_failed')
-        });
-      }
+      await importOnceStarted(initializeLegacyBootstrap, selected);
     },
     [processingPlural, setImportStatus]
   );

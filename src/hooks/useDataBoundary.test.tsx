@@ -9,16 +9,19 @@ import { handleFiles } from '../data/handleFiles';
 
 import { useDataBoundary } from './useDataBoundary';
 
-const { bootstrap: appBootstrap } = vi.hoisted(() => {
+const { bootstrap: appBootstrap, startOverrides } = vi.hoisted(() => {
   let finish!: () => void;
   const done = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  return { bootstrap: { done, finish: () => finish() } };
+  return {
+    bootstrap: { done, finish: () => finish() },
+    startOverrides: { next: null as null | Promise<void> }
+  };
 });
 
 vi.mock('@/lib/legacyBootstrap', () => ({
-  initializeLegacyBootstrap: () => appBootstrap.done
+  initializeLegacyBootstrap: () => startOverrides.next ?? appBootstrap.done
 }));
 vi.mock('../lib/analysisService', () => ({ runAnalysis: () => [] }));
 vi.mock('../data/handleFiles', () => ({ handleFiles: vi.fn() }));
@@ -77,5 +80,35 @@ describe('useDataBoundary', () => {
 
     expect(handleFiles).toHaveBeenCalledExactlyOnceWith([file]);
     act(() => root.unmount());
+  });
+
+  it('says so when the app never finishes starting', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.spyOn(console, 'error').mockReturnValue();
+    vi.useFakeTimers();
+    vi.mocked(handleFiles).mockClear();
+    startOverrides.next = new Promise<void>(() => {});
+    let processFiles: ReturnType<typeof useDataBoundary>['processFiles'] | undefined;
+    const Probe = () => {
+      processFiles = useDataBoundary().processFiles;
+      return null;
+    };
+    const root = createRoot(document.createElement('div'));
+    act(() => root.render(<Probe />));
+
+    let run: Promise<void> | undefined;
+    await act(async () => {
+      run = processFiles?.([new File(['<table></table>'], 'stats.html')]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      await run;
+    });
+
+    expect(useTableStore.getState().importStatus).toMatchObject({
+      details: ['import_app_not_ready'],
+      kind: 'error'
+    });
+    expect(handleFiles).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    vi.useRealTimers();
   });
 });

@@ -28,7 +28,6 @@ import {
   ZERO_SKIPPABLE_STATS
 } from '@/config/scoreConfig';
 import { processor } from '@/data/dataProcessor';
-import { handleFiles } from '@/data/handleFiles';
 import i18n from '@/i18n';
 import { translatePosition, translateValue } from '@/i18n/translate';
 import { detectLanguage, setLanguage, updateUI } from '@/i18n/updateUi';
@@ -111,6 +110,8 @@ import { bindLegacyUpload } from '@/upload';
 import { createFileMetaHelper } from '@/uploadMeta';
 import { debounce, getFeetStars, normalizeDiacritics } from '@/utils/helpers';
 
+import { importOnceStarted } from './importOnceStarted';
+
 let runtimeBridgePromise: null | Promise<void> = null;
 let compatMirrorsBound = false;
 let globalsRegistered = false;
@@ -160,9 +161,7 @@ function openReactDetails(uid: string): void {
 
 // The picker and the drops React does not see are bound before the bootstrap ends.
 async function importWhenReady(files: FileList | File[]): Promise<void> {
-  const selected = [...files];
-  await initializeLegacyRuntimeBridge();
-  await handleFiles(selected);
+  await importOnceStarted(initializeLegacyRuntimeBridge, [...files]);
 }
 
 function registerGlobals(): void {
