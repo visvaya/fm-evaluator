@@ -121,6 +121,19 @@ describe('mergeProcessorData money range bounds', () => {
     expect(merged).not.toHaveProperty('basic_transfer_value_low');
   });
 
+  it('shows the range text, not the midpoint, after a combine', () => {
+    const row = {
+      ...ranged,
+      basic_transfer_value_display: '9K - 35K',
+      basic_wage: 1500,
+      basic_wage_display: '1K - 2K',
+      'Transfer Value': 22_000,
+      Wage: 1500
+    };
+
+    expect(mergeAttributeRows([row])[0]).toMatchObject(row);
+  });
+
   it('keeps the bounds of the export the value comes from', () => {
     const [merged] = mergeAttributeRows([single, ranged]);
     expect(merged).toMatchObject(ranged);

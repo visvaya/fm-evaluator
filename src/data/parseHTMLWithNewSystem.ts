@@ -2,18 +2,25 @@ import { IMPORT_LIMITS } from '@/config/importLimits';
 
 import { t } from '../lib/i18nBridge';
 import { NormalizationConfig } from '../parsing/normalizationConfig.js';
-import { CurrencyParser } from '../parsing/parsers/currencyParser.js';
+import { WageParser } from '../parsing/parsers/wageParser.js';
 import { compareCodeUnits } from '../utils/compareCodeUnits';
 
 import { calculateMissingColumns } from './calculateMissingColumns';
 import { computeStructureHash } from './computeStructureHash';
 import { detectFileType } from './detectFileType';
 import { extractAgeFromDob } from './extractAgeFromDob';
+import {
+  applyFormatCorrections,
+  formatCorrections,
+  type FormatSettings
+} from './formatCorrections';
 import { readImportedRows, type CutCellCount } from './importedCellText';
 import { createImportCancelledError, createImportRowLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
 
-const moneyParser = new CurrencyParser();
+import type { FormatContext } from '../parsing/parserTypes';
+
+const wageParser = new WageParser();
 
 export interface ParseSchemaRegistry {
   get: (schemaId: unknown) => { type?: unknown } | undefined;
@@ -22,7 +29,7 @@ export interface ParseSchemaRegistry {
 }
 
 export interface ParseSessionState {
-  bulkFormatSettings: any;
+  bulkFormatSettings: FormatSettings | null;
   formatContexts: Map<string, any>;
 }
 
@@ -328,24 +335,14 @@ export async function parseHTMLWithNewSystemData(
   });
 
   let formatContext: any = null;
-  let normalizationConfig: any = null;
+  let normalizationConfig: NormalizationConfig | null = null;
   let skipFormatModal = false;
 
-  if (sessionState.bulkFormatSettings) {
-    formatContext = { fileId, ...sessionState.bulkFormatSettings };
-    normalizationConfig = NormalizationConfig.fromSettings(sessionState.bulkFormatSettings);
-    skipFormatModal = true;
-    console.log('[DataProcessor] Using bulk format settings from instance');
-  } else {
+  if (!sessionState.bulkFormatSettings) {
     try {
       const bulkSettingsStr = sessionStorage.getItem('bulkFormatSettings');
       if (bulkSettingsStr) {
-        const bulkSettings = JSON.parse(bulkSettingsStr);
-        formatContext = { fileId, ...bulkSettings };
-        normalizationConfig = NormalizationConfig.fromSettings(bulkSettings);
-        sessionState.bulkFormatSettings = bulkSettings;
-        skipFormatModal = true;
-        console.log('[DataProcessor] Using bulk format settings from sessionStorage');
+        sessionState.bulkFormatSettings = JSON.parse(bulkSettingsStr);
       }
     } catch (error) {
       console.warn(
@@ -357,14 +354,21 @@ export async function parseHTMLWithNewSystemData(
 
   const structureHash = computeStructureHash(headers);
 
-  if (formatContext) {
-    if (!normalizationConfig) {
-      normalizationConfig = new NormalizationConfig();
-    }
+  updateProgress('analyzing', { rowCount: fileData.length, stage: 'format_analysis' });
+  console.log(`[DataProcessor] Analyzing format for ${fileData.length} rows...`);
+  const detected: FormatContext = formatInspector.analyze(
+    fileData,
+    columnMap,
+    schemaRegistry,
+    fileId
+  );
+
+  if (sessionState.bulkFormatSettings) {
+    console.log('[DataProcessor] Using bulk format settings');
+    formatContext = applyFormatCorrections(detected, sessionState.bulkFormatSettings);
+    normalizationConfig = NormalizationConfig.fromSettings(sessionState.bulkFormatSettings);
   } else {
-    updateProgress('analyzing', { rowCount: fileData.length, stage: 'format_analysis' });
-    console.log(`[DataProcessor] Analyzing format for ${fileData.length} rows...`);
-    formatContext = formatInspector.analyze(fileData, columnMap, schemaRegistry, fileId);
+    formatContext = detected;
     console.log(
       `[DataProcessor] Format analysis complete. Confidence: ${formatContext.confidence}`
     );
@@ -376,10 +380,11 @@ export async function parseHTMLWithNewSystemData(
       const savedSettings = localStorage.getItem(`structureHash_${structureHash}`);
       if (savedSettings) {
         try {
-          const settings = JSON.parse(savedSettings);
-          if (settings.formatSettings) {
-            formatContext = { fileId, ...settings.formatSettings };
-            normalizationConfig = NormalizationConfig.fromSettings(settings.formatSettings);
+          const settings: { formatCorrections?: FormatSettings } = JSON.parse(savedSettings);
+          // Only the user's corrections: an entry with every format of one file is ignored.
+          if (settings.formatCorrections) {
+            formatContext = applyFormatCorrections(detected, settings.formatCorrections);
+            normalizationConfig = NormalizationConfig.fromSettings(settings.formatCorrections);
             skipFormatModal = true;
             console.log(
               `[DataProcessor] Using saved format settings for structure hash ${structureHash} (confidence < 0.9)`
@@ -432,13 +437,16 @@ export async function parseHTMLWithNewSystemData(
 
       const formatModal = new (window as any).FormatVerificationModal();
       const formatFileName = fileId ? fileId.split('_').slice(0, -1).join('_') : 'unknown';
-      const userChoices = await formatModal.show(
-        formatContext,
-        fileData.slice(0, 10),
-        fileQueueLength,
-        formatFileName,
-        showOptionalModal
-      );
+      const userChoices:
+        | null
+        | (FormatSettings & { applyToAll?: boolean; cancelAll?: boolean; cancelled?: boolean }) =
+        await formatModal.show(
+          formatContext,
+          fileData.slice(0, 10),
+          fileQueueLength,
+          formatFileName,
+          showOptionalModal
+        );
 
       if (loadingOverlay) (loadingOverlay as HTMLElement).style.display = 'flex';
 
@@ -451,17 +459,21 @@ export async function parseHTMLWithNewSystemData(
       }
 
       if (userChoices) {
+        const corrections = formatCorrections(detected, userChoices);
+        if (userChoices.applyToAll) {
+          sessionState.bulkFormatSettings = corrections;
+          sessionStorage.setItem(
+            'bulkFormatSettings',
+            JSON.stringify(sessionState.bulkFormatSettings)
+          );
+        }
+
         formatContext = { ...formatContext, ...userChoices };
         normalizationConfig = NormalizationConfig.fromSettings(userChoices);
 
-        if (userChoices.applyToAll) {
-          sessionState.bulkFormatSettings = userChoices;
-          sessionStorage.setItem('bulkFormatSettings', JSON.stringify(userChoices));
-        }
-
         const hashForSave = computeStructureHash(headers);
         const settingsToSave = {
-          formatSettings: userChoices,
+          formatCorrections: corrections,
           hash: hashForSave,
           headers: headers.toSorted(compareCodeUnits),
           timestamp: Date.now()
@@ -563,7 +575,9 @@ export async function parseHTMLWithNewSystemData(
       const parsedValue = colResults ? colResults[i] : null;
 
       // Dates: the schema field gets the ISO string, displayed columns keep the FM text.
-      const schemaType: unknown = schemaRegistry.get(schemaId)?.type;
+      const schema: { supportsFrequency?: boolean; type?: unknown } | undefined =
+        schemaRegistry.get(schemaId);
+      const schemaType: unknown = schema?.type;
       const isDate = schemaType === 'date';
       const displayValue =
         !isDate && parsedValue !== null && parsedValue !== undefined ? parsedValue : rawValue;
@@ -588,10 +602,12 @@ export async function parseHTMLWithNewSystemData(
       }
 
       // A money range keeps its bounds for the value and wage filters (lower bound for a
-      // minimum, upper bound for a maximum), read here with the export language's units.
+      // minimum, upper bound for a maximum), read here with the export language's units. Wage
+      // bounds are in the period of the wage itself; other amounts have no period.
+      const wagePeriod = schema?.supportsFrequency ? normalizationConfig : null;
       const bounds =
         schemaType === 'currency'
-          ? moneyParser.parseRangeBounds(rawValue, formatContext, languageConfig)
+          ? wageParser.parseRangeBounds(rawValue, formatContext, wagePeriod, languageConfig)
           : null;
       if (bounds) {
         obj[`${schemaId}_low`] = bounds.low;

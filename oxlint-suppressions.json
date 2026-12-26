@@ -1591,10 +1591,10 @@
       "count": 11
     },
     "typescript/no-unsafe-assignment": {
-      "count": 17
+      "count": 15
     },
     "typescript/no-unsafe-member-access": {
-      "count": 45
+      "count": 43
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -1640,7 +1640,7 @@
       "count": 1
     },
     "no-console": {
-      "count": 39
+      "count": 38
     },
     "no-restricted-globals": {
       "count": 15
@@ -1664,19 +1664,19 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 33
+      "count": 31
     },
     "typescript/no-unsafe-argument": {
-      "count": 7
+      "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 40
+      "count": 34
     },
     "typescript/no-unsafe-call": {
       "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 51
+      "count": 45
     },
     "typescript/no-unsafe-return": {
       "count": 2
@@ -1694,9 +1694,6 @@
   "src/data/parseNumber.ts": {
     "complexity": {
       "count": 1
-    },
-    "regexp/no-dupe-disjunctions": {
-      "count": 4
     },
     "typescript/no-base-to-string": {
       "count": 1
@@ -2764,7 +2761,7 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/ocr/ocrImageProcessing.ts": {
@@ -3045,38 +3042,6 @@
     },
     "vitest/require-to-throw-message": {
       "count": 14
-    }
-  },
-  "src/processing/utils.ts": {
-    "language/no-polish-text": {
-      "count": 2
-    },
-    "regexp/no-dupe-disjunctions": {
-      "count": 6
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 7
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 12
-    },
-    "typescript/no-unsafe-call": {
-      "count": 23
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 28
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
-    },
-    "unicorn/prefer-ternary": {
-      "count": 2
     }
   },
   "src/runtime.ts": {
@@ -3595,7 +3560,7 @@
       "count": 6
     },
     "typescript/no-unsafe-member-access": {
-      "count": 26
+      "count": 24
     },
     "typescript/no-unsafe-return": {
       "count": 3

@@ -39,6 +39,19 @@ function setConfidence(confidence: number) {
   });
 }
 
+const money = (value: string) =>
+  '<table><tr><th>UID</th><th>Name</th><th>Transfer Value</th></tr>' +
+  `<tr><td>1</td><td>Player</td><td>${value}</td></tr></table>`;
+
+function loadedWith(name: string, value: number) {
+  return expect.arrayContaining([
+    expect.objectContaining({
+      name,
+      parsedData: [expect.objectContaining({ basic_transfer_value: value })]
+    })
+  ]) as unknown;
+}
+
 describe('parse dialogs', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -122,6 +135,69 @@ describe('parse dialogs', () => {
 
     expect(modal.show).toHaveBeenCalledTimes(1);
     expect(processor.fileStack).toHaveLength(2);
+  });
+
+  it('reads each file of the batch with its own separators after "apply to all"', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
+      confidence: 0.5,
+      decimalSeparator: '.',
+      thousandSeparator: null
+    });
+    modal.resolve({ applyToAll: true, decimalSeparator: '.', thousandSeparator: null });
+    await load('one.html', money('900 \u20AC'));
+    await load('two.html', money('1.900 \u20AC'));
+
+    expect(modal.show).toHaveBeenCalledTimes(1);
+    expect(processor.fileStack).toEqual(loadedWith('two.html', 1900));
+  });
+
+  it('applies a separator the user corrected to the other files of the batch', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
+      confidence: 0.5,
+      decimalSeparator: '.',
+      thousandSeparator: null
+    });
+    modal.resolve({ applyToAll: true, decimalSeparator: ',', thousandSeparator: null });
+    await load('one.html', money('900 \u20AC'));
+    await load('two.html', money('1,250 \u20AC'));
+
+    expect(processor.fileStack).toEqual(loadedWith('two.html', 1.25));
+  });
+
+  // Both files have the same headers, so the second one finds what was saved for the first.
+  it.each([
+    ['.', '1.900 \u20AC', 1900],
+    [',', '1,250 \u20AC', 1.25]
+  ])(
+    'reads a later file with the same headers after "%s" was confirmed or corrected',
+    async (decimalSeparator, later, value) => {
+      const modal = stubModal('FormatVerificationModal');
+      vi.spyOn(processor.formatInspector, 'analyze').mockReturnValueOnce({
+        confidence: 0.5,
+        decimalSeparator: '.',
+        thousandSeparator: null
+      });
+      modal.resolve({ decimalSeparator, thousandSeparator: null });
+      await load('one.html', money('900 \u20AC'));
+      await load('two.html', money(later));
+
+      expect(modal.show).toHaveBeenCalledTimes(1);
+      expect(processor.fileStack).toEqual(loadedWith('two.html', value));
+    }
+  );
+
+  it('asks again instead of reusing every format a former entry saved', async () => {
+    const modal = stubModal('FormatVerificationModal');
+    setConfidence(0.5);
+    modal.resolve({ decimalSeparator: '.' });
+    await load('one.html');
+    const key = Object.keys(localStorage).find((name) => name.startsWith('structureHash_')) ?? '';
+    localStorage.setItem(key, JSON.stringify({ formatSettings: { thousandSeparator: null } }));
+    await load('two.html');
+
+    expect(modal.show).toHaveBeenCalledTimes(2);
   });
 
   it('drops the guessed columns when the header dialog is cancelled', async () => {

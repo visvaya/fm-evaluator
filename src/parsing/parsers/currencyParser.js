@@ -8,16 +8,11 @@
  * - €1,000- - minus at end (if not thousand separator)
  * - And more...
  */
+import { splitUnit } from '../moneyUnits';
+
 const NBSP = '\u00A0';
 const RANGE_SEPARATORS = [' - ', ' – '];
 const DIGIT = /\d/;
-
-function lastDigitIndex(text) {
-  for (let index = text.length - 1; index >= 0; index -= 1) {
-    if (DIGIT.test(text[index])) return index;
-  }
-  return -1;
-}
 
 // "9K € - 35K €" -> ["9K €", "35K €"]; null unless both sides hold a digit.
 function splitRange(text) {
@@ -110,22 +105,10 @@ export class CurrencyParser {
       }
     }
 
-    // Remove non-breaking spaces (critical for Polish files)
-    str = str.replaceAll('\u00A0', ' ').replaceAll(/\s+/g, '');
-
-    // Remove currency symbols so that a multiplier suffix such as "1,5M zł" stays at the end
-    str = str.replaceAll(/[€$£¥]|zł/g, '');
-
-    // Unit of the export language right after the last digit ("1.5K", "1.6 tys.", "1.3万/年").
-    // Case matters: Spanish "m" is a thousand and "M" a million. A word that only ends with the
-    // same letter (Turkish "yıllık", yearly) is not a unit. Longer units are tried first.
-    const multipliers = Object.entries(languageConfig.multipliers || {}).toSorted(
-      ([left], [right]) => right.length - left.length
-    );
-    const afterDigits = lastDigitIndex(str) + 1;
-    const unit = multipliers.find(([key]) => str.startsWith(key, afterDigits));
-    const multiplier = unit ? unit[1] : 1;
-    str = str.slice(0, afterDigits);
+    // The unit of the export language right after the last digit ("1.5K", "1.6 tys.", "1.3万/年").
+    // What follows it goes, and so do the spaces that may group the digits.
+    const { multiplier, number } = splitUnit(str, languageConfig.multipliers);
+    str = number.replaceAll(/\s+/g, '');
 
     // Remove thousand separators first, so a dot that groups thousands cannot swallow the decimal
     // comma after it has become a dot ("1.234,5" -> "1234,5" -> "1234.5")
