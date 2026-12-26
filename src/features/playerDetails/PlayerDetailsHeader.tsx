@@ -45,9 +45,11 @@ export function PlayerDetailsHeader({
               <Copy className="h-4 w-4" />
             </button>
           </div>
-          <div className="inline-flex rounded-full border border-positive/20 bg-positive/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-positive">
-            {model.suggestion}
-          </div>
+          {model.suggestion === '–' ? null : (
+            <div className="inline-flex rounded-full border border-positive/20 bg-positive/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-positive">
+              {model.suggestion}
+            </div>
+          )}
         </div>
 
         <button
