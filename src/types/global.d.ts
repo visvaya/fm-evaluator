@@ -1,4 +1,5 @@
 // Global augmentations for legacy scripts that attach to window.
+import type { SchemaRegistry } from '../schema/schemaRegistry';
 import type { FileMetaHelper } from '../uploadMeta';
 
 declare global {
@@ -13,7 +14,7 @@ declare global {
     persistUIState?: () => void;
     processor: any;
     scheduleTableRender?: () => void;
-    SchemaRegistry: any;
+    schemaRegistry: SchemaRegistry;
     SmartHeaderMapper: any;
   }
 }

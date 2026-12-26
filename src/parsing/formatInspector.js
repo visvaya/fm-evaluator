@@ -45,13 +45,6 @@ function formatWithoutDayMonthDates(items) {
 }
 
 class FormatInspector {
-  constructor() {
-    // Check dependencies
-    if (window.SchemaRegistry === undefined) {
-      throw new TypeError('SchemaRegistry must be loaded before FormatInspector');
-    }
-  }
-
   /**
    * Analyze file data and return FormatContext
    * @param fileData - Array of data rows

@@ -4,7 +4,7 @@
 export interface BatchParseRequest {
   formatContext: Partial<FormatContext>;
   languageConfig?: LanguageConfig;
-  normalizationConfig?: NormalizationConfig;
+  normalizationConfig?: NormalizationConfig | null;
   schemaInfo: SchemaInfo;
   values: string[];
 }
@@ -25,8 +25,8 @@ export interface FormatContext {
 }
 
 export interface LanguageConfig {
-  multipliers?: Record<string, number>;
-  valueTranslations?: Record<string, Record<string, string>>;
+  multipliers?: Record<string, number> | undefined;
+  valueTranslations?: Record<string, Record<string, string>> | undefined;
 }
 
 /** How wages are normalised; plain data, so it crosses postMessage as it is. */

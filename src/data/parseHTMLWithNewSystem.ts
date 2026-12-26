@@ -20,12 +20,7 @@ import { normalizeHeader } from './normalizeHeader';
 
 import type { FormatContext, NormalizationConfig } from '../parsing/parserTypes';
 import type { LanguageConfig } from '../schema/contracts';
-
-export interface ParseSchemaRegistry {
-  get: (schemaId: unknown) => { type?: unknown } | undefined;
-  getAllIds: () => string[];
-  getLegacyHeaderName: (schemaId: unknown) => null | string;
-}
+import type { SchemaRegistry } from '../schema/schemaRegistry';
 
 export interface ParseSessionState {
   bulkFormatSettings: FormatSettings | null;
@@ -39,9 +34,9 @@ export interface ParseHTMLWithNewSystemDeps {
   formatInspector: any;
   html: string;
   languageConfigLoader: any;
-  preMappedColumnMap?: any;
+  preMappedColumnMap?: null | Record<string, string>;
   progressCallback?: ((stage: string, details?: any) => void) | null;
-  schemaRegistry: ParseSchemaRegistry;
+  schemaRegistry: Pick<SchemaRegistry, 'get' | 'getAllIds' | 'getLegacyHeaderName'>;
   sessionState: ParseSessionState;
   smartHeaderMapper: any;
   universalParser: any;
@@ -119,7 +114,7 @@ export async function parseHTMLWithNewSystemData(
     throw new Error(t('import_language_config_failed', 'ui', { language: detectedLanguage }));
   }
 
-  let columnMap: Record<string, any>;
+  let columnMap: Record<string, string>;
   let unmappedHeaders: any[] = [];
   let ambiguousHeaders: any[] = [];
 
@@ -334,7 +329,7 @@ export async function parseHTMLWithNewSystemData(
   });
 
   // The detected format, with the settings the user corrected
-  let formatContext: (FormatSettings & Partial<Omit<FormatContext, 'dateFormat'>>) | null = null;
+  let formatContext: (FormatSettings & Omit<FormatContext, 'dateFormat'>) | null = null;
   let normalizationConfig: NormalizationConfig | null = null;
   let skipFormatModal = false;
 
@@ -551,7 +546,7 @@ export async function parseHTMLWithNewSystemData(
   // A localized header equal to the English key of another field (Polish "Str" is Long Shots,
   // English "Str" is Strength) is not written, so it cannot pose as that field.
   const legacyNames = new Map<string, null | string>(
-    Object.values(columnMap).map((schemaId: string) => [
+    Object.values(columnMap).map((schemaId) => [
       schemaId,
       schemaRegistry.getLegacyHeaderName(schemaId)
     ])
@@ -579,15 +574,14 @@ export async function parseHTMLWithNewSystemData(
       const parsedValue = colResults ? colResults[i] : null;
 
       // Dates: the schema field gets the ISO string, displayed columns keep the FM text.
-      const schema: { supportsFrequency?: boolean; type?: unknown } | undefined =
-        schemaRegistry.get(schemaId);
-      const schemaType: unknown = schema?.type;
+      const schema = schemaRegistry.get(schemaId);
+      const schemaType = schema?.type;
       const isDate = schemaType === 'date';
       const displayValue =
         !isDate && parsedValue !== null && parsedValue !== undefined ? parsedValue : rawValue;
 
       const originalHeader = headers[colIdx];
-      const legacyName = legacyNames.get(String(schemaId)) ?? null;
+      const legacyName = legacyNames.get(schemaId) ?? null;
       if (originalHeader && (originalHeader === legacyName || !canonicalKeys.has(originalHeader))) {
         obj[originalHeader] = displayValue;
       }

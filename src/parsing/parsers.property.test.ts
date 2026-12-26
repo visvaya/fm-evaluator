@@ -25,6 +25,7 @@ import { readImportedCellText } from '../data/importedCellText';
 import { mergeProcessorData } from '../data/mergeData';
 import { parseNumber } from '../data/parseNumber';
 import { splitRange } from '../data/splitRange';
+import { schemaRegistry } from '../schema/schemaRegistry';
 
 import { parseAttribute } from './parsers/attributeParser';
 import { parseCurrency } from './parsers/currencyParser';
@@ -32,11 +33,6 @@ import { parseDate } from './parsers/dateParser';
 import { parseStatistic } from './parsers/statisticParser';
 import { parseWage } from './parsers/wageParser';
 import { universalParser } from './universalParser';
-
-import type { ColumnSchema } from '../data/mergeStatRows';
-
-import '../schema/schemaRegistry.js';
-
 import './formatInspector.js';
 
 configureGlobal({ numRuns: 100, seed: 20_260_101 });
@@ -58,7 +54,6 @@ interface Inspector {
 declare global {
   interface Window {
     FormatInspector: new () => Inspector;
-    SchemaRegistry: new () => ColumnSchema;
   }
 }
 
@@ -355,8 +350,27 @@ interface Row extends Record<string, unknown> {
   UID: string;
 }
 
+// A set, because the order of the merged rows is not part of the result.
+function merged(older: Row[], newer: Row[], combine: boolean): Set<unknown> {
+  const result: unknown[] = mergeProcessorData(
+    {
+      attributes: [],
+      cleanValue: createCleanValue(new Map()),
+      fileStack: [
+        { parsedData: newer, type: 'stats' },
+        { parsedData: older, type: 'stats' }
+      ],
+      parseFeet: () => ({ left: 3, right: 4 }),
+      parsePositions: () => [],
+      schemaRegistry,
+      stats: [...newer, ...older]
+    },
+    combine
+  );
+  return new Set(result);
+}
+
 describe('row order', () => {
-  const schema = new window.SchemaRegistry();
   const rows = uniqueArray(
     record({
       Gls: nat(40),
@@ -365,26 +379,6 @@ describe('row order', () => {
     }),
     { maxLength: 8, minLength: 2, selector: (row) => row.UID }
   );
-
-  // A set, because the order of the merged rows is not part of the result.
-  function merged(older: Row[], newer: Row[], combine: boolean): Set<unknown> {
-    const result: unknown[] = mergeProcessorData(
-      {
-        attributes: [],
-        cleanValue: createCleanValue(new Map()),
-        fileStack: [
-          { parsedData: newer, type: 'stats' },
-          { parsedData: older, type: 'stats' }
-        ],
-        parseFeet: () => ({ left: 3, right: 4 }),
-        parsePositions: () => [],
-        schemaRegistry: schema,
-        stats: [...newer, ...older]
-      },
-      combine
-    );
-    return new Set(result);
-  }
 
   const files = tuple(rows, rows).chain(([older, newer]) =>
     tuple(constant(older), constant(newer), shuffled(older), shuffled(newer))

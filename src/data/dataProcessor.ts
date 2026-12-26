@@ -14,7 +14,7 @@ import { getNumericValue } from './getNumericValue';
 import { mergeProcessorData } from './mergeData';
 import { normalizeHeader } from './normalizeHeader';
 import { parseFeet } from './parseFeet';
-import { parseHTMLWithNewSystemData, type ParseSchemaRegistry } from './parseHTMLWithNewSystem';
+import { parseHTMLWithNewSystemData } from './parseHTMLWithNewSystem';
 import { parsePositions } from './parsePositions';
 import {
   normalizeClubName,
@@ -25,7 +25,7 @@ import {
   updatePossessionMapFromText
 } from './possessionUtils';
 
-import type { ColumnSchema } from './mergeStatRows';
+import type { SchemaRegistry } from '../schema/schemaRegistry';
 
 const getSettings = () => useSettingsStore.getState().settings;
 
@@ -43,7 +43,7 @@ export class DataProcessor {
   languageConfigLoader: any;
 
   mergedData: any[];
-  schemaRegistry!: ColumnSchema & ParseSchemaRegistry;
+  schemaRegistry!: SchemaRegistry;
   smartHeaderMapper: any;
   statDistributionCache: Map<any, any>;
   stats: any[];
@@ -96,7 +96,7 @@ export class DataProcessor {
     // Check if new system modules are available
     const missing = [];
     if ((window as any).LanguageConfigLoader === undefined) missing.push('LanguageConfigLoader');
-    if ((window as any).SchemaRegistry === undefined) missing.push('SchemaRegistry');
+    if (window.schemaRegistry === undefined) missing.push('schemaRegistry');
     if ((window as any).SmartHeaderMapper === undefined) missing.push('SmartHeaderMapper');
     if ((window as any).FormatInspector === undefined) missing.push('FormatInspector');
 
@@ -117,7 +117,7 @@ export class DataProcessor {
     console.log('[DataProcessor] Initializing new mapping system modules...');
     this.useNewSystem = true;
     this.languageConfigLoader = new (window as any).LanguageConfigLoader();
-    this.schemaRegistry = new (window as any).SchemaRegistry();
+    this.schemaRegistry = window.schemaRegistry;
     this.smartHeaderMapper = new (window as any).SmartHeaderMapper();
     this.formatInspector = new (window as any).FormatInspector();
     this.universalParser = universalParser;

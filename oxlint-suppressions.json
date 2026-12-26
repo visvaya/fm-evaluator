@@ -1311,25 +1311,25 @@
       "count": 5
     },
     "typescript/no-explicit-any": {
-      "count": 26
+      "count": 24
     },
     "typescript/no-unsafe-argument": {
       "count": 10
     },
     "typescript/no-unsafe-assignment": {
-      "count": 27
+      "count": 26
     },
     "typescript/no-unsafe-call": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unsafe-member-access": {
-      "count": 12
+      "count": 10
     },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "src/data/deriveStats.test.ts": {
@@ -1664,19 +1664,16 @@
       "count": 1
     },
     "typescript/no-explicit-any": {
-      "count": 28
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
+      "count": 26
     },
     "typescript/no-unsafe-assignment": {
-      "count": 31
+      "count": 27
     },
     "typescript/no-unsafe-call": {
       "count": 10
     },
     "typescript/no-unsafe-member-access": {
-      "count": 36
+      "count": 34
     },
     "typescript/no-unsafe-return": {
       "count": 1
@@ -2689,7 +2686,7 @@
       "count": 1
     },
     "no-restricted-globals": {
-      "count": 2
+      "count": 1
     },
     "no-underscore-dangle": {
       "count": 7
@@ -2755,7 +2752,7 @@
       "count": 3
     },
     "no-restricted-globals": {
-      "count": 4
+      "count": 3
     },
     "no-underscore-dangle": {
       "count": 2
@@ -2928,7 +2925,7 @@
       "count": 3
     },
     "no-restricted-globals": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -3030,42 +3027,7 @@
       "count": 2
     }
   },
-  "src/schema/schemaRegistry.js": {
-    "fp/no-mutating-methods": {
-      "count": 1
-    },
-    "max-classes-per-file": {
-      "count": 1
-    },
-    "no-restricted-globals": {
-      "count": 1
-    },
-    "no-underscore-dangle": {
-      "count": 2
-    },
-    "sonarjs/max-lines": {
-      "count": 1
-    }
-  },
   "src/schema/schemaRegistry.test.ts": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 5
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 15
-    },
-    "typescript/no-unsafe-call": {
-      "count": 65
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 88
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "vitest/no-conditional-expect": {
       "count": 1
     }
@@ -3258,7 +3220,7 @@
   },
   "src/types/global.d.ts": {
     "typescript/no-explicit-any": {
-      "count": 8
+      "count": 7
     }
   },
   "src/ui/ModalQueue.test.ts": {

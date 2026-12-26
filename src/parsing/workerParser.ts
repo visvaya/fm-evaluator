@@ -34,7 +34,7 @@ export async function parseBatch(
         const request: BatchParseRequest = {
           formatContext,
           languageConfig,
-          normalizationConfig: normalizationConfig ?? undefined,
+          normalizationConfig,
           schemaInfo,
           values: values.slice(i, i + BATCH_SIZE)
         };

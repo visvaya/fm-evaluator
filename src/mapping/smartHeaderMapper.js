@@ -20,9 +20,6 @@ class SmartHeaderMapper {
     if (window.ContextResolver === undefined) {
       throw new TypeError('ContextResolver must be loaded before SmartHeaderMapper');
     }
-    if (window.SchemaRegistry === undefined) {
-      throw new TypeError('SchemaRegistry must be loaded before SmartHeaderMapper');
-    }
 
     this.contextResolver = new window.ContextResolver();
   }

@@ -3,7 +3,7 @@
 // without the storage, worker and runtime-bridge side effects. Imported
 // dynamically after vi.resetModules() so every golden case starts clean.
 import '../config/languageConfigLoader.js';
-import '../schema/schemaRegistry.js';
+import '../lib/legacyParsingGlobals';
 import '../mapping/contextResolver.js';
 import '../mapping/smartHeaderMapper.js';
 import '../parsing/formatInspector.js';

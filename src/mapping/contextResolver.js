@@ -7,13 +7,6 @@
  * the presence of headers from the same category in the entire file, even if far away.
  */
 class ContextResolver {
-  constructor() {
-    // Check dependencies
-    if (window.SchemaRegistry === undefined) {
-      throw new TypeError('SchemaRegistry must be loaded before ContextResolver');
-    }
-  }
-
   /**
    * Krok 2: Calculate confidence based on score, score difference, and duplicate status
    * @param bestScore - Best score achieved

@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import '../data/goldenLegacyGlobals';
 import { validateLanguageConfig } from '../schema/contracts';
+import { schemaRegistry } from '../schema/schemaRegistry';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LANGUAGES_DIR = path.join(HERE, '..', '..', 'public', 'config', 'languages');
@@ -29,7 +30,6 @@ interface HeaderMapper {
 type Constructor<T> = new () => T;
 
 const globals = globalThis as unknown as {
-  SchemaRegistry: Constructor<unknown>;
   SmartHeaderMapper: Constructor<HeaderMapper>;
 };
 
@@ -47,7 +47,7 @@ const mapRow = (headers: string[], withContext = true) => {
   const mapper = new globals.SmartHeaderMapper();
   const { ambiguous, ...rest } = loadConfig(mapper.detectLanguage(headers));
   const config = withContext ? { ...rest, ambiguous } : rest;
-  const { columnMap } = mapper.mapHeaders(headers, config, new globals.SchemaRegistry());
+  const { columnMap } = mapper.mapHeaders(headers, config, schemaRegistry);
   return headers.map((_, index) => columnMap[String(index)] ?? null);
 };
 
