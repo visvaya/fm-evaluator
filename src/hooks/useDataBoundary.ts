@@ -4,11 +4,10 @@ import { handleFiles } from '../data/handleFiles';
 import { runAnalysis as runImportedAnalysis } from '../lib/analysisService';
 import { t as i18nT, getCurrentLanguage } from '../lib/i18nBridge';
 import { initializeLegacyBootstrap } from '../lib/legacyBootstrap';
+import { zeroRowsStatus } from '../lib/zeroRowsStatus';
 import { useTableStore } from '../store/useTableStore';
 
 const UI_MESSAGE_FALLBACKS = {
-  analysis_zero_rows_fallback:
-    'Imported {count} player rows. Analysis for {position} returned 0 rows, so the imported table is shown.',
   analysis_failed: 'Analysis failed.',
   analysis_in_progress: 'Analyzing {position} with {engine}...',
   analysis_rendered_rows: 'Rendered {count} player rows.',
@@ -68,13 +67,7 @@ export const useDataBoundary = () => {
           details: [],
           ...(length > 0
             ? { kind: 'success', message: t('analysis_rendered_rows', { count: length }) }
-            : {
-                kind: 'info',
-                message: t('analysis_zero_rows_fallback', {
-                  count: useTableStore.getState().data.length,
-                  position
-                })
-              })
+            : zeroRowsStatus(useTableStore.getState().data.length, position))
         });
       } catch (error) {
         console.error('[DataBoundary] Analysis failed:', error);
