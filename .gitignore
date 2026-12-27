@@ -11,6 +11,8 @@ node_modules/
 
 # Production
 /dist/
+# Local state of the deployment tool
+/deploy/.wrangler/
 
 # Env files
 .env

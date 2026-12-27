@@ -1,0 +1,15 @@
+# A project of its own, so the app's install never brings the deployment tool in.
+
+# As in the app's pnpm-workspace.yaml, where the reasons are.
+pmOnFail: ignore
+saveExact: true
+minimumReleaseAge: 10080
+
+# Refuse a version published with weaker provenance than an earlier one of the same package.
+trustPolicy: no-downgrade
+
+# Neither build script is needed: each only prepares a binary that the package of the platform
+# already provides.
+allowBuilds:
+  esbuild: false
+  workerd: false

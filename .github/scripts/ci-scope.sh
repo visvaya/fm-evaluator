@@ -3,10 +3,11 @@
 # Reads changed file paths (one per line) on stdin and prints GITHUB_OUTPUT lines:
 #   docs_only  - true when every path is documentation (skip the heavy steps)
 #   e2e        - true unless every path is known not to reach the browser (unknown paths run E2E)
-#   security   - true when workflows, image pins, Dockerfiles, hadolint settings, dependencies or
-#                lockfiles change
+#   security   - true when workflows, image pins, Dockerfiles, hadolint settings, dependencies,
+#                lockfiles or the deployment tool (deploy/) change
 #   sast       - true when security is true or source code under src/, public/, scripts/,
 #                index.html or embedded-data.js changes (documentation excluded)
+#   deploy     - true when the deployment tool (deploy/) or the workflow that runs it changes
 # An empty list counts as code, so every flag is true (safe default).
 set -euo pipefail
 
@@ -22,14 +23,15 @@ not_docs_pattern='^(public|e2e|goldens|src)/'
 # ordinary code could import them. Keep test_only_pattern in step with the @source lines of
 # styles.css: Tailwind must not read a file that skips E2E. It also obeys .gitignore, so that runs E2E.
 test_only_pattern='^src/(.*/)?__snapshots__/|^src/.*\.(test|spec)\.tsx?$'
-no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^\.husky/|^(\.oxlintrc|\.oxfmtrc|\.jscpd|oxlint-suppressions)\.json$|^\.markdownlint-cli2\.jsonc$|^\.hadolint\.yaml$|^knip\.config\.ts$|^commitlint\.config\.mjs$|^\.coderabbit\.yaml$|^\.git(attributes|-blame-ignore-revs)$|^LICENSE$|^vitest\.(config|setup)\.ts$|'"$test_only_pattern"
+no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^deploy/|^\.husky/|^(\.oxlintrc|\.oxfmtrc|\.jscpd|oxlint-suppressions)\.json$|^\.markdownlint-cli2\.jsonc$|^\.hadolint\.yaml$|^knip\.config\.ts$|^commitlint\.config\.mjs$|^\.coderabbit\.yaml$|^\.git(attributes|-blame-ignore-revs)$|^LICENSE$|^vitest\.(config|setup)\.ts$|'"$test_only_pattern"
 browser_exception_pattern='^(public|e2e|src)/|^\.github/workflows/ci\.yml$|^scripts/lib/sw-precache\.mjs$'
 # Dockerfile names match the hadolint step's file list in ci.yml (suffixed names included).
-security_pattern='^\.github/|^docker/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
+security_pattern='^\.github/|^docker/|^deploy/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
+deploy_pattern='^deploy/|^\.github/workflows/ci\.yml$'
 sast_pattern='^(src|public|scripts)/|^(index\.html|embedded-data\.js)$'
 
 if [ -z "$changed" ]; then
-  printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n'
+  printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\ndeploy=true\n'
   exit 0
 fi
 
@@ -48,3 +50,4 @@ if grep -qE "$security_pattern" <<< "$changed"; then security=true; else securit
 echo "security=$security"
 sast_paths="$(grep -vE "$docs_pattern" <<< "$changed" | grep -E "$sast_pattern" || true)"
 if [ "$security" = true ] || [ -n "$sast_paths" ]; then echo 'sast=true'; else echo 'sast=false'; fi
+if grep -qE "$deploy_pattern" <<< "$changed"; then echo 'deploy=true'; else echo 'deploy=false'; fi
