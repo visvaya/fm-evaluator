@@ -95,3 +95,41 @@ test('an update waits for the user, reloads once and can be rolled back', async 
     rmSync(site, { force: true, recursive: true });
   }
 });
+
+test('an update can be applied from the bar on the main screen', async ({ page }) => {
+  const site = mkdtempSync(path.join(tmpdir(), 'fm-site-'));
+  let server: Awaited<ReturnType<typeof serveBuild>> | undefined;
+  const release = page.locator('meta[name="e2e-release"]');
+
+  try {
+    cpSync(DIST, site, { recursive: true });
+    server = await serveBuild(site);
+    await page.goto(server.url);
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state))
+      .toBe('activated');
+    let loads = 0;
+    page.on('load', () => {
+      loads += 1;
+    });
+
+    publishSecondRelease(site);
+    await page.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())?.update();
+    });
+    await expect.poll(() => hasWaitingWorker(page)).toBe(true);
+
+    const bar = page.locator('#service-worker-update-notice');
+    await expect(bar).toContainText('A new version of the app is ready.');
+    expect(loads).toBe(0);
+
+    await page.locator('#sw-update-refresh').click();
+
+    await expect(release).toHaveAttribute('content', '2');
+    await expect.poll(() => hasWaitingWorker(page)).toBe(false);
+    expect(loads).toBe(1);
+  } finally {
+    await server?.close();
+    rmSync(site, { force: true, recursive: true });
+  }
+});

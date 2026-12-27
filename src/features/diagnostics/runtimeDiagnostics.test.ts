@@ -184,7 +184,10 @@ describe('applyServiceWorkerUpdate', () => {
   });
 
   it('applies a downloaded update without asking the server', async () => {
-    const waiting = { postMessage: vi.fn() };
+    const waiting = Object.assign(new EventTarget(), {
+      postMessage: vi.fn(),
+      state: 'installed'
+    });
     const update = vi.fn(() => Promise.reject(new TypeError('offline')));
     stubRegistration({ update, waiting });
 
@@ -219,7 +222,10 @@ describe('applyServiceWorkerUpdate', () => {
 
   it('waits for an update that is still installing', async () => {
     const worker = Object.assign(new EventTarget(), { state: 'installing' });
-    const waiting = { postMessage: vi.fn() };
+    const waiting = Object.assign(new EventTarget(), {
+      postMessage: vi.fn(),
+      state: 'installed'
+    });
     const registration = { installing: worker, update: vi.fn(), waiting: null as unknown };
     stubRegistration(registration);
 
