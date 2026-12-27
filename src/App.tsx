@@ -10,6 +10,7 @@ import { ImportStatusBanner } from './components/ImportStatusBanner';
 import { LeftRail } from './components/LeftRail';
 import PlayerTable from './components/PlayerTable';
 import { ProfileNotice } from './components/ProfileNotice';
+import { ServiceWorkerUpdateNotice } from './components/ServiceWorkerUpdateNotice';
 import { TestAddressNotice } from './components/TestAddressNotice';
 import { PlayerDetails } from './features/playerDetails/PlayerDetails';
 import { useAppShortcuts } from './features/workspace/shortcuts';
@@ -102,6 +103,7 @@ const App: React.FC = () => {
         tabIndex={-1}
         className="mx-auto flex min-h-[calc(100vh-4rem)] focus:outline-none w-full max-w-[1920px] flex-col"
       >
+        <ServiceWorkerUpdateNotice />
         <ProfileNotice />
         <TestAddressNotice />
         <ImportStatusBanner />

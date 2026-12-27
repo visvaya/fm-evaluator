@@ -18,7 +18,7 @@ Everything runs in your browser. Your exports are read on your computer and neve
 - **Accounts for possession.** Defensive actions depend on how much of the ball a team has; possession-adjusted columns correct for it. Team possession can be read from a screenshot of the league table with text recognition (OCR) instead of being typed in.
 - **Shows value for money.** Ratios of score to transfer value and to wage point at bargains.
 - **Combines exports.** An attributes view and a statistics view of the same players are merged into one row per player. Where files give different values, the file higher in the file list wins (the Combine mode adds up total statistics instead); a file whose content is already loaded is not added twice. The import has column names for 17 Football Manager interface languages, with British and American English.
-- **Works offline.** After the first visit the app keeps working without a connection and can be installed as an app. A reload does not switch to a new version; "Apply update" in the diagnostics panel does.
+- **Works offline.** After the first visit the app keeps working without a connection and can be installed as an app. A reload does not switch to a new version; the update bar offers "Refresh" and the diagnostics panel has "Apply update".
 - **Backs up your setup.** Settings, table layout and league setup can be backed up and restored from the diagnostics panel. Players are not part of a backup.
 
 ![Player details](docs/images/player-details.png)

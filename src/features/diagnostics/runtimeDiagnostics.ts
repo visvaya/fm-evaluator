@@ -12,7 +12,11 @@ import {
 import { clearAllState, createStateBackup, restoreState } from '@/storage/state';
 import { startWebVitalsSampler, type VitalName, type VitalSample } from '@/telemetry/webVitals';
 
-import { attachServiceWorkerLifecycle } from './serviceWorkerLifecycle';
+import {
+  attachServiceWorkerLifecycle,
+  watchServiceWorkerUpdate,
+  type ServiceWorkerUpdateState
+} from './serviceWorkerLifecycle';
 import { whenDocumentLoaded } from './whenDocumentLoaded';
 
 export type ProfileName = 'full' | 'lite' | 'ts-only';
@@ -48,6 +52,7 @@ interface DiagnosticsState {
   profileReport: null | ProfileReport;
   rollbackInFlight: boolean;
   serviceWorkerHealth: null | SwHealthPayload;
+  serviceWorkerUpdate: ServiceWorkerUpdateState;
   tabRole: TabRole;
   webVitalsActive: boolean;
   webVitalsLog: string[];
@@ -111,6 +116,7 @@ function createInitialState(): DiagnosticsState {
     profileReport: null,
     rollbackInFlight: false,
     serviceWorkerHealth: null,
+    serviceWorkerUpdate: 'hidden',
     tabRole: 'primary',
     webVitalsActive: false,
     webVitalsLog: [],
@@ -329,6 +335,10 @@ function setTabRole(role: TabRole) {
 
 function setServiceWorkerHealth(payload: null | SwHealthPayload) {
   useDiagnosticsStore.setState({ serviceWorkerHealth: payload });
+}
+
+function setServiceWorkerUpdateState(serviceWorkerUpdate: ServiceWorkerUpdateState) {
+  useDiagnosticsStore.setState({ serviceWorkerUpdate });
 }
 
 function setDbHealthState(
@@ -659,6 +669,14 @@ function registerServiceWorker() {
         console.log('[ServiceWorker] Registered', reg.scope);
 
         // No automatic activation or reload: see attachServiceWorkerLifecycle.
+        watchServiceWorkerUpdate({
+          isControlled: () => Boolean(navigator.serviceWorker.controller),
+          onChange: setServiceWorkerUpdateState,
+          registration: reg,
+          schedule: (callback, delayMs) => {
+            window.setTimeout(callback, delayMs);
+          }
+        });
         navigator.serviceWorker.ready.then(() => {
           requestSwHealth();
         });
@@ -675,7 +693,7 @@ function whenInstalled(worker: null | ServiceWorker): Promise<void> {
   });
 }
 
-/** User action: activate a waiting service worker update and reload once it controls the page. */
+/** User action: activate a waiting service worker update and reload once it is active. */
 export async function applyServiceWorkerUpdate(): Promise<boolean> {
   if (!navigator.serviceWorker) return false;
   const registration = await navigator.serviceWorker.getRegistration();
@@ -696,10 +714,10 @@ export async function applyServiceWorkerUpdate(): Promise<boolean> {
     }
   }
   const applied = attachServiceWorkerLifecycle({
-    container: navigator.serviceWorker,
     registration,
     reload: () => window.location.reload()
   }).applyUpdate();
+  if (applied) setServiceWorkerUpdateState('applying');
   appendDiagnosticsLog(t(applied ? 'sw_update_activating' : 'sw_update_none'));
   return applied;
 }
