@@ -34,6 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Scope script tests
         run: bash .github/scripts/ci-scope.test.sh
@@ -84,6 +85,22 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title \
             | pnpm exec commitlint
+
+      # Builds HEAD^1 and HEAD in worktrees under .scratch to decide whether the shipped app
+      # changed, then checks package.json holds the version that change needs.
+      - name: Version check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.scope.outputs.docs_only != 'true' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            title="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title)"
+          else
+            title="$(git log -1 --format=%s)"
+          fi
+          node scripts/check-version.mjs --base HEAD^1 --title "$title"
 
       - name: Format check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

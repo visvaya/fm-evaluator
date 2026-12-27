@@ -55,3 +55,5 @@ parse_report.py
 report.json
 run-server.txt
 
+# Scratch worktrees for build comparisons
+.scratch/
