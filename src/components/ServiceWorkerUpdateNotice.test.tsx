@@ -199,6 +199,20 @@ describe('ServiceWorkerUpdateNotice', () => {
     expect(button()?.disabled).toBe(true);
   });
 
+  it('moves focus to the main area when Refresh is clicked', () => {
+    const main = document.createElement('main');
+    main.tabIndex = -1;
+    main.append(container);
+    document.body.append(main);
+    show('ready');
+    button()?.focus();
+
+    act(() => button()?.click());
+
+    expect(document.activeElement).toBe(main);
+    main.remove();
+  });
+
   it('calls the shared update once per Refresh click', () => {
     show('ready');
     act(() => button()?.click());
