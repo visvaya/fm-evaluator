@@ -37,7 +37,7 @@ const Header = () => {
             <div className="truncate text-lg font-semibold tracking-tight text-text-primary">
               {t('app_name')}
             </div>
-            <div className="text-xs text-text-muted">
+            <div className="text-xs text-text-secondary">
               {t('app_version', 'ui', { version: import.meta.env.APP_VERSION })}
             </div>
           </div>

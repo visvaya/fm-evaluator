@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { useUiText } from '@/hooks/useUiText';
 
@@ -17,9 +17,10 @@ function wasDismissed(storageKey: string): boolean {
   }
 }
 
-/** A notice whose dismissal lasts for the session, in a live region that stays mounted. */
+/** A notice that stays dismissed for the session. */
 export function DismissibleNotice({ children, id, storageKey }: DismissibleNoticeProps) {
   const t = useUiText();
+  const textId = useId();
   const [dismissed, setDismissed] = useState(() => wasDismissed(storageKey));
 
   const dismiss = (button: HTMLButtonElement) => {
@@ -33,16 +34,18 @@ export function DismissibleNotice({ children, id, storageKey }: DismissibleNotic
     }
   };
 
-  // The live region stays mounted: only text added to an existing region is announced.
+  // The live region stays mounted: only text added to an existing region is announced. Text
+  // that is there from the first render is read in the normal order of the page instead.
   return (
     <output id={id} className="block">
       {dismissed || children === null || children === undefined ? null : (
         <div className="mx-6 mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface/80 px-4 py-3 text-sm text-text-primary">
-          <span>{children}</span>
+          <span id={textId}>{children}</span>
           <button
             type="button"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border text-text-secondary transition hover:bg-surface hover:text-text-primary"
             aria-label={t('profile_notice_dismiss')}
+            aria-describedby={textId}
             title={t('profile_notice_dismiss')}
             onClick={(event) => dismiss(event.currentTarget)}
           >

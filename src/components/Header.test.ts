@@ -43,7 +43,6 @@ describe('Header', () => {
     expect(container.textContent).toContain(versionText);
     expect(versionElement).toBeDefined();
     expect(versionElement?.closest('.truncate')).toBeNull();
-    expect(versionElement?.className).toContain('text-text-muted');
   });
 
   it('translates the version label', async () => {

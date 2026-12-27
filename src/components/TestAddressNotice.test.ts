@@ -91,7 +91,7 @@ describe('TestAddressNotice', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('announces in a live region and moves focus to the main content on dismiss', () => {
+  it('describes its button by the text and moves focus to the main content on dismiss', () => {
     const main = document.createElement('main');
     main.tabIndex = -1;
     main.append(container);
@@ -103,6 +103,8 @@ describe('TestAddressNotice', () => {
     expect(region?.textContent).toContain('This is a test address.');
 
     const button = container.querySelector('button');
+    const describedBy = button?.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(describedBy)?.textContent).toContain('This is a test address.');
     button?.focus();
     act(() => button?.click());
 
