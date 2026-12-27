@@ -100,7 +100,8 @@ jobs:
           else
             title="$(git log -1 --format=%s)"
           fi
-          node scripts/check-version.mjs --base HEAD^1 --title "$title"
+          # The builds run code of the pull request, so they do not get the token.
+          env -u GH_TOKEN node scripts/check-version.mjs --base HEAD^1 --title "$title"
 
       - name: Format check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

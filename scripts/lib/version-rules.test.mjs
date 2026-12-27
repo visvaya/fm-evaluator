@@ -50,7 +50,9 @@ describe('findVersionProblem', () => {
 
     expect(problem).toContain(`must say 0.2.0 (base 0.1.0), not ${head}`);
     // The bump starts from the merge base, so alone it cannot follow a main that moved on.
-    expect(problem).toContain('merge the current main, run pnpm install and pnpm run version:bump');
+    expect(problem).toContain(
+      'fetch and merge origin/main, run pnpm install and pnpm run version:bump'
+    );
   });
 
   it('reports a raised version of an unchanged app', () => {

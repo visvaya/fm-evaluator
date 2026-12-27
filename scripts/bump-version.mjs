@@ -12,10 +12,11 @@ const USAGE = 'Usage: pnpm run version:bump "<pull request title>" [--base <ref>
 
 // An earlier run's own edit may stay; anything else uncommitted would be missing from the build.
 function assertCommitted(root, packageText) {
-  const changed = git(root, 'diff', '--name-only', 'HEAD').split('\n').filter(Boolean);
+  // Untracked files count too. Each line is two status letters, a space and the path.
+  const changed = git(root, 'status', '--porcelain').split('\n').filter(Boolean);
   const committedText = git(root, 'show', 'HEAD:package.json');
   const onlyVersionDiffers = withVersion(packageText, '') === withVersion(committedText, '');
-  if (changed.some((file) => file !== 'package.json') || !onlyVersionDiffers) {
+  if (changed.some((line) => line.slice(3) !== 'package.json') || !onlyVersionDiffers) {
     throw new Error('commit the change first: the version follows what HEAD builds');
   }
 }

@@ -54,6 +54,8 @@ function buildContentId(root, commit, directory) {
     // oxlint-disable-next-line sonarjs/no-os-command-from-path -- pnpm comes from PATH, as in the other scripts
     execFileSync('pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--ignore-scripts'], {
       cwd: directory,
+      // On Windows pnpm is a .cmd file, which only a shell runs; the arguments are fixed here.
+      shell: process.platform === 'win32',
       stdio: 'inherit'
     });
   }

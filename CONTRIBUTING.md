@@ -36,7 +36,7 @@ More detail: `docs/README.md` (documentation index) and `docs/quality-and-guardr
 
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, imperative, lower case, no trailing period, for example `fix(import): keep the club name when a column is empty`.
 - Pull requests are squash-merged, so the pull request title becomes the commit on `main`.
-- After committing, run `pnpm run version:bump "<pull request title>"` and commit `package.json` if it changed: a pull request that changes the shipped app moves the version, and CI checks it. When `main` has moved on, merge it and run `pnpm install` first.
+- After committing, run `pnpm run version:bump "<pull request title>"` and commit `package.json` if it changed: a pull request that changes the shipped app moves the version, and CI checks it. When `main` has moved on, first run `git fetch origin`, merge `origin/main` and run `pnpm install`.
 - The required checks are "Quality gate", "gitleaks", "Analyze (javascript-typescript)", "Analyze (actions)", "CodeQL" and "CodeRabbit" (skipped without a review request, which does not block); a pull request is merged after they pass and the maintainer has reviewed the change.
 - [CodeRabbit](https://www.coderabbit.ai/) reviews a pull request when the maintainer asks for it (the comment `@coderabbitai review`), usually for key changes such as file parsing, CI or larger logic changes (settings in `.coderabbit.yaml`). Its comments are suggestions; the maintainer decides which ones to apply.
 
