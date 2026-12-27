@@ -129,10 +129,10 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@noble/hashes": "2.5.0",
-    "@radix-ui/react-slot": "1.5.3",
+    "@noble/hashes": "2.5.1",
+    "@radix-ui/react-slot": "1.5.4",
     "@tanstack/react-table": "9.3.1",
-    "@tanstack/react-virtual": "3.14.34",
+    "@tanstack/react-virtual": "3.15.4",
     "@visx/scale": "4.0.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -140,7 +140,7 @@
     "dexie": "4.4.7",
     "fuse.js": "7.5.0",
     "htmlparser2": "12.0.0",
-    "lucide-react": "1.91.0",
+    "lucide-react": "1.94.0",
     "p-limit": "7.3.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
