@@ -217,6 +217,7 @@
     "import_read_failed": "The file could not be read.",
     "import_reading_file": "Reading {file}...",
     "import_remaining_cancelled": "The remaining files were cancelled.",
+    "import_too_many_columns": "The table has {columns} columns; the import limit is {limit} columns.",
     "import_too_many_rows": "The table has {rows} rows; the import limit is {limit} rows.",
     "import_unexpected_error": "Something went wrong while processing the files.",
     "imported_player_rows": "Imported {count} player rows.",

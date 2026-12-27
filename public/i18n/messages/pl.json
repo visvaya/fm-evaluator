@@ -217,6 +217,7 @@
     "import_read_failed": "Nie udało się odczytać pliku.",
     "import_reading_file": "Odczytuję {file}...",
     "import_remaining_cancelled": "Anulowano przetwarzanie pozostałych plików.",
+    "import_too_many_columns": "Tabela ma {columns} kolumn; limit importu wynosi {limit} kolumn.",
     "import_too_many_rows": "Tabela ma {rows} wierszy; limit importu wynosi {limit} wierszy.",
     "import_unexpected_error": "Coś poszło nie tak podczas przetwarzania plików.",
     "imported_player_rows": "Wczytano {count} wierszy zawodników.",

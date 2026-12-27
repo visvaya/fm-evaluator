@@ -9,7 +9,7 @@ import { IMPORT_LIMITS } from '@/config/importLimits';
 
 import { silenceConsole } from '../test/silenceConsole';
 
-import { createImportCancelledError, createImportRowLimitError } from './importErrors';
+import { createImportCancelledError, createImportTableLimitError } from './importErrors';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -309,7 +309,9 @@ describe('handleFiles import flow', () => {
     const duplicate = new File(['<table></table>'], 'duplicate.html', { type: 'text/html' });
     const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
     const rowLimitMessage = 'The table has 50001 rows; the import limit is 50000 rows.';
-    processorMock.parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError(rowLimitMessage));
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValue(createImportTableLimitError(rowLimitMessage));
     (window as unknown as { addAudit?: () => void }).addAudit = vi.fn();
     const { handleFiles, useTableStore } = await loadImportFlow();
 
@@ -477,7 +479,9 @@ describe('handleFiles import flow', () => {
     const consoleError = silenceConsole('error', '[handleFiles] Error processing file:');
     const rowLimited = new File(['<table></table>'], 'rows.html', { type: 'text/html' });
     const rowLimitMessage = 'The table has 50001 rows; the import limit is 50000 rows.';
-    processorMock.parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError(rowLimitMessage));
+    processorMock.parseHTML = vi
+      .fn()
+      .mockRejectedValue(createImportTableLimitError(rowLimitMessage));
     const addAudit = vi.fn();
     (window as unknown as { addAudit?: typeof addAudit }).addAudit = addAudit;
     const { handleFiles, useTableStore } = await loadImportFlow();

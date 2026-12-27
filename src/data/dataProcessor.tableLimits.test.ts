@@ -8,15 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { silenceConsole } from '../test/silenceConsole';
 
 import { processor } from './dataProcessor';
-import { isImportRowLimitError } from './importErrors';
+import { isImportTableLimitError } from './importErrors';
 
-// The guard is the same at any limit; a small limit keeps the test table small.
-const { ROW_LIMIT } = vi.hoisted(() => ({ ROW_LIMIT: 2 }));
+// The guards are the same at any limit; small limits keep the test tables small.
+const { COLUMN_LIMIT, ROW_LIMIT } = vi.hoisted(() => ({ COLUMN_LIMIT: 2, ROW_LIMIT: 2 }));
 
 vi.mock('@/config/importLimits', async (importOriginal) => {
   const actual = await importOriginal<{ IMPORT_LIMITS: Record<string, number> }>();
   return {
-    IMPORT_LIMITS: { ...actual.IMPORT_LIMITS, importRowCount: ROW_LIMIT }
+    IMPORT_LIMITS: {
+      ...actual.IMPORT_LIMITS,
+      importColumnCount: COLUMN_LIMIT,
+      importRowCount: ROW_LIMIT
+    }
   };
 });
 
@@ -27,7 +31,7 @@ function tableWithRows(count: number): string {
   return `<table><tr><th>UID</th><th>Name</th></tr>${rows}</table>`;
 }
 
-describe('DataProcessor.parseHTML row limit and detected language', () => {
+describe('DataProcessor.parseHTML table limits and detected language', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     silenceConsole('warn', '[DataProcessor] WorkerParser not found');
@@ -54,11 +58,30 @@ describe('DataProcessor.parseHTML row limit and detected language', () => {
         (error: unknown) => error
       );
 
-    expect(isImportRowLimitError(rejection)).toBe(true);
+    expect(isImportTableLimitError(rejection)).toBe(true);
     expect(rejection).toHaveProperty('message', 'import_too_many_rows');
     expect(processor.detectedFileLanguages).toEqual([]);
     expect(processor.fileStack).toEqual([]);
   });
+
+  it.each([
+    ['', undefined],
+    [' with a pre-mapped column map', { 0: 'basic_uid', 1: 'basic_name' }]
+  ])(
+    'rejects a table over the column limit%s before reading its headers',
+    async (_name, preMappedColumnMap) => {
+      const html = `<table><tr>${'<th>Name</th>'.repeat(COLUMN_LIMIT + 1)}</tr></table>`;
+      const normalizeHeader = vi.spyOn(processor, 'normalizeHeader');
+
+      await expect(
+        processor.parseHTML(html, null, false, new File([html], 'columns.html'), preMappedColumnMap)
+      ).rejects.toMatchObject({ code: 'import-table-limit', message: 'import_too_many_columns' });
+
+      expect(normalizeHeader).not.toHaveBeenCalled();
+      expect(processor.detectedFileLanguages).toEqual([]);
+      expect(processor.fileStack).toEqual([]);
+    }
+  );
 
   it('records the detected language after a successful parse', async () => {
     const html = tableWithRows(ROW_LIMIT);

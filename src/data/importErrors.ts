@@ -1,19 +1,19 @@
-const ROW_LIMIT_CODE = 'import-row-limit' as const;
+const TABLE_LIMIT_CODE = 'import-table-limit' as const;
 
-interface ImportRowLimitError extends Error {
-  readonly code: typeof ROW_LIMIT_CODE;
+interface ImportTableLimitError extends Error {
+  readonly code: typeof TABLE_LIMIT_CODE;
 }
 
 /**
- * Raised when an import is refused because the table exceeds the row limit. Retrying the same
- * file cannot succeed, so the batch result separates it from retryable parse failures.
+ * Raised when an import is refused because the table exceeds the row or column limit. Retrying
+ * the same file cannot succeed, so the batch result separates it from retryable parse failures.
  */
-export function createImportRowLimitError(message: string): ImportRowLimitError {
-  return Object.assign(new Error(message), { code: ROW_LIMIT_CODE });
+export function createImportTableLimitError(message: string): ImportTableLimitError {
+  return Object.assign(new Error(message), { code: TABLE_LIMIT_CODE });
 }
 
-export function isImportRowLimitError(error: unknown): error is ImportRowLimitError {
-  return error instanceof Error && 'code' in error && error.code === ROW_LIMIT_CODE;
+export function isImportTableLimitError(error: unknown): error is ImportTableLimitError {
+  return error instanceof Error && 'code' in error && error.code === TABLE_LIMIT_CODE;
 }
 
 const CANCELLED_CODE = 'import-cancelled' as const;
