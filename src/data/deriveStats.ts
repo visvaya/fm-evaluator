@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/consistent-type-definitions, id-match, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, unicorn/prefer-ternary */
+/* eslint-disable sonarjs/cognitive-complexity, sonarjs/max-lines-per-function -- one function fills every derived stat from each row */
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { numberOrNull, type CleanValueFn } from './cleanValue';
@@ -9,12 +9,12 @@ import { applyTailDerivations } from './deriveStatsTail';
 
 import type { Derivation, PlayerRow, ReadStat } from './playerRow';
 
-type DeriveStatsArgs = {
+interface DeriveStatsArgs {
   cleanValue: CleanValueFn;
   defaultPossession: number;
   getTeamPossession: (clubName: unknown) => number | null;
   player: PlayerRow;
-};
+}
 // A merged total that only some exports carry covers fewer minutes than the player's total.
 // Scaled to the total, every rate derived from it divides by the right minutes.
 function toFullMinutes<T>(value: T, covered: number | undefined, mins: number): number | T {
@@ -238,13 +238,13 @@ function fillDerivedStats({
   const penaltyFactor = useSettingsStore.getState().settings.penaltyXGFactor || 0.76;
   const npxG = getV('NP-xG');
   const xG = getV('xG');
-  let np_xG = npxG === null ? null : Math.max(0, npxG);
-  if (npxG === null && xG !== null) np_xG = Math.max(0, xG - penaltyFactor * getN('Pens'));
-  setPer90('NP-xG/90', np_xG);
+  let nonPenaltyXg = npxG === null ? null : Math.max(0, npxG);
+  if (npxG === null && xG !== null) nonPenaltyXg = Math.max(0, xG - penaltyFactor * getN('Pens'));
+  setPer90('NP-xG/90', nonPenaltyXg);
 
   // 2. NP-Gls-NP-xG/90 = Non-penalty Goals minus Non-penalty Expected Goals per 90
   // Formula: ((Gls - Pens S) - MAX(0, xG - penaltyXGFactor*Pens)) * factor90
-  // Uses the same np_xG with MAX(0, ...) as NP-xG/90 (computed with penaltyXGFactor)
+  // Uses the same nonPenaltyXg with MAX(0, ...) as NP-xG/90 (computed with penaltyXGFactor)
   // Group 1: Skill/Role Specific - requires base value (xG or Gls)
   if (!hasValue('NP-Gls-NP-xG/90')) {
     // Check if BOTH raw xG and Gls values are empty ('-' or 0) - inactivity penalty
@@ -255,10 +255,10 @@ function fillDerivedStats({
       if (getV('Gls') === null && xG === null) {
         player['NP-Gls-NP-xG/90'] = null;
       } else {
-        const np_gls = getN('Gls') - getN('Pens S'); // Non-penalty goals
-        // Use the same np_xG with MAX(0, ...) computed above
-        if (np_xG !== null) {
-          const diff = np_gls - np_xG;
+        const nonPenaltyGls = getN('Gls') - getN('Pens S'); // Non-penalty goals
+        // Use the same nonPenaltyXg with MAX(0, ...) computed above
+        if (nonPenaltyXg !== null) {
+          const diff = nonPenaltyGls - nonPenaltyXg;
           player['NP-Gls-NP-xG/90'] = (diff * factor90).toFixed(2);
         }
       }
@@ -277,12 +277,9 @@ function fillDerivedStats({
     // Critical condition: if BOTH components are 0 or null, return NULL (inactivity)
     const wonValue = possWon90 ?? 0;
     const lostValue = possLost90 ?? 0;
-    if (wonValue === 0 && lostValue === 0) {
-      player['Poss+/-/90'] = null; // Penalty: no activity
-    } else {
-      // Compute the difference (at least one component > 0, so a zero here is an active zero)
-      player['Poss+/-/90'] = (wonValue - lostValue).toFixed(2);
-    }
+    // At least one component > 0, so a zero here is an active zero.
+    player['Poss+/-/90'] =
+      wonValue === 0 && lostValue === 0 ? null : (wonValue - lostValue).toFixed(2);
   }
 
   // Net Fouls/90
@@ -293,12 +290,8 @@ function fillDerivedStats({
     const fls = getV('Fls') ?? 0;
 
     // Critical condition: if BOTH components are 0 or null, return NULL (inactivity)
-    if (fa === 0 && fls === 0) {
-      player['Net Fouls/90'] = null; // Penalty: no activity
-    } else {
-      // Compute the difference (at least one component > 0, so a zero here is an active zero)
-      player['Net Fouls/90'] = ((fa - fls) * factor90).toFixed(2);
-    }
+    // At least one component > 0, so a zero here is an active zero.
+    player['Net Fouls/90'] = fa === 0 && fls === 0 ? null : ((fa - fls) * factor90).toFixed(2);
   }
 
   // 4. CCC/90

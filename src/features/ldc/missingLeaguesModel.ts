@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, unicorn/no-array-sort */
+/* eslint-disable fp/no-let, fp/no-mutation, fp/no-mutating-methods, sonarjs/cognitive-complexity, sonarjs/max-lines-per-function, unicorn/no-array-sort -- matching builds mutable candidate groups in place over one long pass */
 
 import { findPlayerLeague, indexLeagues } from '@/computing/ldcLeagueLookup';
 import { createLeagueIdentityKey } from '@/computing/ldcMappings';

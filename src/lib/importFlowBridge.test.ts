@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/* eslint-disable import-x/no-namespace */
+/* eslint-disable import-x/no-namespace -- spies replace runAnalysis on the module namespace */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

@@ -1,4 +1,4 @@
-/* eslint-disable id-match, sonarjs/cognitive-complexity */
+/* eslint-disable sonarjs/cognitive-complexity -- one long pass derives every tail statistic from raw columns */
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { readSaves } from './deriveStatsGoalkeeping';
@@ -130,11 +130,11 @@ export function applyTailDerivations(derivation: TailDerivationArgs) {
 
   // Offside/Non-pen xG
   if (!hasValue('Offside/Non-pen xG')) {
-    const np_xG = nonPenaltyXG(getV);
-    if (np_xG !== null && np_xG >= 1) {
+    const npXg = nonPenaltyXG(getV);
+    if (npXg !== null && npXg >= 1) {
       const offsides = count('Off');
       if (offsides !== null && offsides >= 0) {
-        player['Offside/Non-pen xG'] = (offsides / np_xG).toFixed(2);
+        player['Offside/Non-pen xG'] = (offsides / npXg).toFixed(2);
       }
     }
   }

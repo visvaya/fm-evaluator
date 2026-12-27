@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-let, fp/no-mutation */
+/* eslint-disable fp/no-let, fp/no-mutation -- the module holds callbacks registered at startup */
 
 type ContinueImportFlowCallback = () => void;
 type RunAnalysisCallback = (selectedEngine?: string, selectedPosition?: string) => any[];

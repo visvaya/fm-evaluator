@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/cognitive-complexity */
 import { NEGATIVE_STATS, SKIPPABLE_STATS, ZERO_SKIPPABLE_STATS } from '../config/scoreConfig';
 
 import { parseNumber } from './parseNumber';
@@ -218,7 +217,7 @@ export function computeStatScore(
         rawValue: rawV,
         score: null,
         skipped: isSkipped,
-        val: fieldEmpty || isSkipped ? '-' : v === null ? '-' : v.toFixed(2),
+        val: fieldEmpty || isSkipped || v === null ? '-' : v.toFixed(2),
         weight: w
       });
       missingStatCount++;

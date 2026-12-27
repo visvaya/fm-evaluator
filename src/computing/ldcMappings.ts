@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-mutation */
+/* eslint-disable fp/no-mutation -- mapping cache and transaction state change in place by design */
 
 import { errorText } from '@/utils/errorText';
 import { isRecord } from '@/utils/isRecord';

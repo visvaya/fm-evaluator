@@ -91,7 +91,7 @@ export function normalizeInlineCopyHandlers(root: ParentNode) {
     if (!parsed) return;
 
     // Legacy normalization has to rewrite DOM-owned attributes in place.
-    // eslint-disable-next-line fp/no-mutation
+    // eslint-disable-next-line fp/no-mutation -- the DOM node owns this attribute
     node.dataset.fmCopyText = parsed;
     node.removeAttribute('onclick');
   });
@@ -104,9 +104,9 @@ export function normalizeInlineLegacyActionHandlers(root: ParentNode) {
     if (!parsed) return;
 
     // Legacy normalization has to rewrite DOM-owned attributes in place.
-    // eslint-disable-next-line fp/no-mutation
+    // eslint-disable-next-line fp/no-mutation -- the DOM node owns this attribute
     node.dataset.fmAction = parsed.action;
-    // eslint-disable-next-line fp/no-mutation
+    // eslint-disable-next-line fp/no-mutation -- the DOM node owns this attribute
     node.dataset.fmIndex = String(parsed.index);
     node.removeAttribute('onclick');
   });
@@ -125,7 +125,7 @@ export function installInlineCopyObserver() {
       if (!parsed) return;
 
       // Legacy normalization has to rewrite DOM-owned attributes in place.
-      // eslint-disable-next-line fp/no-mutation
+      // eslint-disable-next-line fp/no-mutation -- the DOM node owns this attribute
       target.dataset.fmCopyText = parsed;
       target.removeAttribute('onclick');
     },

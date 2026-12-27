@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/no-nested-conditional */
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import type { PlayerRow } from './playerRow';
@@ -9,6 +8,17 @@ export interface PAdjDerivationArgs {
   hasValue: (key: string) => boolean;
   player: PlayerRow;
 }
+
+function resolveBasePossession(
+  possessionFromMap: null | number | undefined,
+  storedDefaultPossession: unknown,
+  fallback: null | number | undefined
+): number {
+  if (possessionFromMap !== null && possessionFromMap !== undefined) return possessionFromMap;
+  if (typeof storedDefaultPossession === 'number') return storedDefaultPossession;
+  return fallback ?? 50;
+}
+
 export function applyPAdjDerivations({
   defaultPossession,
   getTeamPossession,
@@ -23,12 +33,11 @@ export function applyPAdjDerivations({
   const possessionFromMap = getTeamPossession(rawClubName);
   // Fallback: store defaultPossession -> defaultPossession param -> 50
   const storedDefaultPossession = useSettingsStore.getState().settings.defaultPossession;
-  let basePossession =
-    possessionFromMap !== null && possessionFromMap !== undefined
-      ? possessionFromMap
-      : typeof storedDefaultPossession === 'number'
-        ? storedDefaultPossession
-        : (defaultPossession ?? 50);
+  let basePossession = resolveBasePossession(
+    possessionFromMap,
+    storedDefaultPossession,
+    defaultPossession
+  );
 
   if (isNaN(basePossession)) {
     basePossession = 50;
