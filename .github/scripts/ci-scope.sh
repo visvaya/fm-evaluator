@@ -27,7 +27,7 @@ no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^dep
 browser_exception_pattern='^(public|e2e|src)/|^\.github/workflows/ci\.yml$|^scripts/lib/sw-precache\.mjs$'
 # Dockerfile names match the hadolint step's file list in ci.yml (suffixed names included).
 security_pattern='^\.github/|^docker/|^deploy/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
-deploy_pattern='^deploy/|^\.github/workflows/ci\.yml$'
+deploy_pattern='^deploy/|^\.github/workflows/(ci|rollback)\.yml$'
 sast_pattern='^(src|public|scripts)/|^(index\.html|embedded-data\.js)$'
 
 if [ -z "$changed" ]; then

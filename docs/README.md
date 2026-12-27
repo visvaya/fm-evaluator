@@ -4,7 +4,7 @@ Status: Active
 Scope: Documentation index, source-of-truth map, architecture reality  
 Owner: Project documentation  
 Last Reviewed: 2026-11-07  
-See also: `docs/ui/design.md`, `docs/ui/code.md`, `docs/quality-and-guardrails.md`, `docs/language.md`, `docs/workflows/extract-module.md`
+See also: `docs/ui/design.md`, `docs/ui/code.md`, `docs/quality-and-guardrails.md`, `docs/language.md`, `docs/workflows/extract-module.md`, `docs/deployment.md`
 
 ## 1. Project Snapshot
 
@@ -79,6 +79,7 @@ Also true today:
 - `docs/domain/merging.md`: merging rules with worked examples.
 - `docs/workflows/extract-module.md`: procedure for extracting a legacy module.
 - `docs/quality-and-guardrails.md`: quality policy and enforcement mapping.
+- `docs/deployment.md`: publishing from CI, rollback and one-time repository setup.
 - `docs/language.md`: localization ownership and gaps.
 - `goldens/README.md`: golden snapshots of import, scoring and the table.
 - `scripts/compare-parse-paths.cjs`: compares worker and fallback golden snapshots (run from the repository root).
@@ -96,7 +97,7 @@ ADR policy, the active ADRs and the removed ones: `docs/adr/README.md`.
 
 - oxlint catches a range of architectural, test and code-quality issues.
 - Git hooks run lint and format on staged files, and check commit messages; there is no pre-push hook.
-- CI runs `.github/workflows/ci.yml`, gitleaks in `.github/workflows/secrets.yml` and CodeQL in `.github/workflows/codeql.yml`; the full list of checks is in `docs/quality-and-guardrails.md` §10.
+- CI runs `.github/workflows/ci.yml`, gitleaks in `.github/workflows/secrets.yml`, CodeQL in `.github/workflows/codeql.yml` and manual rollback in `.github/workflows/rollback.yml`; the full list of checks is in `docs/quality-and-guardrails.md` §10.
 
 ### What can be enforced further
 

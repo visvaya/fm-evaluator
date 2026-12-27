@@ -12,11 +12,21 @@ const RULE_PATH = '/*';
 const NO_INDEX_HEADER = ['X-Robots-Tag', 'noindex'];
 
 /**
+ * The headers the host applies to every path: security_headers.json plus X-Robots-Tag: noindex.
+ * The generator below and the deployment check both read this list.
+ * @param {Record<string, string>} securityHeaders parsed security_headers.json
+ * @returns {[string, string][]}
+ */
+export function hostHeaderEntries(securityHeaders) {
+  return [...Object.entries(securityHeaders), NO_INDEX_HEADER];
+}
+
+/**
  * @param {Record<string, string>} securityHeaders parsed security_headers.json
  * @returns {string} contents of dist/_headers
  */
 export function generateHostHeaders(securityHeaders) {
-  const lines = [...Object.entries(securityHeaders), NO_INDEX_HEADER].map(([name, value]) => {
+  const lines = hostHeaderEntries(securityHeaders).map(([name, value]) => {
     if (/[\r\n]/.test(name) || /[\r\n]/.test(value)) {
       throw new Error(`_headers header ${JSON.stringify(name)} contains a line break`);
     }
