@@ -1,6 +1,6 @@
 {
   "name": "fm-evaluator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Rank Football Manager players by role from exported player lists, in the browser",
   "license": "MIT",
