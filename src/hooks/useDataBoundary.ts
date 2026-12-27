@@ -1,17 +1,20 @@
 import { useCallback } from 'react';
 
 import { runAnalysis as runImportedAnalysis } from '../lib/analysisService';
-import { t as i18nT, getCurrentLanguage } from '../lib/i18nBridge';
+import { t as i18nT } from '../lib/i18nBridge';
 import { importOnceStarted } from '../lib/importOnceStarted';
 import { initializeLegacyBootstrap } from '../lib/legacyBootstrap';
 import { zeroRowsStatus } from '../lib/zeroRowsStatus';
 import { useTableStore } from '../store/useTableStore';
+import { translateCount, type TranslateText } from '../utils/translateCount';
 
 const UI_MESSAGE_FALLBACKS = {
   analysis_failed: 'Analysis failed.',
   analysis_in_progress: 'Analyzing {position} with {engine}...',
   analysis_rendered_rows: 'Rendered {count} player rows.',
-  processing_files: 'Processing {count} file{plural}...'
+  processing_files_few: 'Processing {count} files...',
+  processing_files_many: 'Processing {count} files...',
+  processing_files_one: 'Processing {count} file...'
 } as const;
 
 function formatFallbackMessage(
@@ -33,6 +36,8 @@ function t(key: string, params?: Record<string, number | string>): string {
   );
 }
 
+const translateUiText: TranslateText = (key, _category, params) => t(key, params);
+
 export const useDataBoundary = () => {
   const {
     bootstrap,
@@ -43,7 +48,6 @@ export const useDataBoundary = () => {
     setAnalyzing,
     setImportStatus
   } = useTableStore();
-  const processingPlural = getCurrentLanguage() === 'pl' ? 'ów' : 's';
 
   const runAnalysis = useCallback(
     (engine: string, position: string) => {
@@ -91,15 +95,12 @@ export const useDataBoundary = () => {
         canRetry: false,
         details: [],
         kind: 'processing',
-        message: t('processing_files', {
-          count: selected.length,
-          plural: selected.length === 1 ? '' : processingPlural
-        })
+        message: translateCount(translateUiText, 'processing_files', selected.length)
       });
 
       await importOnceStarted(initializeLegacyBootstrap, selected);
     },
-    [processingPlural, setImportStatus]
+    [setImportStatus]
   );
 
   return {
