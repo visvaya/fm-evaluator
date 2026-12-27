@@ -2,6 +2,8 @@
 // dist/service-worker.js. Pure functions; the Vite plugin and check-dist do the file I/O.
 import { createHash } from 'node:crypto';
 
+import { HOST_HEADERS_FILE } from './host-headers.mjs';
+
 const SERVICE_WORKER_FILE = 'service-worker.js';
 // Tesseract (about 29 MB) is fetched on demand by the PREFETCH_VENDOR message, not at install.
 const ON_DEMAND_PREFIX = 'vendor/tesseract/';
@@ -27,7 +29,11 @@ export function buildPrecacheManifest(files) {
   const cacheable = files
     .filter((file) => file.path !== SERVICE_WORKER_FILE && !file.path.endsWith('.map'))
     .toSorted((a, b) => (a.path < b.path ? -1 : 1));
-  const urls = cacheable.map((file) => `/${file.path}`);
+  // The host does not serve _headers, so it has no URL to cache. Its content still counts in the
+  // version: cached responses keep the headers they were stored with until a new version installs.
+  const urls = cacheable
+    .filter((file) => file.path !== HOST_HEADERS_FILE)
+    .map((file) => `/${file.path}`);
   const hash = cacheable.reduce(
     (acc, file) => acc.update(file.path).update('\0').update(file.content).update('\0'),
     createHash('sha256')

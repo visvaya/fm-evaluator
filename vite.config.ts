@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, mergeConfig } from 'vite';
 
+import { generateHostHeaders, HOST_HEADERS_FILE } from './scripts/lib/host-headers.mjs';
 import { buildPrecacheManifest, injectPrecacheManifest } from './scripts/lib/sw-precache.mjs';
 import { createSharedViteConfig } from './vite.shared.ts';
 
@@ -105,6 +106,18 @@ function serviceWorkerPrecachePlugin() {
   } as const;
 }
 
+function hostHeadersPlugin() {
+  return {
+    apply: 'build',
+    name: 'fm-host-headers',
+    closeBundle() {
+      // Workers static assets read response headers from `_headers` in the asset directory.
+      const headersPath = path.resolve(currentDirectory, 'dist', HOST_HEADERS_FILE);
+      fs.writeFileSync(headersPath, generateHostHeaders(SECURITY_HEADERS));
+    }
+  } as const;
+}
+
 export default defineConfig(
   mergeConfig(createSharedViteConfig(), {
     build: {
@@ -115,7 +128,13 @@ export default defineConfig(
         input: path.resolve(currentDirectory, 'index.html')
       }
     },
-    plugins: [tailwindcss(), stripSriInDevPlugin(), serviceWorkerPrecachePlugin()],
+    plugins: [
+      tailwindcss(),
+      stripSriInDevPlugin(),
+      // Before the precache plugin, whose version covers _headers (checked by check:dist).
+      hostHeadersPlugin(),
+      serviceWorkerPrecachePlugin()
+    ],
     preview: {
       headers: SECURITY_HEADERS
     },

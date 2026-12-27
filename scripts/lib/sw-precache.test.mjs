@@ -22,6 +22,8 @@ const SOURCE = [
   'const VENDOR_ASSETS = [/* __VENDOR_ASSETS__ */];'
 ].join('\n');
 
+const withHeaders = (content) => buildPrecacheManifest([...FILES, { path: '_headers', content }]);
+
 describe('buildPrecacheManifest', () => {
   it('precaches app files and the root, keeps tesseract for on-demand prefetch', () => {
     const manifest = buildPrecacheManifest(FILES);
@@ -34,6 +36,13 @@ describe('buildPrecacheManifest', () => {
       '/vendor/fonts.css'
     ]);
     expect(manifest.vendorAssets).toEqual(['/vendor/tesseract/worker.min.js']);
+  });
+
+  it('never precaches the host _headers file, but changes the version with its content', () => {
+    const manifest = withHeaders('/*\n  X-A: 1\n');
+
+    expect([...manifest.coreAssets, ...manifest.vendorAssets]).not.toContain('/_headers');
+    expect(manifest.version).not.toBe(withHeaders('/*\n  X-A: 2\n').version);
   });
 
   it('derives the version from file contents, ignoring the service worker itself', () => {
