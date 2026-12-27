@@ -2732,9 +2732,6 @@
     "no-console": {
       "count": 1
     },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
-    },
     "typescript/no-explicit-any": {
       "count": 1
     },

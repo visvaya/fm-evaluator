@@ -1,18 +1,10 @@
 /**
- * Health Check UI - Startup diagnostics for app capabilities
- * Shows what features are available/disabled based on environment
+ * Startup diagnostics for app capabilities
+ * Reports what features are available/disabled based on environment
  */
 
 import { getFeatureFlags } from '../config/featureFlags';
 import { t } from '../i18n';
-
-export interface HealthCheckConfig {
-  autoDismissDelay?: number;
-  autoDismissOk?: boolean;
-  onComplete?: (report: HealthCheckReport) => void;
-  showOnDegraded?: boolean;
-  showOnUnavailable?: boolean;
-}
 
 export interface HealthCheckItem {
   critical?: boolean;
@@ -31,72 +23,6 @@ export interface HealthCheckReport {
 }
 
 export type HealthCheckStatus = 'checking' | 'degraded' | 'ok' | 'unavailable';
-
-const DEFAULT_CONFIG: HealthCheckConfig = {
-  autoDismissDelay: 2000,
-  autoDismissOk: true,
-  showOnDegraded: true,
-  showOnUnavailable: true
-};
-
-export function renderHealthCheckReport(report: HealthCheckReport, container: HTMLElement): void {
-  container.innerHTML = '';
-  container.className = 'health-check-report';
-  container.dataset.overall = report.overall;
-
-  const header = document.createElement('div');
-  header.className = 'health-check-header';
-
-  const statusIcon = document.createElement('span');
-  statusIcon.className = 'health-check-icon';
-  statusIcon.textContent =
-    report.overall === 'ok' ? '✓' : report.overall === 'degraded' ? '!' : '✗';
-
-  const title = document.createElement('span');
-  title.className = 'health-check-title';
-  title.textContent = t('health_title', 'ui', { profile: report.profile.toUpperCase() });
-
-  header.append(statusIcon);
-  header.append(title);
-  container.append(header);
-
-  const list = document.createElement('ul');
-  list.className = 'health-check-list';
-
-  for (const item of report.items) {
-    const li = document.createElement('li');
-    li.className = 'health-check-item';
-    li.dataset.status = item.status;
-
-    const icon = document.createElement('span');
-    icon.className = 'health-item-icon';
-    icon.textContent = item.status === 'ok' ? '✓' : item.status === 'degraded' ? '!' : '✗';
-
-    const content = document.createElement('div');
-    content.className = 'health-item-content';
-
-    const name = document.createElement('strong');
-    name.textContent = item.name;
-
-    const message = document.createElement('span');
-    message.className = 'health-item-message';
-    message.textContent = item.message;
-
-    content.append(name);
-    content.append(message);
-
-    li.append(icon);
-    li.append(content);
-    list.append(li);
-  }
-
-  container.append(list);
-
-  const footer = document.createElement('div');
-  footer.className = 'health-check-footer';
-  footer.textContent = t('health_checked_in', 'ui', { ms: Math.round(report.duration) });
-  container.append(footer);
-}
 
 export async function runHealthCheck(): Promise<HealthCheckReport> {
   const startTime = performance.now();
@@ -258,59 +184,22 @@ async function checkWebWorkers(): Promise<HealthCheckItem> {
   };
 }
 
-// Auto-run health check on startup and show if degraded
+// Auto-run health check on startup
 let startupReport: HealthCheckReport | null = null;
 
 export function getStartupReport(): HealthCheckReport | null {
   return startupReport;
 }
 
-export async function initHealthCheck(config: HealthCheckConfig = {}): Promise<HealthCheckReport> {
-  const cfg = { ...DEFAULT_CONFIG, ...config };
+export async function initHealthCheck(): Promise<HealthCheckReport> {
   const report = await runHealthCheck();
   startupReport = report;
 
-  const shouldShow =
-    (cfg.showOnUnavailable && report.overall === 'unavailable') ||
-    (cfg.showOnDegraded && report.overall === 'degraded');
-
-  if (shouldShow) {
-    showHealthCheckModal(report);
-  } else if (cfg.autoDismissOk && report.overall === 'ok') {
+  if (report.overall === 'ok') {
     console.log('[HealthCheck] All systems OK', report);
   }
 
-  cfg.onComplete?.(report);
   return report;
-}
-
-export function showHealthCheckModal(report: HealthCheckReport): void {
-  // Create modal overlay
-  const overlay = document.createElement('div');
-  overlay.id = 'health-check-modal';
-  overlay.className = 'health-check-modal-overlay';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-labelledby', 'health-check-title');
-
-  const modal = document.createElement('div');
-  modal.className = 'health-check-modal';
-
-  renderHealthCheckReport(report, modal);
-
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'health-check-close btn-paper';
-  closeBtn.textContent = t('continue');
-  closeBtn.addEventListener('click', () => {
-    overlay.remove();
-  });
-
-  modal.append(closeBtn);
-  overlay.append(modal);
-  document.body.append(overlay);
-
-  // Focus close button
-  closeBtn.focus();
 }
 
 // Export to window
@@ -318,7 +207,6 @@ if (typeof window !== 'undefined') {
   (window as any).healthCheck = {
     getStartupReport,
     init: initHealthCheck,
-    render: renderHealthCheckReport,
     run: runHealthCheck
   };
 }
