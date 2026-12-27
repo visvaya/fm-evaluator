@@ -47,7 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$EVENT_NAME" != "pull_request" ]; then
-            printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\ndeploy=true\n' | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
           # One line per file: its path, a tab, and the previous path of a rename (or nothing).
@@ -55,7 +55,7 @@ jobs:
           # The files API lists at most 3000 files: a longer pull request runs everything.
           # Compared as text, so a missing count also selects the full run.
           if [ "$(grep -c . <<< "$listed")" != "$CHANGED_FILES" ]; then
-            printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\ndeploy=true\n' | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
           tr '\t' '\n' <<< "$listed" | grep . | bash .github/scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
@@ -198,17 +198,18 @@ jobs:
         run: pnpm run audit:prod
 
       # The tool that publishes the app lives in deploy/ with its own lockfile. A pull request that
-      # changes it tries it here without credentials: it installs, has no known vulnerability (it
-      # will run next to the publishing token) and accepts the settings and the build.
+      # changes it tries it here without credentials: it installs, accepts the settings and the build,
+      # and has no known vulnerability (it will run next to the publishing token). Other pull
+      # requests skip it, so an advisory in the tool never holds back a fix of the app.
       - name: Deployment tool (dry run)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.security == 'true' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.deploy == 'true' }}
         working-directory: deploy
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: |
           pnpm install --frozen-lockfile
-          pnpm audit
           pnpm exec wrangler deploy --dry-run
+          pnpm audit
 
       # E2E runs against `vite preview` of the build, which sends the headers
       # from security_headers.json (COOP/COEP/CSP), like production should.

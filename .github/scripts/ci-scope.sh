@@ -7,6 +7,7 @@
 #                lockfiles or the deployment tool (deploy/) change
 #   sast       - true when security is true or source code under src/, public/, scripts/,
 #                index.html or embedded-data.js changes (documentation excluded)
+#   deploy     - true when the deployment tool (deploy/) or the workflow that runs it changes
 # An empty list counts as code, so every flag is true (safe default).
 set -euo pipefail
 
@@ -26,10 +27,11 @@ no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^dep
 browser_exception_pattern='^(public|e2e|src)/|^\.github/workflows/ci\.yml$|^scripts/lib/sw-precache\.mjs$'
 # Dockerfile names match the hadolint step's file list in ci.yml (suffixed names included).
 security_pattern='^\.github/|^docker/|^deploy/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
+deploy_pattern='^deploy/|^\.github/workflows/ci\.yml$'
 sast_pattern='^(src|public|scripts)/|^(index\.html|embedded-data\.js)$'
 
 if [ -z "$changed" ]; then
-  printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\n'
+  printf 'docs_only=false\ne2e=true\nsecurity=true\nsast=true\ndeploy=true\n'
   exit 0
 fi
 
@@ -48,3 +50,4 @@ if grep -qE "$security_pattern" <<< "$changed"; then security=true; else securit
 echo "security=$security"
 sast_paths="$(grep -vE "$docs_pattern" <<< "$changed" | grep -E "$sast_pattern" || true)"
 if [ "$security" = true ] || [ -n "$sast_paths" ]; then echo 'sast=true'; else echo 'sast=false'; fi
+if grep -qE "$deploy_pattern" <<< "$changed"; then echo 'deploy=true'; else echo 'deploy=false'; fi
