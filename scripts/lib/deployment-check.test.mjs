@@ -20,6 +20,7 @@ describe('findDeploymentProblems', () => {
   let served;
   let headers;
   let missingStatus;
+  let releaseStatus;
   let server;
   let origin;
 
@@ -27,9 +28,11 @@ describe('findDeploymentProblems', () => {
     served = { ...build, _headers: undefined };
     headers = { ...securityHeaders, 'X-Robots-Tag': 'noindex' };
     missingStatus = 404;
+    releaseStatus = 200;
     server = createServer((request, response) => {
       const text = served[request.url === '/' ? 'index.html' : request.url.slice(1)];
-      response.writeHead(text === undefined ? missingStatus : 200, headers).end(text);
+      const foundStatus = request.url === '/release.json' ? releaseStatus : 200;
+      response.writeHead(text === undefined ? missingStatus : foundStatus, headers).end(text);
     });
     await new Promise((resolve) => {
       server.listen(0, '127.0.0.1', resolve);
@@ -101,8 +104,25 @@ describe('findDeploymentProblems', () => {
       '/',
       '/service-worker.js',
       '/assets/index-Ab_1.js',
+      '/release.json',
       '/no-such-file'
     ]);
+  });
+
+  it('reports a file without the headers and a release that is not a plain answer', async () => {
+    headers = { 'X-Robots-Tag': 'noindex' };
+    releaseStatus = 302;
+    const more = [...files, { content: Buffer.from('x'), path: 'security.txt' }];
+    served['security.txt'] = 'x';
+
+    const problems = await findDeploymentProblems(origin, {
+      files: more,
+      release,
+      securityHeaders
+    });
+
+    expect(problems).toContainEqual(expect.stringContaining('/security.txt: Cross-Origin-Opener'));
+    expect(problems).toContain('/release.json: status 302, expected 200');
   });
 
   it('reports a page in place of a missing file', async () => {

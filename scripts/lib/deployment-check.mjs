@@ -69,13 +69,14 @@ export async function findDeploymentProblems(origin, { securityHeaders, release,
     ['/', { securityHeaders, status: 200 }],
     ['/service-worker.js', { securityHeaders, status: 200 }],
     [script ?? '/assets/', { securityHeaders, status: 200 }],
+    [`/${RELEASE_FILE}`, { securityHeaders, status: 200 }],
     ['/no-such-file', { securityHeaders, status: 404 }],
     [`/${HOST_HEADERS_FILE}`, { status: 404 }],
     ...files
       .filter((file) => file.path !== HOST_HEADERS_FILE && file.path !== RELEASE_FILE)
       .map(({ content, path }) => [
         path === 'index.html' ? '/' : `/${path.split('/').map(encodeURIComponent).join('/')}`,
-        { body: content, status: 200 }
+        { body: content, securityHeaders, status: 200 }
       ])
   ];
   const problems = [];
