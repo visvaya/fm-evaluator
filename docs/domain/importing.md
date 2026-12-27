@@ -6,7 +6,7 @@ Owner: Project documentation
 Last Reviewed: 2026-12-26  
 See also: `docs/language.md`, `docs/domain/scoring.md`
 
-The rules below are the contract of `src/parsing/` and `src/mapping/`. Every example is a test in `src/parsing/importing.spec.test.ts`; a change of a rule changes both. Invariants over generated input are tested in `src/parsing/parsers.property.test.ts`. An import refuses a table with more than 50,000 data rows or more than 1,000 columns, before its headers are mapped.
+The rules below are the contract of `src/parsing/` and `src/mapping/`. Every example is a test in `src/parsing/importing.spec.test.ts`; a change of a rule changes both. Invariants over generated input are tested in `src/parsing/parsers.property.test.ts`. An import refuses a table with more than 50,000 data rows or more than 1,000 header cells, before its headers are mapped. Data cells without a header are not counted.
 
 ## 1. Headers
 
