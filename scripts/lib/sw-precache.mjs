@@ -6,6 +6,9 @@ import { HOST_HEADERS_FILE } from './host-headers.mjs';
 import { RELEASE_FILE } from './release-info.mjs';
 
 const SERVICE_WORKER_FILE = 'service-worker.js';
+// Never cached and not counted in the version: release.json names the commit, so counting it would
+// give every commit a new download, and an old copy of security.txt would show an expired date.
+const UNCACHED_FILES = new Set([SERVICE_WORKER_FILE, RELEASE_FILE, '.well-known/security.txt']);
 // Tesseract (about 29 MB) is fetched on demand by the PREFETCH_VENDOR message, not at install.
 const ON_DEMAND_PREFIX = 'vendor/tesseract/';
 const VERSION_LENGTH = 16;
@@ -27,14 +30,8 @@ const DECLARATIONS = {
  * @returns {{ coreAssets: string[], vendorAssets: string[], version: string }}
  */
 export function buildPrecacheManifest(files) {
-  // release.json names the commit, so counting it would give every commit a new download.
   const cacheable = files
-    .filter(
-      (file) =>
-        file.path !== SERVICE_WORKER_FILE &&
-        file.path !== RELEASE_FILE &&
-        !file.path.endsWith('.map')
-    )
+    .filter((file) => !UNCACHED_FILES.has(file.path) && !file.path.endsWith('.map'))
     .toSorted((a, b) => (a.path < b.path ? -1 : 1));
   // The host does not serve _headers, so it has no URL to cache. Its content still counts in the
   // version: cached responses keep the headers they were stored with until a new version installs.

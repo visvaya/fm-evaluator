@@ -4,7 +4,7 @@ Status: Active
 Scope: Publishing `dist/` from CI, rollback and one-time repository setup  
 Owner: Project maintenance  
 Last Reviewed: 2026-12-27  
-See also: `docs/README.md`, `.github/workflows/ci.yml`, `.github/workflows/rollback.yml`, `deploy/wrangler.jsonc`
+See also: `docs/README.md`, `.github/workflows/ci.yml`, `.github/workflows/rollback.yml`, `.github/workflows/monitor.yml`, `deploy/wrangler.jsonc`
 
 ## 1. Disabled and enabled
 
@@ -33,6 +33,10 @@ The publishing tool and its settings are pinned in `deploy/`; the owner does not
 6. `release` tags the commit `v<version>` and writes the host's version id into the GitHub release. When step 5 fails after a publication, the tag is not made. Run the failed job again first: the host may only have been slow, and a passing check then makes the tag. Once `main` has moved on, a rerun publishes and tags nothing: that version then stays without a tag, its host version id is in the summary of the failed job and in the host's list of versions, where the message is the commit, and the next version is tagged as usual. If it fails again, roll back, or fix the app or its headers and publish that with a higher version.
 
 Only one run waits while another publishes. If the newest run shows a cancelled `deploy` job, run that job again.
+
+### Between releases
+
+`.github/workflows/monitor.yml` checks the site four times a day, once `PRODUCTION_URL` is set. It builds the served commit again and compares every file and the headers. It also fails from 30 days before the date in `public/.well-known/security.txt`. A failed run is the alarm; GitHub sends it by e-mail to whoever last changed the schedule, or started the run by hand.
 
 ## 4. Rollback step by step
 

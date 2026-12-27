@@ -12,7 +12,12 @@ export const RUNTIME_LOADED_PATTERNS = [
 
 // Entry files the browser or the build looks up by a fixed name, and the licence texts, which
 // ship for people and are guarded by check:dist.
-export const ENTRY_FILES = new Set(['manifest.webmanifest', 'service-worker.js', ...LICENSE_TEXTS]);
+export const ENTRY_FILES = new Set([
+  '.well-known/security.txt',
+  'manifest.webmanifest',
+  'service-worker.js',
+  ...LICENSE_TEXTS
+]);
 
 // Characters that may precede a file name in a URL, an import, a CSS url() or a string.
 const NAME_BOUNDARY = new Set(['/', '"', "'", '`', '(', ' ', '\t', '\n', '\r', '=']);
