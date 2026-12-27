@@ -7,6 +7,21 @@
       "where": "npm, / (exact versions, versioning-strategy: increase)"
     },
     {
+      "name": "npm packages of the deployment tool",
+      "mechanism": "dependabot",
+      "where": "npm, /deploy (exact versions, versioning-strategy: increase)"
+    },
+    {
+      "name": "Node floor and pnpm of deploy/package.json",
+      "mechanism": "manual",
+      "where": "scripts/lib/deploy-manifest.test.mjs fails unless both equal the root package.json"
+    },
+    {
+      "name": "Workers compatibility_date",
+      "mechanism": "manual",
+      "where": "deploy/wrangler.jsonc; there is no Worker script, so the date changes nothing until one is added: raise it then"
+    },
+    {
       "name": "GitHub Actions",
       "mechanism": "dependabot",
       "where": "github-actions, / (pinned by commit)"
@@ -36,7 +51,7 @@
         "pattern": "([0-9]+)",
         "eol": "nodejs"
       },
-      "howToBump": "set the new line in .nvmrc, engines.node in package.json and @types/node, then run the gate"
+      "howToBump": "set the new line in .nvmrc, engines.node in package.json and deploy/package.json, and @types/node, then run the gate"
     },
     {
       "name": "pnpm (packageManager)",
@@ -46,7 +61,7 @@
         "pattern": "\"packageManager\": \"pnpm@([0-9.]+)\"",
         "npm": "pnpm"
       },
-      "howToBump": "set packageManager to the new version, run pnpm install, then the gate"
+      "howToBump": "set packageManager to the new version here and in deploy/package.json, run pnpm install, then the gate"
     },
     {
       "name": "gitleaks",

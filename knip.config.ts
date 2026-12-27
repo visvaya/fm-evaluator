@@ -11,6 +11,8 @@ const config: KnipConfig = {
     'tesseract.js',
     'tesseract.js-core'
   ],
+  // The deployment tool belongs to deploy/, a project of its own; the workflow runs it there.
+  ignoreBinaries: ['wrangler'],
   ignoreExportsUsedInFile: true,
   ignore: [
     // Detached React controls kept for the redesign; not wired into the shell yet.

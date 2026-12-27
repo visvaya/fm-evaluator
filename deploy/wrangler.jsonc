@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static files only, no Worker script.
+  "name": "fm-evaluator",
+  "compatibility_date": "2026-12-01",
+  // The app's address is the workers.dev one. Preview addresses stay off: each is another origin,
+  // with its own copy of a user's data.
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "../dist",
+    // "/" serves index.html, and "/index.html" redirects to "/".
+    "html_handling": "auto-trailing-slash",
+    // An unknown path is a 404. The app has no routes of its own, and answering with the page would
+    // give an old tab HTML in place of a script that is gone.
+    "not_found_handling": "none"
+  }
+}

@@ -3,8 +3,8 @@
 # Reads changed file paths (one per line) on stdin and prints GITHUB_OUTPUT lines:
 #   docs_only  - true when every path is documentation (skip the heavy steps)
 #   e2e        - true unless every path is known not to reach the browser (unknown paths run E2E)
-#   security   - true when workflows, image pins, Dockerfiles, hadolint settings, dependencies or
-#                lockfiles change
+#   security   - true when workflows, image pins, Dockerfiles, hadolint settings, dependencies,
+#                lockfiles or the deployment tool (deploy/) change
 #   sast       - true when security is true or source code under src/, public/, scripts/,
 #                index.html or embedded-data.js changes (documentation excluded)
 # An empty list counts as code, so every flag is true (safe default).
@@ -22,10 +22,10 @@ not_docs_pattern='^(public|e2e|goldens|src)/'
 # ordinary code could import them. Keep test_only_pattern in step with the @source lines of
 # styles.css: Tailwind must not read a file that skips E2E. It also obeys .gitignore, so that runs E2E.
 test_only_pattern='^src/(.*/)?__snapshots__/|^src/.*\.(test|spec)\.tsx?$'
-no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^\.husky/|^(\.oxlintrc|\.oxfmtrc|\.jscpd|oxlint-suppressions)\.json$|^\.markdownlint-cli2\.jsonc$|^\.hadolint\.yaml$|^knip\.config\.ts$|^commitlint\.config\.mjs$|^\.coderabbit\.yaml$|^\.git(attributes|-blame-ignore-revs)$|^LICENSE$|^vitest\.(config|setup)\.ts$|'"$test_only_pattern"
+no_browser_pattern="$docs_pattern"'|^goldens/|^scripts/|^\.github/|^docker/|^deploy/|^\.husky/|^(\.oxlintrc|\.oxfmtrc|\.jscpd|oxlint-suppressions)\.json$|^\.markdownlint-cli2\.jsonc$|^\.hadolint\.yaml$|^knip\.config\.ts$|^commitlint\.config\.mjs$|^\.coderabbit\.yaml$|^\.git(attributes|-blame-ignore-revs)$|^LICENSE$|^vitest\.(config|setup)\.ts$|'"$test_only_pattern"
 browser_exception_pattern='^(public|e2e|src)/|^\.github/workflows/ci\.yml$|^scripts/lib/sw-precache\.mjs$'
 # Dockerfile names match the hadolint step's file list in ci.yml (suffixed names included).
-security_pattern='^\.github/|^docker/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
+security_pattern='^\.github/|^docker/|^deploy/|(Dockerfile|Containerfile)(\.[^/]+)?$|^\.hadolint\.yaml$|^package\.json$|^pnpm-(lock|workspace)\.yaml$'
 sast_pattern='^(src|public|scripts)/|^(index\.html|embedded-data\.js)$'
 
 if [ -z "$changed" ]; then

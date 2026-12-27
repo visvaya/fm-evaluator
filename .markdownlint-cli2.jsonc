@@ -9,7 +9,7 @@
     "MD060": { "style": "compact" }
   },
   "ignores": [
-    "node_modules/**",
+    "**/node_modules/**",
     "dist/**",
     "coverage/**",
     "playwright-report/**",

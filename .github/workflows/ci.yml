@@ -197,6 +197,19 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.scope.outputs.docs_only != 'true' }}
         run: pnpm run audit:prod
 
+      # The tool that publishes the app lives in deploy/ with its own lockfile. A pull request that
+      # changes it tries it here without credentials: it installs, has no known vulnerability (it
+      # will run next to the publishing token) and accepts the settings and the build.
+      - name: Deployment tool (dry run)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.security == 'true' }}
+        working-directory: deploy
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm audit
+          pnpm exec wrangler deploy --dry-run
+
       # E2E runs against `vite preview` of the build, which sends the headers
       # from security_headers.json (COOP/COEP/CSP), like production should.
       - name: Resolve Playwright version
@@ -282,7 +295,7 @@ jobs:
         with:
           fail-on-severity: high
 
-      # Security scans: on pull requests only when workflows, docker/, Dockerfiles,
+      # Security scans: on pull requests only when workflows, docker/, deploy/, Dockerfiles,
       # .hadolint.yaml, dependencies or lockfiles change (.github/scripts/ci-scope.sh);
       # Semgrep also runs when source under src/, public/, scripts/, index.html or embedded-data.js changes;
       # always on main, weekly and on manual runs. The secret

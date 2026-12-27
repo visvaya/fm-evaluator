@@ -39,6 +39,8 @@ check 'goldens' 'goldens/snapshots/a.json\n' 'docs_only=false e2e=false security
 check 'other workflow' '.github/workflows/secrets.yml\n' 'docs_only=false e2e=false security=true sast=true '
 # The Semgrep image pin: a new image runs the SAST step, not the browser.
 check 'semgrep image pin' 'docker/semgrep/Dockerfile\n' 'docs_only=false e2e=false security=true sast=true '
+# The deployment tool and its settings are tried without credentials, not in the browser.
+check 'deployment tool' 'deploy/package.json\ndeploy/pnpm-lock.yaml\ndeploy/wrangler.jsonc\n' 'docs_only=false e2e=false security=true sast=true '
 # hadolint settings run the Dockerfile check, which is part of the security scope.
 check 'hadolint settings' '.hadolint.yaml\n' 'docs_only=false e2e=false security=true sast=true '
 # A Dockerfile anywhere runs hadolint; outside docker/ it may also reach the browser.

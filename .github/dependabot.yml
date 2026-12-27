@@ -29,6 +29,23 @@ updates:
       dev:
         dependency-type: development
         update-types: [minor, patch]
+  # The deployment tool, a project of its own with its own lockfile. It does not change the app.
+  - package-ecosystem: npm
+    directory: /deploy
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Warsaw
+    versioning-strategy: increase
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      prefix-development: build
+      include: scope
+    groups:
+      deploy:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
