@@ -392,6 +392,15 @@ jobs:
         run: |
           find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > dist.sha256
 
+      # Downloadable by anyone signed in, like the report above.
+      - name: Scan the tested build for secrets
+        if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .github/scripts/install-gitleaks.sh
+          "$RUNNER_TEMP/gitleaks" dir dist --config .github/gitleaks-build.toml --redact --no-banner
+
       - name: Upload the tested build
         if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -400,6 +409,7 @@ jobs:
           path: |
             dist/
             dist.sha256
+          include-hidden-files: true # the checksums name them too
           retention-days: 7
 
   # Publishes the build that passed "Quality gate", only when DEPLOY_ENABLED is "true" and only
@@ -417,15 +427,18 @@ jobs:
     environment:
       name: production
       url: ${{ vars.PRODUCTION_URL }}
-    # One publication or rollback at a time, and none is cancelled once it has started. A run that
-    # waits here is replaced by a newer one that starts to wait; the head check below covers the rest.
+    # One publication or rollback at a time, and none is cancelled once it has started. Only one run
+    # waits: the last to arrive cancels the one before. If that was the newer commit, nothing is
+    # published (the head check below) until the newest run is run again.
     concurrency:
       group: production-deployment
       cancel-in-progress: false
     permissions:
       contents: read
     outputs:
-      published: ${{ steps.publish.outcome == 'success' }}
+      # Also when this commit was published by an earlier attempt whose check failed, so that
+      # running the job again still leads to a tag.
+      published: ${{ steps.publish.outcome == 'success' || steps.compare.outputs.same_commit == 'true' }}
       version_id: ${{ steps.publish.outputs.version_id }}
     env:
       PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
@@ -459,6 +472,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-${{ github.sha }}
+          # Not into the checkout: a file of the artifact could replace a script run with the token.
+          path: ${{ runner.temp }}/package
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -470,6 +485,8 @@ jobs:
 
       - name: The package is the one that was built and tested, for this commit
         run: |
+          mv "$RUNNER_TEMP/package/dist" "$RUNNER_TEMP/package/dist.sha256" .
+          test -z "$(find dist ! -type f ! -type d)"
           sha256sum --check --strict --quiet dist.sha256
           # Every file is on the list, and the list names nothing else.
           test "$(find dist -type f | wc -l)" -eq "$(wc -l < dist.sha256)"
@@ -500,9 +517,9 @@ jobs:
         if: steps.publish.outcome == 'success'
         run: node scripts/check-deployment.mjs "$PRODUCTION_URL" --wait-s 120
 
-      - name: The served content is still this content
+      - name: The site still serves every file of this content
         if: steps.head.outputs.current == 'true' && steps.compare.outputs.same_content == 'true'
-        run: node scripts/check-deployment.mjs "$PRODUCTION_URL" --served
+        run: node scripts/check-deployment.mjs "$PRODUCTION_URL" --same-content --wait-s 30
 
       - name: Report
         if: ${{ !cancelled() }}
@@ -513,9 +530,10 @@ jobs:
           VERSION_ID: ${{ steps.publish.outputs.version_id }}
           JOB_STATUS: ${{ job.status }}
         run: |
-          if [ "$CURRENT" != "true" ]; then result="not published: the default branch has moved on"
+          if [ "$CURRENT" = "false" ]; then result="not published: the default branch has moved on"
           elif [ "$SAME_CONTENT" = "true" ]; then result="not published: the served content is already this one"
           elif [ "$PUBLISHED" = "success" ]; then result="published"
+          elif [ "$PUBLISHED" = "failure" ]; then result="publishing failed; what the host serves is unknown"
           else result="not published: see the failed step"; fi
           content=$(node -p 'JSON.parse(require("node:fs").readFileSync("dist/release.json", "utf8")).contentId' 2>/dev/null || echo unknown)
           version=$(node -p 'JSON.parse(require("node:fs").readFileSync("dist/release.json", "utf8")).version' 2>/dev/null || echo unknown)
@@ -555,7 +573,8 @@ jobs:
           tag="v$(jq -r .version package.json)"
           # The host's version goes into the release, which outlives the logs of the run: the Rollback
           # workflow needs it, and the host itself lists only the last few deployments.
-          notes="Host version, for a rollback: ${VERSION_ID:-unknown, see the summary of the deploy job}"
+          notes="Host version, for a rollback: ${VERSION_ID:-unknown, see the summary of the first attempt of the deploy job}
+          Commit: $GITHUB_SHA"
           released() { gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; }
           create() { gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes "$notes" --generate-notes; }
           tagged=$(git ls-remote origin "refs/tags/$tag" | cut -f1)

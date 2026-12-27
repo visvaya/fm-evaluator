@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-// Checks over HTTP that an address serves the build in dist/, or with --served that it serves a
-// whole release (of --commit, whose security headers it then expects). Repeats for --wait-s
+// Checks over HTTP that an address serves the build in dist/, file by file. With --same-content the
+// served release may come from another commit; with --restored it is the release of that commit,
+// checked without its files but with the security headers of that commit. Repeats for --wait-s
 // seconds, because a fresh deployment is not everywhere at once.
 import fs from 'node:fs';
 import path from 'node:path';
-import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 import { git } from './lib/app-builds.mjs';
-import { findDeploymentProblems } from './lib/deployment-check.mjs';
+import { findDeploymentProblems, lookUntil } from './lib/deployment-check.mjs';
+import { parseRelease } from './lib/deployment-rules.mjs';
+import { RELEASE_FILE } from './lib/release-info.mjs';
 
 const USAGE =
-  'Usage: node scripts/check-deployment.mjs <url> [--served [--commit <sha>]] [--wait-s <seconds>]';
-const RETRY_DELAY_MS = 5000;
+  'Usage: node scripts/check-deployment.mjs <url> [--same-content | --restored <commit>] [--wait-s <seconds>]';
 
 function readBuild() {
   return fs
@@ -25,13 +26,21 @@ function readBuild() {
     }));
 }
 
+function expectedBuild(isSameContent) {
+  const files = readBuild();
+  const release = parseRelease(fs.readFileSync(`dist/${RELEASE_FILE}`, 'utf-8'));
+  if (!release) throw new Error(`dist/${RELEASE_FILE} is not a valid release`);
+  const { commit, ...content } = release;
+  return { files, release: isSameContent ? content : { commit, ...content } };
+}
+
 async function main() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
-      commit: { type: 'string' },
       help: { type: 'boolean' },
-      served: { type: 'boolean' },
+      restored: { type: 'string' },
+      'same-content': { type: 'boolean' },
       'wait-s': { default: '0', type: 'string' }
     }
   });
@@ -41,17 +50,16 @@ async function main() {
   }
   const waitSeconds = Number(values['wait-s']);
   if (positionals.length !== 1 || Number.isNaN(waitSeconds)) throw new Error(USAGE);
-  if (values.commit && !values.served) throw new Error(USAGE);
+  const { restored, 'same-content': isSameContent } = values;
+  if (restored === '' || (restored && isSameContent)) throw new Error(USAGE);
   const { origin } = new URL(positionals[0]);
-  const headersText = values.commit
-    ? git('.', 'show', `${values.commit}:security_headers.json`)
+  const headersText = restored
+    ? git('.', 'show', `${restored}:security_headers.json`)
     : fs.readFileSync('security_headers.json', 'utf-8');
   const expected = {
-    commit: values.commit,
-    files: values.served ? undefined : readBuild(),
+    ...(restored ? { release: { commit: restored } } : expectedBuild(isSameContent)),
     securityHeaders: JSON.parse(headersText)
   };
-  const deadline = Date.now() + waitSeconds * 1000;
   const look = async () => {
     try {
       return await findDeploymentProblems(origin, expected);
@@ -59,11 +67,9 @@ async function main() {
       return [`no answer (${error.cause?.message ?? error.message})`];
     }
   };
-  let problems = await look();
-  while (problems.length > 0 && Date.now() < deadline) {
-    await wait(RETRY_DELAY_MS);
-    problems = await look();
-  }
+  const problems = await lookUntil(look, (found) => found.length === 0, {
+    waitMs: waitSeconds * 1000
+  });
   if (problems.length > 0) throw new Error(`${origin}\n${problems.join('\n')}`);
   console.log(`check-deployment: ${origin} serves what it should`);
 }

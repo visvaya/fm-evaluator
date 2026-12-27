@@ -1,18 +1,16 @@
 #!/usr/bin/env node
 // Decides whether the build in dist/ is published over what an address serves
-// (scripts/lib/deployment-rules.mjs). Sets the step output same_content; exits with 1 when the
-// build must not be published or the host cannot be asked.
+// (scripts/lib/deployment-rules.mjs). Sets the step outputs same_content and same_commit; exits
+// with 1 when the build must not be published or the host cannot be asked.
 import fs from 'node:fs';
-import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
-import { ask } from './lib/deployment-check.mjs';
+import { ask, lookUntil } from './lib/deployment-check.mjs';
 import { decidePublication, parseRelease } from './lib/deployment-rules.mjs';
 import { RELEASE_FILE } from './lib/release-info.mjs';
 
 const USAGE = 'Usage: node scripts/compare-release.mjs <url>';
-const MAX_ATTEMPTS = 3;
-const RETRY_DELAY_MS = 5000;
+const RETRY_FOR_MS = 10_000;
 
 async function decide(local, url) {
   try {
@@ -36,15 +34,18 @@ async function main() {
   const local = parseRelease(fs.readFileSync(`dist/${RELEASE_FILE}`, 'utf-8'));
   if (!local) throw new Error(`dist/${RELEASE_FILE} is not a valid release`);
   const url = new URL(`/${RELEASE_FILE}`, positionals[0]).href;
-  let decision = await decide(local, url);
-  for (let attempt = 1; decision.kind === 'unknown' && attempt < MAX_ATTEMPTS; attempt += 1) {
-    await wait(RETRY_DELAY_MS);
-    decision = await decide(local, url);
-  }
+  const decision = await lookUntil(
+    () => decide(local, url),
+    ({ kind }) => kind !== 'unknown',
+    { waitMs: RETRY_FOR_MS }
+  );
   if (decision.kind === 'unknown' || decision.kind === 'refuse') throw new Error(decision.reason);
   console.log(`compare-release: ${decision.kind}: ${decision.reason}`);
   if (process.env.GITHUB_OUTPUT) {
-    fs.appendFileSync(process.env.GITHUB_OUTPUT, `same_content=${decision.kind === 'same'}\n`);
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `same_content=${decision.kind === 'same'}\nsame_commit=${decision.sameCommit === true}\n`
+    );
   }
 }
 

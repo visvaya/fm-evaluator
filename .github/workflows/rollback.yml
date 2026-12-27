@@ -68,6 +68,14 @@ jobs:
             echo "Set the repository variable DEPLOY_ENABLED to something other than \"true\" first."; exit 1
           fi
 
+      # Before anything changes: the check at the end needs the headers of that commit.
+      - name: The commit is on the default branch and names its headers
+        run: |
+          if ! git merge-base --is-ancestor "$COMMIT" HEAD ||
+            ! git cat-file -e "$COMMIT:security_headers.json"; then
+            echo "The commit is not a release of the default branch; nothing was changed."; exit 1
+          fi
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       # No cache: what is restored into this job would run next to the credentials.
@@ -87,7 +95,7 @@ jobs:
         run: node scripts/run-wrangler.mjs rollback "$VERSION_ID" --message "Rollback to $COMMIT" --yes
 
       - name: The deployed site answers with the earlier release
-        run: node scripts/check-deployment.mjs "$PRODUCTION_URL" --served --commit "$COMMIT" --wait-s 120
+        run: node scripts/check-deployment.mjs "$PRODUCTION_URL" --restored "$COMMIT" --wait-s 120
 
       - name: Report
         if: ${{ !cancelled() }}

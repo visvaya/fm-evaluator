@@ -1,5 +1,11 @@
 // Asks a deployment over HTTP whether it serves what it should. Only reads.
-import { findAnswerProblems, parseRelease } from './deployment-rules.mjs';
+import { setTimeout as wait } from 'node:timers/promises';
+
+import {
+  findAnswerProblems,
+  findPlainHttpProblems,
+  findReleaseProblems
+} from './deployment-rules.mjs';
 import { HOST_HEADERS_FILE } from './host-headers.mjs';
 import { RELEASE_FILE } from './release-info.mjs';
 
@@ -22,13 +28,31 @@ export async function ask(url) {
 }
 
 /**
- * Every problem of a deployment. With `files` it must serve exactly that build. Without them (a
- * rollback, or unchanged content) the start page, the headers and release.json are checked.
+ * Asks again until the answer is accepted or the time is up; gives the last answer.
+ * @template T
+ * @param {() => Promise<T>} look
+ * @param {(answer: T) => boolean} isAccepted
+ * @param {{ waitMs: number, delayMs?: number }} limits
+ * @returns {Promise<T>}
+ */
+export async function lookUntil(look, isAccepted, { waitMs, delayMs = 5000 }) {
+  const deadline = Date.now() + waitMs;
+  let answer = await look();
+  while (!isAccepted(answer) && Date.now() < deadline) {
+    await wait(delayMs);
+    answer = await look();
+  }
+  return answer;
+}
+
+/**
+ * Every problem of a deployment: the start page, the headers, the given fields of release.json and
+ * every one of `files`, byte by byte (none for a rollback, whose build is not at hand).
  * @param {string} origin
- * @param {{ securityHeaders: Record<string, string>, files?: { path: string, content: Uint8Array }[], commit?: string }} expected
+ * @param {{ securityHeaders: Record<string, string>, release: { version?: string, commit?: string, contentId?: string }, files?: { path: string, content: Uint8Array }[] }} expected
  * @returns {Promise<string[]>}
  */
-export async function findDeploymentProblems(origin, { securityHeaders, files = [], commit }) {
+export async function findDeploymentProblems(origin, { securityHeaders, release, files = [] }) {
   const check = async (path, expected) => {
     try {
       const problems = findAnswerProblems(await ask(`${origin}${path}`), expected);
@@ -39,9 +63,7 @@ export async function findDeploymentProblems(origin, { securityHeaders, files = 
   };
   const start = await ask(`${origin}/`);
   const script = HASHED_SCRIPT_PATTERN.exec(Buffer.from(start.body).toString())?.[0];
-  const release = parseRelease(
-    Buffer.from((await ask(`${origin}/${RELEASE_FILE}`)).body).toString()
-  );
+  const releaseText = Buffer.from((await ask(`${origin}/${RELEASE_FILE}`)).body).toString();
 
   const checks = [
     ['/', { securityHeaders, status: 200 }],
@@ -50,7 +72,7 @@ export async function findDeploymentProblems(origin, { securityHeaders, files = 
     ['/no-such-file', { securityHeaders, status: 404 }],
     [`/${HOST_HEADERS_FILE}`, { status: 404 }],
     ...files
-      .filter((file) => file.path !== HOST_HEADERS_FILE)
+      .filter((file) => file.path !== HOST_HEADERS_FILE && file.path !== RELEASE_FILE)
       .map(({ content, path }) => [
         path === 'index.html' ? '/' : `/${path.split('/').map(encodeURIComponent).join('/')}`,
         { body: content, status: 200 }
@@ -61,18 +83,17 @@ export async function findDeploymentProblems(origin, { securityHeaders, files = 
     const batch = checks.splice(0, MAX_PARALLEL_REQUESTS);
     problems.push(...(await Promise.all(batch.map((item) => check(...item)))).flat());
   }
-  if (!release) problems.push(`/${RELEASE_FILE}: not a valid release`);
-  if (release && commit && release.commit !== commit) {
-    problems.push(`/${RELEASE_FILE}: commit ${release.commit}, expected ${commit}`);
-  }
+  problems.push(
+    ...findReleaseProblems(releaseText, release).map((problem) => `/${RELEASE_FILE}: ${problem}`)
+  );
   if (origin.startsWith('https:')) {
     const plain = await ask(`${origin.replace('https:', 'http:')}/`);
-    const target = plain.headers.get('Location') ?? 'nowhere';
-    if (!target.startsWith('https://')) {
-      problems.push(
-        `plain HTTP: status ${plain.status} to ${target}, expected a redirect to HTTPS`
-      );
-    }
+    const answer = { location: plain.headers.get('Location'), status: plain.status };
+    problems.push(
+      ...findPlainHttpProblems(new URL(origin).hostname, answer).map(
+        (problem) => `plain HTTP: ${problem}`
+      )
+    );
   }
   return problems;
 }

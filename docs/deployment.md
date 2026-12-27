@@ -15,9 +15,11 @@ With `DEPLOY_ENABLED` set to `true`, a push to `main` or a manual run of the CI 
 ## 2. One-time owner setup
 
 1. Create the GitHub environment `production` and limit its deployment branches to `main` only. Both publishing jobs use this environment, so no pull request and no other branch can read its secrets.
-2. Add the two environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. They are referenced only in the environment of the publishing or rollback step that runs Wrangler.
-3. Add the repository variable `PRODUCTION_URL` with the public HTTPS address of the site, without a trailing slash. The deploy job fails with a message when it is missing.
-4. Leave the repository variable `DEPLOY_ENABLED` unset (or set it to anything other than `true`) until the first deliberate publication. Set it to `true` to turn automatic publishing on, and to any other value to pause it.
+2. In the hosting account, register the free `workers.dev` subdomain if there is none yet. Without it the address does not resolve, and the deploy job stops because the host cannot be asked.
+3. Create an API token for this project alone: one account, only the permission to edit Workers scripts, no zones, and an expiry date. A token with more rights could change other sites of the account.
+4. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets of that environment, not of the repository: a repository secret can be read by a workflow on any branch. They are referenced only in the environment of the publishing or rollback step that runs Wrangler.
+5. Add the repository variable `PRODUCTION_URL` with the public HTTPS address of the site, without a trailing slash: `https://<worker name>.<subdomain>.workers.dev`, with the name from `deploy/wrangler.jsonc`. The deploy job fails with a message when it is missing.
+6. Leave the repository variable `DEPLOY_ENABLED` unset (or set it to anything other than `true`) until the first deliberate publication. Set it to `true` to turn automatic publishing on, and to any other value to pause it.
 
 The publishing tool and its settings are pinned in `deploy/`; the owner does not edit them per release.
 
@@ -25,10 +27,12 @@ The publishing tool and its settings are pinned in `deploy/`; the owner does not
 
 1. "Quality gate" checks and tests the build, then uploads `dist/` with its checksums as an artifact kept for 7 days. After a failed step nothing is uploaded.
 2. `deploy` checks that its commit is still the head of `main` and that the artifact is whole and built from that commit.
-3. `scripts/compare-release.mjs` asks the site for its `release.json`. Nothing there yet or a higher version of a changed app: publish. The same content: nothing to publish. A changed app without a higher version, or a host that cannot be asked: the job fails.
+3. `scripts/compare-release.mjs` asks the site for its `release.json`. Nothing there yet or a higher version of a changed app: publish. The same content: nothing to publish, but every served file is checked again. A changed app without a higher version, or a host that cannot be asked: the job fails.
 4. `scripts/run-wrangler.mjs` publishes and prints only the host's version id, because the logs are public.
-5. `scripts/check-deployment.mjs` checks that every file is served with its bytes, that the security headers come with pages, files and a missing path, and that plain HTTP leads to HTTPS.
-6. `release` tags the commit `v<version>` and writes the host's version id into the GitHub release. When step 5 fails after a publication, the tag is not made: fix the cause and publish a higher version, or roll back.
+5. `scripts/check-deployment.mjs` checks that every file is served with its bytes, that the security headers come with pages, files and a missing path, and that plain HTTP leads to HTTPS. A `.dev` address needs no such redirect: browsers open it over HTTPS only, and `workers.dev` offers none.
+6. `release` tags the commit `v<version>` and writes the host's version id into the GitHub release. When step 5 fails after a publication, the tag is not made. Run the failed job again first: the host may only have been slow, and a passing check then makes the tag. If it fails again, roll back, or fix the app or its headers and publish that with a higher version.
+
+Only one run waits while another publishes. If the newest run shows a cancelled `deploy` job, run that job again.
 
 ## 4. Rollback step by step
 

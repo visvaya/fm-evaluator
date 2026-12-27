@@ -1,0 +1,8 @@
+# For the scan of dist/ in ci.yml only; the scan of the repository (secrets.yml) does not read it.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Names of browser storage keys, which minified code writes as key:`...`"
+regexTarget = "secret"
+regexes = ['''^fm24-evaluator-[a-z-]+-v\d+$''']
