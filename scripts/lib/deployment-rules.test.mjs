@@ -37,6 +37,7 @@ describe('findPlainHttpProblems', () => {
     ['app.example.workers.dev', 200, null, 0],
     ['app.example.workers.dev', 301, 'http://elsewhere.example/', 1],
     ['example.com', 200, null, 1],
+    ['example.com', 200, 'https://example.com/', 1],
     ['example.com', 301, 'https://example.com/', 0]
   ])('%s, status %i to %s: %i problem(s)', (hostname, status, location, count) => {
     expect(findPlainHttpProblems(hostname, { location, status })).toHaveLength(count);

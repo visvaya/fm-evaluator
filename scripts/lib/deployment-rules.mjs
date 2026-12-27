@@ -96,7 +96,7 @@ export function findReleaseProblems(text, expected) {
  * @returns {string[]}
  */
 export function findPlainHttpProblems(hostname, { status, location }) {
-  if (location?.startsWith('https://')) return [];
+  if (status >= 300 && status < 400 && location?.startsWith('https://')) return [];
   if (!location && hostname.endsWith('.dev')) return [];
   return [`status ${status} to ${location ?? 'nowhere'}, expected a redirect to HTTPS`];
 }

@@ -35,6 +35,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # sees whether a CI run could still publish
     environment:
       name: production
       url: ${{ vars.PRODUCTION_URL }}
@@ -66,6 +69,19 @@ jobs:
           if [ "$DEPLOY_ENABLED" = "true" ]; then
             echo "Automatic publishing is on: the next push would publish the newer release again."
             echo "Set the repository variable DEPLOY_ENABLED to something other than \"true\" first."; exit 1
+          fi
+
+      # A run keeps the value of DEPLOY_ENABLED it started with, so one that began before the pause
+      # could still publish the withdrawn release after this rollback.
+      - name: No unfinished CI run on the default branch can still publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unfinished=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&per_page=100" \
+            --jq '.workflow_runs[] | select(.status != "completed") | .html_url')
+          if [ -n "$unfinished" ]; then
+            echo "Wait for these runs or cancel them, then start the rollback again:"
+            echo "$unfinished"; exit 1
           fi
 
       # Before anything changes: the check at the end needs the headers of that commit.

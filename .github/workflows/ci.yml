@@ -574,7 +574,7 @@ jobs:
           tag="v$(jq -r .version package.json)"
           # The host's version goes into the release, which outlives the logs of the run: the Rollback
           # workflow needs it, and the host itself lists only the last few deployments.
-          notes="Host version, for a rollback: ${VERSION_ID:-unknown, see the summary of the first attempt of the deploy job}
+          notes="Host version, for a rollback: ${VERSION_ID:-unknown, see the summary of the first attempt of the deploy job, or the version with this commit as its message in the account of the host}
           Commit: $GITHUB_SHA"
           released() { gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; }
           create() { gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes "$notes" --generate-notes; }

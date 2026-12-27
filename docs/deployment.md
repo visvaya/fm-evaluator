@@ -30,13 +30,13 @@ The publishing tool and its settings are pinned in `deploy/`; the owner does not
 3. `scripts/compare-release.mjs` asks the site for its `release.json`. Nothing there yet or a higher version of a changed app: publish. The same content: nothing to publish, but every served file is checked again. A changed app without a higher version, or a host that cannot be asked: the job fails.
 4. `scripts/run-wrangler.mjs` publishes and prints only the host's version id, because the logs are public.
 5. `scripts/check-deployment.mjs` checks that every file is served with its bytes, that the security headers come with pages, files and a missing path, and that plain HTTP leads to HTTPS. A `.dev` address needs no such redirect: browsers open it over HTTPS only, and `workers.dev` offers none.
-6. `release` tags the commit `v<version>` and writes the host's version id into the GitHub release. When step 5 fails after a publication, the tag is not made. Run the failed job again first: the host may only have been slow, and a passing check then makes the tag. Once `main` has moved on, a rerun publishes and tags nothing: that version then stays without a tag, its host version id is in the summary of the failed job, and the next version is tagged as usual. If it fails again, roll back, or fix the app or its headers and publish that with a higher version.
+6. `release` tags the commit `v<version>` and writes the host's version id into the GitHub release. When step 5 fails after a publication, the tag is not made. Run the failed job again first: the host may only have been slow, and a passing check then makes the tag. Once `main` has moved on, a rerun publishes and tags nothing: that version then stays without a tag, its host version id is in the summary of the failed job and in the host's list of versions, where the message is the commit, and the next version is tagged as usual. If it fails again, roll back, or fix the app or its headers and publish that with a higher version.
 
 Only one run waits while another publishes. If the newest run shows a cancelled `deploy` job, run that job again.
 
 ## 4. Rollback step by step
 
-1. Set `DEPLOY_ENABLED` to anything other than `true` so no push can publish the newer release again. The rollback workflow refuses to run while it is `true`.
+1. Set `DEPLOY_ENABLED` to anything other than `true` so no push can publish the newer release again. The rollback workflow refuses to run while it is `true`. It also refuses while a CI run on `main` is unfinished, because a run started before the pause can still publish: wait for it or cancel it.
 2. Copy the host version id and the full 40-character commit hash of the release to restore. Both are in the deploy summary and in that release's GitHub notes.
 3. Open Actions, choose the `Rollback` workflow on `main` and run it with those two inputs.
 4. The workflow restores that version and checks that the site serves the release of that commit, with the headers that commit asked for.
