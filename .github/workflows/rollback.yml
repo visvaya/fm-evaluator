@@ -54,10 +54,10 @@ jobs:
         env:
           DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
         run: |
-          if ! printf '%s' "$VERSION_ID" | grep -qE '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'; then
+          if ! [[ "$VERSION_ID" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]; then
             echo "The version is not an identifier of a deployed version."; exit 1
           fi
-          if ! printf '%s' "$COMMIT" | grep -qE '^[0-9a-f]{40}$'; then
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
             echo "The commit is not a full commit hash."; exit 1
           fi
           if [ -z "$PRODUCTION_URL" ]; then
