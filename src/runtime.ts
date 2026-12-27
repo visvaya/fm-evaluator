@@ -74,14 +74,8 @@ async function bootRuntime() {
   await initParserWorker();
 
   // Run health check after everything is initialized
-  const healthReport = await initHealthCheck({
-    autoDismissOk: true,
-    onComplete: (report) => {
-      console.log('[Runtime] Health check complete:', report.overall, report.profile);
-    },
-    showOnDegraded: false,
-    showOnUnavailable: false
-  });
+  const healthReport = await initHealthCheck();
+  console.log('[Runtime] Health check complete:', healthReport.overall, healthReport.profile);
 
   // Log startup summary
   console.log(

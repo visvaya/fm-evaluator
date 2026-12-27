@@ -1,5 +1,5 @@
 {
-  "total": 509,
+  "total": 507,
   "byCode": {
     "TS18047": 41,
     "TS18048": 77,
@@ -17,7 +17,7 @@
     "TS2564": 6,
     "TS2722": 1,
     "TS2769": 2,
-    "TS4111": 127,
+    "TS4111": 125,
     "TS7017": 9
   },
   "byFile": {
@@ -125,7 +125,6 @@
     "src/ui/filters.ts": 8,
     "src/ui/focusTrap.ts": 3,
     "src/ui/header.test.ts": 1,
-    "src/ui/healthCheck.ts": 2,
     "src/ui/pagination.test.ts": 15,
     "src/ui/possessionClubList.test.ts": 1,
     "src/ui/possessionModal.ts": 1,

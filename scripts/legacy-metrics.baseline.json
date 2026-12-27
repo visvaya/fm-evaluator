@@ -4,7 +4,7 @@
     "windowBridgeWrites": 150,
     "windowGlobalReads": 126,
     "jsFilesInSrc": 3,
-    "innerHtmlWrites": 24,
+    "innerHtmlWrites": 23,
     "largestFileLines": 935
   },
   "largestFile": "src/config/scoreConfig.ts"

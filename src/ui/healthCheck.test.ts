@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { init, setLocale } from '../i18n';
 
-import { runHealthCheck, showHealthCheckModal } from './healthCheck';
+import { getStartupReport, initHealthCheck, runHealthCheck } from './healthCheck';
 
 function catalogResponse(url: string): Response {
   if (!url.startsWith('/i18n/')) return new Response(null, { status: 200 });
@@ -46,16 +46,17 @@ describe('health check', () => {
     });
   });
 
-  it('shows the dialog in Polish', async () => {
+  it('reports an unavailable check in Polish without adding anything to the page', async () => {
     await setLocale('pl');
+    vi.stubGlobal('indexedDB', undefined);
 
-    showHealthCheckModal(await runHealthCheck());
+    const report = await initHealthCheck();
 
-    const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.querySelector('.health-check-title')?.textContent).toContain('Stan aplikacji');
-    expect(dialog?.querySelector('.health-check-footer')?.textContent).toMatch(
-      /^Sprawdzono w \d+ ms\.$/
+    expect(report.overall).toBe('unavailable');
+    expect(report.items.find((item) => item.id === 'indexeddb')?.message).toBe(
+      'IndexedDB jest niedostępne, więc twoje dane nie zostaną zapisane.'
     );
-    expect(dialog?.querySelector('button')?.textContent).toBe('Kontynuuj');
+    expect(getStartupReport()).toBe(report);
+    expect(document.body.innerHTML).toBe('');
   });
 });
