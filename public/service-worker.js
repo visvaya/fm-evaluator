@@ -7,6 +7,10 @@ const METADATA_ENDPOINT = '/__sw_metadata__';
 // without an Origin header, while crossorigin scripts and styles send one, so a Vary-aware
 // lookup misses them offline. Static assets do not differ by origin, so ignore Vary.
 const MATCH_OPTIONS = { ignoreVary: true };
+// The app is one page. Any other address opened in a tab, such as a licence text, is that file.
+const START_PAGE_PATHS = new Set(['/', '/index.html']);
+// About the site as it is now, so never answered from a cache.
+const NETWORK_ONLY_PATHS = new Set(['/release.json', '/.well-known/security.txt']);
 
 // Filled in at build time by the fm-sw-precache Vite plugin (scripts/lib/sw-precache.mjs):
 // CORE_ASSETS is every file in dist/ except the on-demand tesseract files in VENDOR_ASSETS,
@@ -88,13 +92,14 @@ self.addEventListener('fetch', (event) => {
 
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  if (NETWORK_ONLY_PATHS.has(requestUrl.pathname)) return;
 
   if (requestUrl.pathname === METADATA_ENDPOINT) {
     event.respondWith(caches.match(METADATA_ENDPOINT, { cacheName: STATIC_CACHE_NAME }));
     return;
   }
 
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' && START_PAGE_PATHS.has(requestUrl.pathname)) {
     event.respondWith(startPage(request));
     return;
   }

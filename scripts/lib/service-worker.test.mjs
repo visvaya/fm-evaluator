@@ -200,6 +200,23 @@ describe('service worker', () => {
     expect(worker.fetch).not.toHaveBeenCalled();
   });
 
+  it('opens a file by its address, not the app', async () => {
+    const worker = await loadWorker({ [CURRENT]: { '/': 'page', '/licenses.md': 'licences' } });
+
+    await expect(textOf(worker.request('/licenses.md', 'navigate'))).resolves.toBe('licences');
+    await expect(textOf(worker.request('/no-such-page', 'navigate'))).resolves.toBe('network');
+  });
+
+  it.each(['/release.json', '/.well-known/security.txt'])(
+    'leaves %s to the network',
+    async (file) => {
+      const worker = await loadWorker({ [CURRENT]: { '/': 'page', [file]: 'old copy' } });
+
+      expect(worker.request(file, 'navigate')).toBeUndefined();
+      expect(worker.request(file)).toBeUndefined();
+    }
+  );
+
   it('takes a hashed file of an older page from another cache', async () => {
     const worker = await loadWorker({
       [ROLLBACK]: { '/assets/old-1.js': 'old chunk', '/vendor/fonts.css': 'old fonts' },

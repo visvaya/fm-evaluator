@@ -1,8 +1,9 @@
 name: Monitor
 
-# Checks the published site from outside its host: it serves a release of the default branch, every
-# file with its bytes, and the security headers that release asks for. The release is built again
-# from the commit the site names and compared, so nothing of the site is trusted but that name.
+# Checks the published site from outside its host: it serves the build of a commit of the
+# default branch, every file with its bytes, and the security headers that commit asks for. The
+# commit the site names is built again and compared, with the check as it was in that commit, so a
+# fix of the check itself counts from the next release on.
 #
 # A failed run is the alarm: GitHub notifies whoever last changed the schedule below, or whoever
 # started the run by hand. Nothing here publishes, rolls back or needs a credential. Skipped until
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: monitor
+  group: monitor-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
