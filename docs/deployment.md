@@ -36,11 +36,11 @@ Only one run waits while another publishes. If the newest run shows a cancelled 
 
 ## 4. Rollback step by step
 
-1. Set `DEPLOY_ENABLED` to anything other than `true` so no push can publish the newer release again. The rollback workflow refuses to run while it is `true`. It also refuses while a CI run on `main` is unfinished, because a run started before the pause can still publish: wait for it or cancel it.
+1. Set `DEPLOY_ENABLED` to anything other than `true` so no push can publish the newer release again. The rollback workflow refuses to run while it is `true`. It also refuses while a CI run on `main` is unfinished, because a run started before the pause can still publish: wait for it or cancel it. A run that cannot be cancelled can be force-cancelled through the GitHub API; the last resort is restoring the version in the account of the host.
 2. Copy the host version id and the full 40-character commit hash of the release to restore. Both are in the deploy summary and in that release's GitHub notes.
 3. Open Actions, choose the `Rollback` workflow on `main` and run it with those two inputs.
 4. The workflow restores that version and checks that the site serves the release of that commit, with the headers that commit asked for.
-5. Keep automatic publishing paused until `main` holds a fixed release. Then set `DEPLOY_ENABLED` back to `true` as a separate deliberate step.
+5. Keep automatic publishing paused until `main` holds a fixed release, and do not run an earlier CI run again in that time: it may still have the old value of `DEPLOY_ENABLED`. Then set `DEPLOY_ENABLED` back to `true` as a separate deliberate step.
 
 ## 5. What a rollback cannot undo
 

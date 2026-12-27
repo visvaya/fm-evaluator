@@ -72,13 +72,14 @@ jobs:
           fi
 
       # A run keeps the value of DEPLOY_ENABLED it started with, so one that began before the pause
-      # could still publish the withdrawn release after this rollback.
+      # could still publish the withdrawn release after this rollback. A pull request never publishes,
+      # but one from the main branch of a fork is in this list too.
       - name: No unfinished CI run on the default branch can still publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           unfinished=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&per_page=100" \
-            --jq '.workflow_runs[] | select(.status != "completed") | .html_url')
+            --jq '.workflow_runs[] | select(.status != "completed" and .event != "pull_request") | .html_url')
           if [ -n "$unfinished" ]; then
             echo "Wait for these runs or cancel them, then start the rollback again:"
             echo "$unfinished"; exit 1
