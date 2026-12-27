@@ -1,0 +1,67 @@
+name: Monitor
+
+# Checks the published site from outside its host: it serves the build of a commit of the
+# default branch, every file with its bytes, and the security headers that commit asks for. The
+# commit the site names is built again and compared, with the check as it was in that commit, so a
+# fix of the check itself counts from the next release on.
+#
+# A failed run is the alarm: GitHub notifies whoever last changed the schedule below, or whoever
+# started the run by hand. Nothing here publishes, rolls back or needs a credential. Skipped until
+# the repository variable PRODUCTION_URL is set; it goes on while publishing is paused.
+on:
+  schedule:
+    # Four times a day, off the full hour, when scheduled runs start latest.
+    - cron: '41 2,8,14,20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    name: monitor
+    if: vars.PRODUCTION_URL != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the served commit can be an older one
+
+      - name: Go to the commit the site was built from
+        run: |
+          commit=$(curl --fail --silent --show-error --max-time 20 --retry 3 --retry-all-errors \
+            "${PRODUCTION_URL%/}/release.json" | jq -r .commit)
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$commit" HEAD; then
+            echo "The site does not name a commit of the default branch."; exit 1
+          fi
+          git checkout --quiet "$commit"
+          echo "Served commit: $commit" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true # newest patch of the .nvmrc line, not an older one cached on the runner
+
+      - name: Build that commit again
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: The site serves every file of that build
+        run: node scripts/check-deployment.mjs "$PRODUCTION_URL" --wait-s 60
+
+      - name: The security contact is valid for another 30 days
+        run: |
+          expires=$(sed -n 's/^Expires: //p' dist/.well-known/security.txt)
+          echo "security.txt expires on $expires"
+          test "$(date -d "$expires" +%s)" -gt "$(date -d '+30 days' +%s)"

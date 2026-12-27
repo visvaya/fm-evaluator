@@ -22,6 +22,11 @@
       "where": "deploy/wrangler.jsonc; there is no Worker script, so the date changes nothing until one is added: raise it then"
     },
     {
+      "name": "Expires of security.txt",
+      "mechanism": "manual",
+      "where": "public/.well-known/security.txt; .github/workflows/monitor.yml fails from 30 days before the date: set a new one, at most a year ahead"
+    },
+    {
       "name": "GitHub Actions",
       "mechanism": "dependabot",
       "where": "github-actions, / (pinned by commit)"
