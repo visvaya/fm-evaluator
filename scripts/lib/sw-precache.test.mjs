@@ -45,6 +45,22 @@ describe('buildPrecacheManifest', () => {
     expect(manifest.version).not.toBe(withHeaders('/*\n  X-A: 2\n').version);
   });
 
+  it('never lists or counts release.json, whose commit would change every build', () => {
+    const base = buildPrecacheManifest(FILES);
+    const withRelease = buildPrecacheManifest([
+      ...FILES,
+      { path: 'release.json', content: '{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' }
+    ]);
+    const otherRelease = buildPrecacheManifest([
+      ...FILES,
+      { path: 'release.json', content: '{"commit":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}' }
+    ]);
+
+    expect([...withRelease.coreAssets, ...withRelease.vendorAssets]).not.toContain('/release.json');
+    expect(withRelease).toEqual(base);
+    expect(otherRelease).toEqual(base);
+  });
+
   it('derives the version from file contents, ignoring the service worker itself', () => {
     const base = buildPrecacheManifest(FILES).version;
     const swChanged = FILES.map((f) =>

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +7,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, mergeConfig } from 'vite';
 
 import { generateHostHeaders, HOST_HEADERS_FILE } from './scripts/lib/host-headers.mjs';
+import { RELEASE_FILE, renderReleaseFile } from './scripts/lib/release-info.mjs';
 import { buildPrecacheManifest, injectPrecacheManifest } from './scripts/lib/sw-precache.mjs';
-import { createSharedViteConfig } from './vite.shared.ts';
+import { APP_VERSION, createSharedViteConfig } from './vite.shared.ts';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 
@@ -87,6 +89,13 @@ function listFiles(directory: string, prefix = ''): string[] {
   });
 }
 
+function readDistFiles(directory: string) {
+  return listFiles(directory).map((file) => ({
+    content: fs.readFileSync(path.join(directory, file)),
+    path: file
+  }));
+}
+
 function serviceWorkerPrecachePlugin() {
   return {
     apply: 'build',
@@ -94,10 +103,7 @@ function serviceWorkerPrecachePlugin() {
     closeBundle() {
       // Runs after Vite has written assets/ and copied public/, so dist/ is final.
       const distDirectory = path.resolve(currentDirectory, 'dist');
-      const files = listFiles(distDirectory).map((file) => ({
-        content: fs.readFileSync(path.join(distDirectory, file)),
-        path: file
-      }));
+      const files = readDistFiles(distDirectory);
       const serviceWorkerPath = path.join(distDirectory, 'service-worker.js');
       const source = fs.readFileSync(serviceWorkerPath, 'utf-8');
       const output = injectPrecacheManifest(source, buildPrecacheManifest(files));
@@ -118,6 +124,26 @@ function hostHeadersPlugin() {
   } as const;
 }
 
+function releaseInfoPlugin() {
+  return {
+    apply: 'build',
+    name: 'fm-release-info',
+    closeBundle() {
+      // Runs after the precache plugin, so the content id covers the injected service worker.
+      const distDirectory = path.resolve(currentDirectory, 'dist');
+      // oxlint-disable-next-line sonarjs/no-os-command-from-path -- git comes from PATH, as in the scripts
+      const commit = execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: currentDirectory,
+        encoding: 'utf-8'
+      }).trim();
+      fs.writeFileSync(
+        path.join(distDirectory, RELEASE_FILE),
+        renderReleaseFile({ commit, files: readDistFiles(distDirectory), version: APP_VERSION })
+      );
+    }
+  } as const;
+}
+
 export default defineConfig(
   mergeConfig(createSharedViteConfig(), {
     build: {
@@ -133,7 +159,9 @@ export default defineConfig(
       stripSriInDevPlugin(),
       // Before the precache plugin, whose version covers _headers (checked by check:dist).
       hostHeadersPlugin(),
-      serviceWorkerPrecachePlugin()
+      serviceWorkerPrecachePlugin(),
+      // After the precache plugin: release.json must not reach the service worker's version.
+      releaseInfoPlugin()
     ],
     preview: {
       headers: SECURITY_HEADERS
