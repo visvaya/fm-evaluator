@@ -13,6 +13,7 @@ import {
   getFileStackItems,
   shouldAppendToFileStack
 } from '../ui/fileStackRuntime';
+import { translateCount } from '../utils/translateCount';
 
 import { processor } from './dataProcessor';
 import { filesWithCutCells } from './importedCellText';
@@ -217,9 +218,7 @@ export async function handleFiles(files: FileList | File[] | null, force = false
     // Every file was refused; the status set by the refusals stays.
     if (newFiles.length === 0) return;
 
-    const plural =
-      newFiles.length === 1 ? '' : (getCurrentLanguage() || 'en') === 'pl' ? 'ów' : 's';
-    updateUIState('processing', t('processing_files', 'ui', { count: newFiles.length, plural }));
+    updateUIState('processing', translateCount(t, 'processing_files', newFiles.length));
     if (loadingOverlay) loadingOverlay.style.display = 'flex';
 
     // Helper function to update status with progress
