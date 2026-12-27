@@ -290,6 +290,7 @@
       }
     ], // Variables and functions: camelCase, PascalCase or UPPER_CASE (stands in for typescript-eslint naming-convention).
     "language/english-comments": "error", // Code comments in English: Polish letters in a comment fail (local plugin).
+    "language/disable-reason": "error", // Lint disable comments carry a reason after " -- " (local plugin).
     "naming/naming-convention": "error", // Types, enum members, type parameters and parameters: the rest of naming-convention (local plugin).
     "no-useless-assignment": "error", // Nursery rule kept from eslint:recommended (findings match ESLint).
     "import/named": "error",

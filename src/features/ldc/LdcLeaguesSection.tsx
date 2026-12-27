@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-mutation */
+/* eslint-disable fp/no-mutation -- league edits update the legacy ldcSettings object before store sync */
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';

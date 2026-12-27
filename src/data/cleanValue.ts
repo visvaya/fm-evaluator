@@ -49,7 +49,7 @@ function toRawString(val: unknown): string {
   // this function is expected to already be a string or number, so a
   // plain String() coercion is intentional, not an accidental object
   // stringification.
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- see above
   return String(val).trim();
 }
 

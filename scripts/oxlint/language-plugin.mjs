@@ -26,6 +26,35 @@ const englishOnlyRule = {
   }
 };
 
+const DISABLE_DIRECTIVE = /^(?:eslint|oxlint)-disable(?:-line|-next-line)?(?:\s|$)/u;
+const REASON = /\s--\s+\S/u;
+
+const hasDisableReason = (text) => {
+  return !DISABLE_DIRECTIVE.test(text.trimStart()) || REASON.test(text);
+};
+
+const disableReasonRule = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Require a reason after a lint disable comment' },
+    messages: {
+      reason:
+        'Add a reason after " -- " to this disable comment, explaining why the rule is not followed.'
+    }
+  },
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (!hasDisableReason(comment.value)) {
+            context.report({ loc: comment.loc, messageId: 'reason' });
+          }
+        }
+      }
+    };
+  }
+};
+
 const noPolishTextRule = {
   meta: {
     type: 'suggestion',
@@ -49,5 +78,9 @@ const noPolishTextRule = {
 
 export default {
   meta: { name: 'language' },
-  rules: { 'english-comments': englishOnlyRule, 'no-polish-text': noPolishTextRule }
+  rules: {
+    'disable-reason': disableReasonRule,
+    'english-comments': englishOnlyRule,
+    'no-polish-text': noPolishTextRule
+  }
 };

@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-mutation */
+/* eslint-disable fp/no-mutation -- the legacy table store is a shared mutable object */
 
 import { processor } from '@/data/dataProcessor';
 import { createPlayerDetailsComparisonRuntimeFromProcessor } from '@/features/playerDetails/comparisonRuntime';

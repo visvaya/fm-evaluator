@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-mutation, sonarjs/max-lines-per-function */
+/* eslint-disable fp/no-mutation, sonarjs/max-lines-per-function -- actions write the shared ldcSettings object; one store factory holds them all */
 
 import { create } from 'zustand';
 

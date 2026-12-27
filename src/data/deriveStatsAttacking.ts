@@ -1,4 +1,4 @@
-/* eslint-disable sonarjs/cognitive-complexity */
+/* eslint-disable sonarjs/cognitive-complexity -- one pass computes every attacking stat from raw columns */
 import { useSettingsStore } from '../store/useSettingsStore';
 
 import { readSaves } from './deriveStatsGoalkeeping';

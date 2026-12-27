@@ -26,7 +26,7 @@ export function registerLegacyClipboardBridge(
   copyHandler: (event: Event, text: string) => Promise<void>
 ) {
   // This bridge remains global until the last inline clipboard hooks are removed.
-  // eslint-disable-next-line fp/no-mutation
+  // eslint-disable-next-line fp/no-mutation -- kept as a legacy global; nothing in this repository reads it
   (window as Window & { fmCopyToClipboard?: typeof copyHandler }).fmCopyToClipboard = copyHandler;
 }
 

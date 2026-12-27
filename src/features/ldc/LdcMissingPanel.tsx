@@ -1,4 +1,4 @@
-/* eslint-disable fp/no-mutation, sonarjs/cognitive-complexity, unicorn/no-negated-condition */
+/* eslint-disable fp/no-mutation, sonarjs/cognitive-complexity -- checkbox indeterminate is a DOM property; row component has many branches */
 
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -207,7 +207,7 @@ function MissingLeagueRow({
                 </span>
               </div>
             ) : null}
-            {!hasMatch ? (
+            {hasMatch ? null : (
               <div className="mt-1 text-xs text-text-muted">
                 {league.suggestedStars === null
                   ? null
@@ -217,7 +217,7 @@ function MissingLeagueRow({
                   ? t('ldc_suggested_rank_label', 'ui', { rank: league.suggestedRank })
                   : null}
               </div>
-            ) : null}
+            )}
           </div>
         </div>
         <div className="ml-2 flex gap-1">

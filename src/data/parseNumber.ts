@@ -1,4 +1,4 @@
-/* eslint-disable sonarjs/cognitive-complexity */
+/* eslint-disable sonarjs/cognitive-complexity -- one branch per decimal format keeps parsing readable */
 
 import { splitUnit } from '../parsing/moneyUnits';
 

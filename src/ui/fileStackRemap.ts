@@ -10,7 +10,7 @@ type UserMappings = Record<string, null | string>;
 
 export function extractHeadersForRemap(html: string, normalizeHeader: (header: unknown) => string) {
   // Remap works on a local HTML snapshot, so DOMParser here is intentional.
-  // eslint-disable-next-line no-restricted-globals
+  // eslint-disable-next-line no-restricted-globals -- remap parses a local HTML snapshot, not application markup
   const documentSnapshot = new DOMParser().parseFromString(html, 'text/html');
   const table = documentSnapshot.querySelector('table');
   if (!table) {

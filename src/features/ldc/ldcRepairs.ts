@@ -106,7 +106,7 @@ export function repairOrderConflict(leagues: LeagueData[], affectedLeagueIds: st
   }));
 }
 
-// eslint-disable-next-line sonarjs/no-invariant-returns
+// eslint-disable-next-line sonarjs/no-invariant-returns -- mutation between the two returns changes the cloned list
 export function repairSingleTieringConflict(leagues: LeagueData[], problem: TieringProblem) {
   const nextLeagues = structuredClone(leagues).toSorted(byRank);
   const lowerLeague = nextLeagues.find((league) => league.id === problem.lowerLeagueId);

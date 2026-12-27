@@ -1001,9 +1001,6 @@
     }
   },
   "src/data/computeStatScore.ts": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
     "typescript/no-base-to-string": {
       "count": 1
     }

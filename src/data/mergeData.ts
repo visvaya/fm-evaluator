@@ -1,4 +1,4 @@
-/* eslint-disable no-restricted-globals, sonarjs/cognitive-complexity */
+/* eslint-disable no-restricted-globals, sonarjs/cognitive-complexity -- reads the stored HTML of a file with DOMParser; the merge loop has many branches */
 
 import { getFeetStars } from '@/utils/helpers';
 

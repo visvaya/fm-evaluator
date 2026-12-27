@@ -159,7 +159,7 @@ function handleInlineCopyClick({
   if (!parsed) return false;
 
   // Legacy normalization has to rewrite DOM-owned attributes in place.
-  // eslint-disable-next-line fp/no-mutation
+  // eslint-disable-next-line fp/no-mutation -- the DOM node owns this attribute
   copyTarget.dataset.fmCopyText = parsed;
   copyTarget.removeAttribute('onclick');
   void safeCopyToClipboard(event, parsed);
