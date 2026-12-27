@@ -20,6 +20,7 @@ check 'docs plus code' 'docs/a.md\nsrc/x.ts\n' 'docs_only=false e2e=true securit
 check 'empty list' '' 'docs_only=false e2e=true security=true sast=true deploy=true '
 check 'fixture markdown' 'e2e/fixtures/x.md\n' 'docs_only=false e2e=true security=false sast=false deploy=false '
 check 'workflow' '.github/workflows/ci.yml\n' 'docs_only=false e2e=true security=true sast=true deploy=true '
+check 'rollback workflow' '.github/workflows/rollback.yml\n' 'docs_only=false e2e=false security=true sast=true deploy=true '
 check 'lockfile' 'pnpm-lock.yaml\n' 'docs_only=false e2e=true security=true sast=true deploy=false '
 check 'scripts only' 'scripts/check-docs.mjs\n' 'docs_only=false e2e=false security=false sast=true deploy=false '
 # A rename lists the new and the previous path (previous_filename from the API).
