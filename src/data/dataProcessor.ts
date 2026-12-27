@@ -29,6 +29,7 @@ import {
   resetTeamPossession,
   updatePossessionMapFromText
 } from './possessionUtils';
+import { readHeaderCells } from './tableHeaders';
 
 import type { LanguageConfigLoader } from '../config/languageConfigLoader';
 import type { StatDistribution } from './computeStatScore';
@@ -243,10 +244,9 @@ export class DataProcessor {
     const doc = parser.parseFromString(html, 'text/html');
     const table = doc.querySelector('table');
     if (!table) throw new Error(t('import_no_table', 'ui'));
+    const headerCells = readHeaderCells(table);
     // Normalize headers: remove extra spaces, normalize Unicode
-    const headers = [...table.querySelectorAll('th')].map((th) =>
-      this.normalizeHeader(th.textContent)
-    );
+    const headers = headerCells.map((th) => this.normalizeHeader(th.textContent));
 
     // Detect file language automatically
     const detectedLanguage = this.detectFileLanguage(headers);

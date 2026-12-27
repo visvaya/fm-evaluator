@@ -23,8 +23,9 @@ import {
   type HeaderMappingRow
 } from './importDialogs';
 import { readImportedRows, type CutCellCount } from './importedCellText';
-import { createImportCancelledError, createImportRowLimitError } from './importErrors';
+import { createImportCancelledError, createImportTableLimitError } from './importErrors';
 import { normalizeHeader } from './normalizeHeader';
+import { readHeaderCells } from './tableHeaders';
 
 import type { LanguageConfigLoader } from '../config/languageConfigLoader';
 import type { HeaderMapping, smartHeaderMapper } from '../mapping/smartHeaderMapper';
@@ -110,13 +111,14 @@ export async function parseHTMLWithNewSystemData(
   const tableRows = [...table.querySelectorAll('tr')];
   const dataRowCount = Math.max(0, tableRows.length - 1);
   if (dataRowCount > IMPORT_LIMITS.importRowCount) {
-    throw createImportRowLimitError(
+    throw createImportTableLimitError(
       t('import_too_many_rows', 'ui', { limit: IMPORT_LIMITS.importRowCount, rows: dataRowCount })
     );
   }
 
+  const headerCells = readHeaderCells(table);
   console.log(`[DataProcessor] Table found, extracting headers...`);
-  const headers = [...table.querySelectorAll('th')].map((th) => normalizeHeader(th.textContent));
+  const headers = headerCells.map((th) => normalizeHeader(th.textContent));
   console.log(`[DataProcessor] Extracted ${headers.length} headers`);
 
   updateProgress('mapping', { stage: 'loading_config' });

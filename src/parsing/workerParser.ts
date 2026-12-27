@@ -2,6 +2,8 @@
  * WorkerParser - parses in the Web Worker and falls back to the main thread.
  * Both paths run the same shared UniversalParser.
  */
+import { getFeatureFlags } from '@/config/featureFlags';
+
 import { getParserBridge } from '../workerBridge/parserBridge';
 
 import { universalParser } from './universalParser';
@@ -26,7 +28,9 @@ export async function parseBatch(
   normalizationConfig: NormalizationConfig | null = null,
   languageConfig: LanguageConfig = {}
 ): Promise<ParsedCell[]> {
-  if (await checkWorkerAvailable()) {
+  // Not isEnabled(): in auto mode it asks for cross-origin isolation, which the worker does not need.
+  const isSwitchedOff = getFeatureFlags().getState('workerParser') === 'disabled';
+  if (!isSwitchedOff && (await checkWorkerAvailable())) {
     try {
       const bridge = getParserBridge();
       const results: ParsedCell[] = [];

@@ -3,7 +3,7 @@ import { removeUntilStable } from '@/utils/removeUntilStable';
 
 import { t } from '../lib/i18nBridge';
 
-import { isImportCancelledError, isImportRowLimitError } from './importErrors';
+import { isImportCancelledError, isImportTableLimitError } from './importErrors';
 
 const REMEMBER_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-remember-language-choice';
 const FILE_LANGUAGE_CHOICE_KEY = 'fm24-evaluator-file-language-choice';
@@ -79,7 +79,7 @@ export interface ProcessImportedFilesBatchResult {
   failedFiles: File[];
   /** Files whose parse succeeded; only these imports are recorded as completed. */
   importedFiles: File[];
-  /** Parse refusals that retrying the same file cannot fix (for example the row limit). */
+  /** Parse refusals that retrying the same file cannot fix (for example a table limit). */
   nonRetryableErrors: string[];
   processedCount: number;
   /** Header structure hash of each imported file, recorded with its import metadata. */
@@ -419,7 +419,7 @@ function recordParseFailure(
   errorMsg: string,
   targets: ParseFailureTargets
 ): void {
-  if (isImportRowLimitError(error)) {
+  if (isImportTableLimitError(error)) {
     targets.nonRetryableErrors.push(errorMsg);
     return;
   }

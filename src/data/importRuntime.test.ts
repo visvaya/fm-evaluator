@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { IMPORT_LIMITS } from '@/config/importLimits';
 
-import { createImportRowLimitError } from './importErrors';
+import { createImportTableLimitError } from './importErrors';
 import {
   applyPostImportLanguageDecision,
   continueImportAfterParsing,
@@ -400,7 +400,7 @@ describe('importRuntime', () => {
   it('keeps row-limit refusals out of the retryable failures', async () => {
     const files = [new File(['<table></table>'], 'rows.html', { type: 'text/html' })];
     const onStatus = vi.fn();
-    const parseHTML = vi.fn().mockRejectedValue(createImportRowLimitError('too many rows'));
+    const parseHTML = vi.fn().mockRejectedValue(createImportTableLimitError('too many rows'));
 
     const result = await processImportedFilesBatch({
       files,
