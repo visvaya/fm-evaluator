@@ -96,7 +96,7 @@ test('an update waits for the user, reloads once and can be rolled back', async 
   }
 });
 
-test('an update can be applied from the bar on the main screen', async ({ page }) => {
+test('an update can be applied from the bar on the main screen', async ({ context, page }) => {
   const site = mkdtempSync(path.join(tmpdir(), 'fm-site-'));
   let server: Awaited<ReturnType<typeof serveBuild>> | undefined;
   const release = page.locator('meta[name="e2e-release"]');
@@ -112,6 +112,8 @@ test('an update can be applied from the bar on the main screen', async ({ page }
     page.on('load', () => {
       loads += 1;
     });
+    const otherWindow = await context.newPage();
+    await otherWindow.goto(server.url);
 
     publishSecondRelease(site);
     await page.evaluate(async () => {
@@ -127,7 +129,13 @@ test('an update can be applied from the bar on the main screen', async ({ page }
 
     await expect(release).toHaveAttribute('content', '2');
     await expect.poll(() => hasWaitingWorker(page)).toBe(false);
-    expect(loads).toBe(1);
+    await expect(page.locator('#drop-area')).toBeVisible();
+    await expect.poll(() => loads).toBe(1);
+
+    // The other window keeps its release and its data until its own user refreshes it.
+    const otherBar = otherWindow.locator('#service-worker-update-notice');
+    await expect(otherBar).toContainText('The app was updated in another window.');
+    await expect(otherWindow.locator('meta[name="e2e-release"]')).toHaveCount(0);
   } finally {
     await server?.close();
     rmSync(site, { force: true, recursive: true });

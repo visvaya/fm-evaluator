@@ -60,7 +60,11 @@ export function watchServiceWorkerUpdate({
   registration,
   schedule
 }: WatchOptions) {
+  // Workers the bar offers now.
   const shown = new WeakSet<UpdateWorker>();
+  // Workers downloaded while an older release controlled this page. Another window can activate
+  // one before the delay ends here: timers of a hidden tab run as rarely as once a minute.
+  const downloaded = new WeakSet<UpdateWorker>();
 
   const showWhenStillWaiting = (worker: UpdateWorker) => {
     if (worker.state !== 'installed' || requested.has(worker) || !isControlled()) return;
@@ -71,8 +75,10 @@ export function watchServiceWorkerUpdate({
   const report = (worker: UpdateWorker) => {
     if (worker.state === 'installed') {
       schedule(() => showWhenStillWaiting(worker), READY_DELAY_MS);
-    } else if (worker.state === 'activated' && shown.has(worker) && !requested.has(worker)) {
-      onChange('updated-elsewhere');
+    } else if (worker.state === 'activated' && !requested.has(worker)) {
+      if (shown.has(worker) || downloaded.has(worker)) onChange('updated-elsewhere');
+      // The page still runs the older release when a later one replaces this worker.
+      shown.delete(worker);
     } else if (worker.state === 'redundant' && (shown.has(worker) || requested.has(worker))) {
       // A newer worker that replaced this one is reported on its own.
       onChange('hidden');
@@ -81,7 +87,10 @@ export function watchServiceWorkerUpdate({
 
   const follow = (worker: null | UpdateWorker) => {
     if (!worker) return;
-    worker.addEventListener('statechange', () => report(worker));
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && isControlled()) downloaded.add(worker);
+      report(worker);
+    });
     report(worker);
   };
 

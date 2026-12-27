@@ -190,6 +190,15 @@ describe('ServiceWorkerUpdateNotice', () => {
     expect(button()?.disabled).toBe(false);
   });
 
+  it('disables Refresh while the players are analysed', () => {
+    show('ready');
+    act(() => {
+      useTableStore.setState({ isAnalyzing: true });
+    });
+
+    expect(button()?.disabled).toBe(true);
+  });
+
   it('calls the shared update once per Refresh click', () => {
     show('ready');
     act(() => button()?.click());

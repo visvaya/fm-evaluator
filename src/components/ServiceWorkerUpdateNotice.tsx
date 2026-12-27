@@ -25,7 +25,9 @@ export function ServiceWorkerUpdateNotice() {
           : null;
   const showButton = state === 'ready' || state === 'updated-elsewhere';
 
-  const refresh = () => {
+  const refresh = (button: HTMLButtonElement) => {
+    // The button is about to go; without this, focus falls back to the body.
+    button.closest('main')?.focus();
     if (state === 'updated-elsewhere') {
       window.location.reload();
       return;
@@ -45,7 +47,7 @@ export function ServiceWorkerUpdateNotice() {
               type="button"
               className="shrink-0 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
               disabled={importing}
-              onClick={refresh}
+              onClick={(event) => refresh(event.currentTarget)}
             >
               {t('sw_update_refresh')}
             </button>

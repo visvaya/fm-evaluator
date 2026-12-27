@@ -337,7 +337,7 @@ function setServiceWorkerHealth(payload: null | SwHealthPayload) {
   useDiagnosticsStore.setState({ serviceWorkerHealth: payload });
 }
 
-export function setServiceWorkerUpdateState(serviceWorkerUpdate: ServiceWorkerUpdateState) {
+function setServiceWorkerUpdateState(serviceWorkerUpdate: ServiceWorkerUpdateState) {
   useDiagnosticsStore.setState({ serviceWorkerUpdate });
 }
 
@@ -693,7 +693,7 @@ function whenInstalled(worker: null | ServiceWorker): Promise<void> {
   });
 }
 
-/** User action: activate a waiting service worker update and reload once it controls the page. */
+/** User action: activate a waiting service worker update and reload once it is active. */
 export async function applyServiceWorkerUpdate(): Promise<boolean> {
   if (!navigator.serviceWorker) return false;
   const registration = await navigator.serviceWorker.getRegistration();

@@ -195,6 +195,7 @@ describe('applyServiceWorkerUpdate', () => {
 
     expect(update).not.toHaveBeenCalled();
     expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(useDiagnosticsStore.getState().serviceWorkerUpdate).toBe('applying');
   });
 
   it('logs a failed update check', async () => {

@@ -26,6 +26,13 @@ function moveTo(worker: FakeWorker, state: ServiceWorkerState) {
   worker.dispatchEvent(new Event('statechange'));
 }
 
+function findUpdate(registration: FakeRegistration) {
+  const worker = new FakeWorker('installing');
+  registration.installing = worker;
+  registration.dispatchEvent(new Event('updatefound'));
+  return worker;
+}
+
 function createScheduler() {
   const callbacks: (() => void)[] = [];
   const schedule = vi.fn((callback: () => void, _delayMs: number) => {
@@ -79,10 +86,7 @@ describe('watchServiceWorkerUpdate', () => {
 
   it('shows a worker found after the page opened', () => {
     const { registration, scheduler, states } = watchHarness();
-    const worker = new FakeWorker('installing');
-    registration.installing = worker;
-    registration.dispatchEvent(new Event('updatefound'));
-
+    const worker = findUpdate(registration);
     registration.waiting = worker;
     registration.installing = null;
     moveTo(worker, 'installed');
@@ -125,6 +129,43 @@ describe('watchServiceWorkerUpdate', () => {
     expect(states).toEqual(['ready', 'updated-elsewhere']);
   });
 
+  it('reports an update that another window applied before the delay ended', () => {
+    const { registration, scheduler, states } = watchHarness();
+    const worker = findUpdate(registration);
+
+    moveTo(worker, 'installed');
+    moveTo(worker, 'activated');
+    scheduler.advance();
+
+    expect(states).toEqual(['updated-elsewhere']);
+  });
+
+  it('keeps asking for a refresh when another window applies one more update', () => {
+    const { registration, scheduler, states } = watchHarness();
+    const second = findUpdate(registration);
+    moveTo(second, 'installed');
+    scheduler.advance();
+    moveTo(second, 'activated');
+    const third = findUpdate(registration);
+
+    moveTo(third, 'installed');
+    moveTo(second, 'redundant');
+    moveTo(third, 'activated');
+
+    expect(states).toEqual(['ready', 'updated-elsewhere', 'updated-elsewhere']);
+  });
+
+  it('shows nothing when the first install activates', () => {
+    const { registration, scheduler, states } = watchHarness({ controlled: false });
+    const worker = findUpdate(registration);
+
+    moveTo(worker, 'installed');
+    moveTo(worker, 'activated');
+    scheduler.advance();
+
+    expect(states).toEqual([]);
+  });
+
   it('does not report our own activation as elsewhere', () => {
     const worker = new FakeWorker();
     const { scheduler, states } = watchHarness({ waiting: worker });
@@ -153,9 +194,7 @@ describe('watchServiceWorkerUpdate', () => {
     const older = new FakeWorker();
     const { registration, scheduler, states } = watchHarness({ waiting: older });
     scheduler.advance();
-    const newer = new FakeWorker('installing');
-    registration.installing = newer;
-    registration.dispatchEvent(new Event('updatefound'));
+    const newer = findUpdate(registration);
 
     moveTo(older, 'redundant');
     moveTo(newer, 'installed');
@@ -167,9 +206,7 @@ describe('watchServiceWorkerUpdate', () => {
   it('keeps showing a waiting worker when a newer download fails', () => {
     const { registration, scheduler, states } = watchHarness({ waiting: new FakeWorker() });
     scheduler.advance();
-    const failed = new FakeWorker('installing');
-    registration.installing = failed;
-    registration.dispatchEvent(new Event('updatefound'));
+    const failed = findUpdate(registration);
 
     moveTo(failed, 'redundant');
 
