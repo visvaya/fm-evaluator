@@ -5,4 +5,4 @@ useDefault = true
 [[allowlists]]
 description = "Names of browser storage keys, which minified code writes as key:`...`"
 regexTarget = "secret"
-regexes = ['''^fm24-evaluator-[a-z-]+-v\d+$''']
+regexes = ['''^fm(24)?-evaluator-[a-z-]+-v\d+$''']

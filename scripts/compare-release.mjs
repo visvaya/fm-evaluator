@@ -10,7 +10,7 @@ import { decidePublication, parseRelease } from './lib/deployment-rules.mjs';
 import { RELEASE_FILE } from './lib/release-info.mjs';
 
 const USAGE = 'Usage: node scripts/compare-release.mjs <url>';
-const RETRY_FOR_MS = 10_000;
+const RETRY_FOR_MS = 60_000;
 
 async function decide(local, url) {
   try {

@@ -211,6 +211,16 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm run check:dist
 
+      # On main the build becomes an artifact that anyone signed in can download. Scanned on pull
+      # requests too, so that a finding shows before the merge.
+      - name: Scan the build for secrets
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .github/scripts/install-gitleaks.sh
+          "$RUNNER_TEMP/gitleaks" dir dist --config .github/gitleaks-build.toml --redact --no-banner
+
       - name: Audit production dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.scope.outputs.docs_only != 'true' }}
         run: pnpm run audit:prod
@@ -391,15 +401,6 @@ jobs:
         if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
         run: |
           find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > dist.sha256
-
-      # Downloadable by anyone signed in, like the report above.
-      - name: Scan the tested build for secrets
-        if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          bash .github/scripts/install-gitleaks.sh
-          "$RUNNER_TEMP/gitleaks" dir dist --config .github/gitleaks-build.toml --redact --no-banner
 
       - name: Upload the tested build
         if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
