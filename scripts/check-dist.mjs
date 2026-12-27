@@ -1,20 +1,23 @@
 #!/usr/bin/env node
-// Guards the production build: dist/ may contain only Vite output (index.html, assets/)
-// and files copied from public/, every licence text ships (scripts/lib/license-texts.mjs), and the service worker must carry the generated precache
-// manifest whose entries all exist in dist/. It also enforces the JS bundle budget
+// Guards the production build: dist/ may contain only Vite output (index.html, assets/,
+// _headers) and files copied from public/, every licence text ships
+// (scripts/lib/license-texts.mjs), dist/_headers matches security_headers.json, and the
+// service worker must carry the generated precache manifest whose entries all exist in
+// dist/ and whose version covers the final files. It also enforces the JS bundle budget
 // (scripts/lib/bundle-budget.mjs) and prints the measured sizes on every run.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { BUNDLE_BUDGET, evaluateBundleBudget, formatKiB } from './lib/bundle-budget.mjs';
+import { generateHostHeaders, HOST_HEADERS_FILE } from './lib/host-headers.mjs';
 import { findLicenseProblems, GENERATED_LICENSES } from './lib/license-texts.mjs';
-import { readPrecacheManifest } from './lib/sw-precache.mjs';
+import { buildPrecacheManifest, readPrecacheManifest } from './lib/sw-precache.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(appDir, 'dist');
 const publicDir = path.join(appDir, 'public');
-const VITE_OUTPUT = new Set(['index.html', 'assets', GENERATED_LICENSES]);
+const VITE_OUTPUT = new Set(['index.html', 'assets', GENERATED_LICENSES, HOST_HEADERS_FILE]);
 
 function listFiles(dir, prefix = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -37,6 +40,32 @@ function findMissingPrecacheEntries() {
     const file = url === '/' ? 'index.html' : url.replace(/^\//, '');
     return !fs.existsSync(path.join(distDir, file));
   });
+}
+
+function findStaleVersionProblem() {
+  const files = listFiles(distDir).map((file) => ({
+    content: fs.readFileSync(path.join(distDir, file)),
+    path: file
+  }));
+  const source = fs.readFileSync(path.join(distDir, 'service-worker.js'), 'utf-8');
+  return buildPrecacheManifest(files).version === readPrecacheManifest(source).version
+    ? null
+    : 'service worker version does not cover the final files in dist/';
+}
+
+function findHostHeadersProblem() {
+  const headersPath = path.join(distDir, HOST_HEADERS_FILE);
+  if (!fs.existsSync(headersPath)) {
+    return `${HOST_HEADERS_FILE} is missing from dist/`;
+  }
+  const securityHeaders = JSON.parse(
+    fs.readFileSync(path.join(appDir, 'security_headers.json'), 'utf-8')
+  );
+  const expected = generateHostHeaders(securityHeaders);
+  const actual = fs.readFileSync(headersPath, 'utf-8');
+  return actual === expected
+    ? null
+    : `${HOST_HEADERS_FILE} does not match security_headers.json; rebuild before checking`;
 }
 
 function listJsChunks() {
@@ -82,11 +111,15 @@ function main() {
     fs.readFileSync(path.join(distDir, file), 'utf-8')
   );
   licenseProblems.forEach((problem) => console.error(`check:dist: ${problem}`));
+  const generatedFileProblems = [findHostHeadersProblem(), findStaleVersionProblem()].filter(
+    Boolean
+  );
+  generatedFileProblems.forEach((problem) => console.error(`check:dist: ${problem}`));
   const budgetViolations = checkBundleBudget();
-  const failures = [unexpected, missing, licenseProblems, budgetViolations];
+  const failures = [unexpected, missing, licenseProblems, generatedFileProblems, budgetViolations];
   if (failures.some((list) => list.length > 0)) return 1;
   console.log(
-    'check:dist: dist/ contains only allowed files; all precache entries present; bundle within budget.'
+    'check:dist: dist/ contains only allowed files; all precache entries present; service worker version covers the final files; _headers matches security_headers.json; bundle within budget.'
   );
   return 0;
 }

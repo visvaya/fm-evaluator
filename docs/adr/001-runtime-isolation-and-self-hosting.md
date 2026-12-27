@@ -11,7 +11,7 @@ FM Evaluator keeps imported data local and relies on browser features that need 
 
 ## Decision
 
-- Security headers are part of the runtime contract. Single source of truth: `security_headers.json`, used by `vite.config.ts` (dev and preview).
+- Security headers are part of the runtime contract. Single source of truth: `security_headers.json`, used by `vite.config.ts` (dev and preview). The build also writes them, plus `X-Robots-Tag: noindex`, into `dist/_headers` for Cloudflare Workers static assets (`scripts/lib/host-headers.mjs`).
 - COOP `same-origin`, COEP `require-corp`, CORP `same-origin`.
 - No external CDNs: fonts, icons, scripts, worker assets and WASM are served from the app's own origin.
 - Degraded profiles are explicit fallbacks, detected at runtime and shown to the user, never silent assumptions: `full`, `lite` (low-power hints) and `ts-only` (no isolation or no IndexedDB).
@@ -22,7 +22,7 @@ FM Evaluator keeps imported data local and relies on browser features that need 
 
 ## Consequences
 
-- The production server must send the headers from `security_headers.json` itself; Vite sends them only in dev and preview. A static host that cannot set headers (for example GitHub Pages) runs the app in the `ts-only` profile. Whatever the host, its configuration must send the headers from `security_headers.json`.
+- The production host must send the headers from `security_headers.json` itself; Vite sends them only in dev and preview. Cloudflare Workers static assets read the generated `dist/_headers`, and any other host must be configured to send the same headers; a static host that cannot set headers (for example GitHub Pages) runs the app in the `ts-only` profile.
 - Every new dependency must be self-hostable and must work under COEP `require-corp`.
 
 ## Why this remains a separate ADR
