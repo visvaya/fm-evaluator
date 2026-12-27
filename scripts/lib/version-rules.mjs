@@ -46,5 +46,5 @@ export function findVersionProblem({ appChanged, base, head, title }) {
   const expected = appChanged ? nextVersion(base, title) : base;
   if (head === expected) return null;
   const reason = appChanged ? 'the shipped app changed' : 'the shipped app did not change';
-  return `${reason}, so package.json must say ${expected} (base ${base}), not ${head}: run pnpm run version:bump "<pull request title>" and commit the result`;
+  return `${reason}, so package.json must say ${expected} (base ${base}), not ${head}: merge the current main, run pnpm install and pnpm run version:bump "<pull request title>", and commit the result`;
 }
